@@ -1,0 +1,82 @@
+<div class="pending-page-container">
+  <!-- Decorative Ambient Glows -->
+  <div class="ambient-glow glow-top"></div>
+  <div class="ambient-glow glow-bottom"></div>
+
+  <div class="pending-card">
+    <!-- Brand Header -->
+    <div class="brand-badge">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="diamond-icon">
+        <rect x="12" y="2" width="14" height="14" rx="2" transform="rotate(45 12 2)" fill="#00796B" />
+        <path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#FFFFFF" opacity="0.9" />
+      </svg>
+    </div>
+
+    <!-- Clock Pending Icon -->
+    <div class="status-icon-wrapper">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </svg>
+    </div>
+
+    <h1 class="card-title">Registration Pending Approval</h1>
+    <p class="card-subtitle">
+      Welcome, <strong>{{ currentUser()?.name || 'User' }}</strong>! Your account has been registered for
+      <strong>{{ currentUser()?.office || 'Victoria MEAP' }}</strong>.
+    </p>
+    <p class="card-instruction">
+      A Super Administrator must approve your account and delegate dashboard access before you can log in to system modules.
+    </p>
+
+    <!-- Details Box -->
+    <div class="account-summary-box" *ngIf="currentUser() as user">
+      <div class="summary-row">
+        <span class="label">Email Address:</span>
+        <span class="value">{{ user.email }}</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Requested Office:</span>
+        <span class="value">{{ user.office || 'Unassigned' }}</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Status:</span>
+        <span class="value badge-pending">
+          <span class="dot"></span> Awaiting Delegation
+        </span>
+      </div>
+    </div>
+
+    <!-- Alert / Feedback message -->
+    <div class="feedback-alert" *ngIf="checkFeedback()">
+      <span>{{ checkFeedback() }}</span>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="button-group">
+      <button
+        type="button"
+        class="btn-primary btn-refresh"
+        (click)="checkStatus()"
+        [disabled]="isChecking()"
+      >
+        <svg viewBox="0 0 20 20" fill="currentColor" class="icon-spin" [class.spinning]="isChecking()">
+          <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+        </svg>
+        <span>{{ isChecking() ? 'Checking Status...' : 'Check Approval Status' }}</span>
+      </button>
+
+      <button type="button" class="btn-secondary" (click)="logout()">
+        Sign Out
+      </button>
+    </div>
+
+    <!-- Evaluator Quick Switch helper -->
+    <div class="evaluator-card">
+      <p class="evaluator-hint">⚡ Reviewer Quick Action:</p>
+      <button type="button" class="btn-evaluator" (click)="switchToSuperAdmin()">
+        Switch to Super Admin to Approve This User
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,189 @@
+<div class="scholars-container animate-fade-in">
+  <!-- Counter Cards Grid -->
+  <div class="counter-cards-grid">
+    <app-stat-card title="Active Scholars" [value]="activeCount()"></app-stat-card>
+    <app-stat-card title="Disqualified" [value]="disqualifiedCount()"></app-stat-card>
+    <app-stat-card title="Completed" [value]="completedCount()"></app-stat-card>
+  </div>
+
+  <!-- Toolbar Filters -->
+  <div class="toolbar-container">
+    <div class="search-box-icon">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search scholar name, school..."
+        [value]="scholarSearch()"
+        (input)="scholarSearch.set($any($event.target).value); refreshScholars()"
+        id="scholar-search-input"
+      />
+    </div>
+
+    <div class="filters-group">
+      <select
+        [value]="scholarFilterBarangay()"
+        (change)="scholarFilterBarangay.set($any($event.target).value); refreshScholars()"
+        class="filter-select"
+        id="scholar-filter-barangay"
+      >
+        <option *ngFor="let b of barangayList" [value]="b">{{ b }}</option>
+      </select>
+
+      <select
+        [value]="scholarFilterStatus()"
+        (change)="scholarFilterStatus.set($any($event.target).value); refreshScholars()"
+        class="filter-select"
+        id="scholar-filter-status"
+      >
+        <option value="All Status">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Disqualified">Disqualified</option>
+        <option value="Completed">Completed</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Scholars Table Container -->
+  <div class="meap-table-container">
+    <table class="meap-table">
+      <thead>
+        <tr>
+          <th>Scholar Name</th>
+          <th>School / Course</th>
+          <th>Barangay</th>
+          <th>Date Started</th>
+          <th>Documents</th>
+          <th>Grade Requirement</th>
+          <th>Status</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of scholars()">
+          <td class="font-semibold">{{ s.name }}</td>
+          <td>
+            <div class="cell-name-box">
+              <span>{{ s.school }}</span>
+              <span class="cell-sub-text">{{ s.course }}</span>
+            </div>
+          </td>
+          <td>{{ s.barangay }}</td>
+          <td>{{ s.dateStarted }}</td>
+          <td>
+            <span class="doc-status complete" *ngIf="s.documentsComplied?.applicationRequirements">Complete</span>
+            <span class="doc-status" *ngIf="!s.documentsComplied?.applicationRequirements">Incomplete</span>
+          </td>
+          <td>
+            <app-badge [label]="s.gradeRequirement"></app-badge>
+          </td>
+          <td>
+            <app-badge [label]="s.status"></app-badge>
+          </td>
+          <td class="text-right">
+            <button type="button" class="btn-icon view" (click)="viewScholarProfile(s)" title="View Detailed Profile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </td>
+        </tr>
+
+        <!-- Empty State -->
+        <tr *ngIf="scholars().length === 0">
+          <td colspan="8" class="empty-state-cell">
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              <p>No scholars found matching your filters.</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== SCHOLAR DETAILED PROFILE MODAL ==================== -->
+<app-modal
+  [isOpen]="isScholarProfileModalOpen()"
+  [title]="selectedScholar()?.name || 'Scholar Profile'"
+  subtitle="Comprehensive academic standing, complied documents, and disbursement timeline"
+  maxWidth="860px"
+  (closed)="closeProfileModal()"
+>
+  <div modal-body *ngIf="selectedScholar() as scholar">
+    <div class="scholar-profile-grid">
+      <!-- Left Column: Personal Information & Documents -->
+      <div class="profile-card">
+        <h4 class="card-subtitle">Personal Information</h4>
+        <div class="info-list">
+          <div class="info-row"><span class="label">Full Name:</span> <span class="val">{{ scholar.name }}</span></div>
+          <div class="info-row"><span class="label">School:</span> <span class="val">{{ scholar.school }}</span></div>
+          <div class="info-row"><span class="label">Course:</span> <span class="val">{{ scholar.course }}</span></div>
+          <div class="info-row"><span class="label">Year Level:</span> <span class="val">{{ scholar.yearLevel }}</span></div>
+          <div class="info-row"><span class="label">Barangay:</span> <span class="val">{{ scholar.barangay }}</span></div>
+          <div class="info-row"><span class="label">Contact:</span> <span class="val">{{ scholar.contactNumber }}</span></div>
+          <div class="info-row"><span class="label">Email:</span> <span class="val">{{ scholar.email }}</span></div>
+          <div class="info-row"><span class="label">Current GWA:</span> <span class="val font-bold text-teal">{{ scholar.currentGwa }} ({{ scholar.gradeRequirement }})</span></div>
+          <div class="info-row"><span class="label">Status:</span> <app-badge [label]="scholar.status"></app-badge></div>
+        </div>
+
+        <h4 class="card-subtitle mt-4">Documents Complied</h4>
+        <div class="compliance-checklist">
+          <div class="check-item" [class.complied]="scholar.documentsComplied?.applicationRequirements">
+            <span class="check-mark">{{ scholar.documentsComplied?.applicationRequirements ? '✓' : '✗' }}</span> Application Requirements
+          </div>
+          <div class="check-item" [class.complied]="scholar.documentsComplied?.reportOfGrade">
+            <span class="check-mark">{{ scholar.documentsComplied?.reportOfGrade ? '✓' : '✗' }}</span> Report of Grade (Passed)
+          </div>
+          <div class="check-item" [class.complied]="scholar.documentsComplied?.identificationCard">
+            <span class="check-mark">{{ scholar.documentsComplied?.identificationCard ? '✓' : '✗' }}</span> Identification Card
+          </div>
+          <div class="check-item" [class.complied]="scholar.documentsComplied?.goodMoral">
+            <span class="check-mark">{{ scholar.documentsComplied?.goodMoral ? '✓' : '✗' }}</span> Certificate of Good Moral
+          </div>
+          <div class="check-item" [class.complied]="scholar.documentsComplied?.certificateOfIndigency">
+            <span class="check-mark">{{ scholar.documentsComplied?.certificateOfIndigency ? '✓' : '✗' }}</span> Certificate of Indigency
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Scholarship Timeline -->
+      <div class="timeline-card">
+        <h4 class="card-subtitle">Scholarship Timeline</h4>
+        <div class="timeline-track">
+          <div *ngFor="let term of scholar.timeline" class="timeline-step">
+            <div class="step-dot" [class.pending]="term.enrollmentStatus === 'Pending'"></div>
+            <div class="step-content">
+              <div class="step-semester">{{ term.semester }}</div>
+              <div class="step-details">
+                <span class="detail-badge enrollment" [class.pending]="term.enrollmentStatus === 'Pending'">
+                  {{ term.enrollmentStatus }}
+                </span>
+                <span class="detail-badge gwa" [class.failed]="term.gwaStatus === 'Failed'" [class.pending]="term.gwaStatus === 'Pending'">
+                  <ng-container *ngIf="term.gwa > 0">GWA: {{ term.gwa }} ({{ term.gwaStatus }})</ng-container>
+                  <ng-container *ngIf="!term.gwa || term.gwa === 0">GWA: Pending</ng-container>
+                </span>
+                <span class="detail-badge payout" [class.pending]="term.payoutStatus === 'Pending'" [class.hold]="term.payoutStatus === 'On Hold'">
+                  Payout: {{ term.payoutStatus }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="btn-secondary" (click)="closeProfileModal()">Close</button>
+  </div>
+</app-modal>

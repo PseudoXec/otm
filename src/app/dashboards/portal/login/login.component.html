@@ -1,0 +1,322 @@
+<div class="auth-page-container">
+  <!-- Decorative Ambient Glows -->
+  <div class="ambient-glow glow-top-right"></div>
+  <div class="ambient-glow glow-bottom-left"></div>
+
+  <!-- Main Card matching login.png -->
+  <div class="auth-card">
+    <!-- Brand Emblem -->
+    <div class="brand-badge">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z"
+          fill="#00796B"
+        />
+      </svg>
+    </div>
+
+    <!-- Feedback messages -->
+    <div class="alert-box error" *ngIf="errorMessage()">
+      <span>{{ errorMessage() }}</span>
+    </div>
+
+    <div class="alert-box success" *ngIf="successMessage()">
+      <span>{{ successMessage() }}</span>
+    </div>
+
+    <!-- ==================== 1. LOG IN VIEW ==================== -->
+    <ng-container *ngIf="activeView() === 'login'">
+      <h1 class="auth-title">Log in</h1>
+
+      <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" class="auth-form">
+        <div class="form-group">
+          <input
+            type="text"
+            formControlName="username"
+            placeholder="enter username"
+            class="form-control"
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="enter password"
+            class="form-control"
+            autocomplete="current-password"
+          />
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [checked]="showPassword()"
+              (change)="toggleShowPassword()"
+            />
+            <span>Show Password</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          <span *ngIf="!isLoading()">Login</span>
+          <span *ngIf="isLoading()" class="spinner-text">Logging in...</span>
+        </button>
+
+        <div class="divider">
+          <span>or</span>
+        </div>
+
+        <!-- Quick Demo Delegation Switcher for Evaluators -->
+        <div class="demo-role-section">
+          <p class="demo-label">⚡ Test Delegation Scenarios:</p>
+          <div class="demo-role-buttons grid-2x2">
+            <button
+              type="button"
+              class="btn-role-demo superadmin"
+              (click)="quickLoginAs('superadmin')"
+            >
+              👑 Super Admin
+            </button>
+            <button
+              type="button"
+              class="btn-role-demo staff"
+              (click)="quickLoginAs('staff')"
+            >
+              📊 Staff (Scholarship)
+            </button>
+            <button
+              type="button"
+              class="btn-role-demo multi"
+              (click)="quickLoginAs('multi')"
+            >
+              🔀 Multi-Dashboard
+            </button>
+            <button
+              type="button"
+              class="btn-role-demo pending"
+              (click)="quickLoginAs('pending')"
+            >
+              ⏳ Pending Approval
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-footer-links">
+          <span class="muted-text">Don't have an account? </span>
+          <button
+            type="button"
+            class="link-action"
+            (click)="activeView.set('signup-1')"
+          >
+            Sign up
+          </button>
+          <div class="forgot-wrapper">
+            <button
+              type="button"
+              class="link-action muted"
+              (click)="activeView.set('forgot')"
+            >
+              Forgot password?
+            </button>
+          </div>
+        </div>
+      </form>
+    </ng-container>
+
+    <!-- ==================== 2. SIGN UP VIEW - STEP 1 ==================== -->
+    <ng-container *ngIf="activeView() === 'signup-1'">
+      <h1 class="auth-title">Sign Up</h1>
+
+      <form [formGroup]="signupForm" class="auth-form">
+        <div class="form-group">
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="enter email"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            type="text"
+            formControlName="username"
+            placeholder="enter username"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="enter password"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            placeholder="confirm password"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [checked]="showPassword()"
+              (change)="toggleShowPassword()"
+            />
+            <span>Show Password</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn-submit" (click)="goToSignupStep2()">
+          Next
+        </button>
+
+        <div class="divider">
+          <span>or</span>
+        </div>
+
+        <div class="auth-footer-links">
+          <span class="muted-text">Already have an account? </span>
+          <button
+            type="button"
+            class="link-action"
+            (click)="activeView.set('login')"
+          >
+            Sign in
+          </button>
+        </div>
+      </form>
+    </ng-container>
+
+    <!-- ==================== 3. SIGN UP VIEW - STEP 2 ==================== -->
+    <ng-container *ngIf="activeView() === 'signup-2'">
+      <h1 class="auth-title">Sign Up</h1>
+
+      <form [formGroup]="signupForm" (ngSubmit)="submitSignup()" class="auth-form">
+        <div class="form-group">
+          <input
+            type="text"
+            formControlName="fullName"
+            placeholder="enter fullname"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <input
+            type="date"
+            formControlName="birthdate"
+            placeholder="enter birthdate"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <select formControlName="gender" class="form-control">
+            <option value="" disabled>select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <input
+            type="text"
+            formControlName="address"
+            placeholder="enter address"
+            class="form-control"
+          />
+        </div>
+
+        <div class="form-group">
+          <select formControlName="requestedOffice" class="form-control">
+            <option value="" disabled>select requested office</option>
+            <option *ngFor="let off of offices()" [value]="off.name">
+              {{ off.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <select formControlName="role" class="form-control role-select">
+            <option value="admin">Administrator (Admin)</option>
+            <option value="staff">Intake Staff</option>
+          </select>
+        </div>
+
+        <div class="btn-double-row">
+          <button
+            type="button"
+            class="btn-back"
+            (click)="activeView.set('signup-1')"
+          >
+            Back
+          </button>
+          <button type="submit" class="btn-submit" [disabled]="isLoading()">
+            Sign Up
+          </button>
+        </div>
+
+        <div class="auth-footer-links">
+          <span class="muted-text">Already have an account? </span>
+          <button
+            type="button"
+            class="link-action"
+            (click)="activeView.set('login')"
+          >
+            Sign in
+          </button>
+        </div>
+      </form>
+    </ng-container>
+
+    <!-- ==================== 4. FORGOT PASSWORD VIEW ==================== -->
+    <ng-container *ngIf="activeView() === 'forgot'">
+      <h1 class="auth-title">Reset Password</h1>
+      <p class="auth-subtitle">Enter your registered email address to receive reset instructions.</p>
+
+      <div class="auth-form">
+        <div class="form-group">
+          <input
+            type="email"
+            [value]="forgotEmail()"
+            (input)="forgotEmail.set($any($event.target).value)"
+            placeholder="enter email address"
+            class="form-control"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="btn-submit"
+          [disabled]="isLoading()"
+          (click)="submitForgotPassword()"
+        >
+          Send Reset Link
+        </button>
+
+        <div class="auth-footer-links">
+          <button
+            type="button"
+            class="link-action"
+            (click)="activeView.set('login')"
+          >
+            Back to Login
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

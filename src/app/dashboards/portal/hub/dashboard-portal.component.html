@@ -1,0 +1,113 @@
+<div class="portal-layout">
+  <!-- Header Bar -->
+  <header class="portal-header">
+    <div class="portal-header-content">
+      <div class="brand-group">
+        <div class="brand-emblem">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="diamond-icon">
+            <rect x="12" y="2" width="14" height="14" rx="2" transform="rotate(45 12 2)" fill="#00796B" />
+            <path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#FFFFFF" opacity="0.9" />
+          </svg>
+        </div>
+        <div>
+          <span class="portal-title">VICTORIA MEAP</span>
+          <span class="portal-subtitle">Unified Dashboard Portal</span>
+        </div>
+      </div>
+
+      <div class="user-meta-group" *ngIf="currentUser() as user">
+        <div class="user-info">
+          <span class="user-name">{{ user.name }}</span>
+          <span class="user-office">{{ user.office || 'Victoria Office' }}</span>
+        </div>
+        <button type="button" class="btn-logout" (click)="logout()">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Hero & Grid -->
+  <main class="portal-main">
+    <div class="portal-hero">
+      <h1 class="hero-title">Select a Dashboard</h1>
+      <p class="hero-subtitle">
+        Your account has been granted access to the following departmental dashboards.
+      </p>
+    </div>
+
+    <!-- Dashboard Grid -->
+    <div class="dashboard-grid">
+      <div
+        class="dashboard-card"
+        *ngFor="let dash of userDashboards()"
+        [class.active-card]="dash.status === 'active'"
+        (click)="launchDashboard(dash)"
+      >
+        <div class="card-top-row">
+          <div class="dash-icon-box" [class.scholarship]="dash.id === 'scholarship'">
+            <!-- Scholarship Icon -->
+            <svg *ngIf="dash.id === 'scholarship'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+
+            <!-- Travel Order Icon -->
+            <svg *ngIf="dash.id === 'travel_order'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+            </svg>
+
+            <!-- Scheduling Icon -->
+            <svg *ngIf="dash.id === 'scheduling'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+
+          <span class="status-badge" [class.active]="dash.status === 'active'">
+            {{ dash.status === 'active' ? 'Active & Ready' : 'Figma Ready' }}
+          </span>
+        </div>
+
+        <h3 class="dash-card-title">{{ dash.name }}</h3>
+        <p class="dash-card-desc">{{ dash.description }}</p>
+
+        <div class="card-footer">
+          <span class="action-link" [class.primary]="dash.status === 'active'">
+            {{ dash.status === 'active' ? 'Launch Dashboard →' : 'View Module Status' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Preview Modal for Figma Ready modules -->
+  <div class="modal-backdrop" *ngIf="previewModalDashboard() as modalDash" (click)="closePreviewModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">{{ modalDash.name }}</h2>
+        <button type="button" class="btn-close-modal" (click)="closePreviewModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="figma-status-badge">
+          🎨 Figma Design Ready
+        </div>
+        <p class="modal-text">
+          Access to this dashboard has been successfully delegated to your account by the Super Administrator.
+        </p>
+        <p class="modal-subtext">
+          The internal views for <strong>{{ modalDash.name }}</strong> will be deployed in the next development phase directly from Figma design assets.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" (click)="closePreviewModal()">
+          Understood
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

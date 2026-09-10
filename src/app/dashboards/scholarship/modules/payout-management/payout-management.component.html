@@ -1,0 +1,820 @@
+<div class="payout-management-container animate-fade-in">
+
+  <!-- ============================================================ -->
+  <!-- 1. MAIN PAYOUTS LIST VIEW                                    -->
+  <!-- ============================================================ -->
+  <ng-container *ngIf="viewMode() === 'list'">
+    <!-- 3 KPI Stat Cards matching PayoutManagement - MEAP.png -->
+    <div class="kpi-cards-grid three-cards">
+      <div class="kpi-card">
+        <span class="kpi-card-title">Scholars Paid</span>
+        <span class="kpi-card-value">{{ scholarsPaid() || '--' }}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card-title">Pending</span>
+        <span class="kpi-card-value">{{ scholarsPending() || '--' }}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card-title">On Hold</span>
+        <span class="kpi-card-value">{{ scholarsOnHold() || '--' }}</span>
+      </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="filter-toolbar">
+      <div class="search-input-wrapper">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search info ..."
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </div>
+
+      <div class="dropdown-wrapper">
+        <select
+          class="filter-select"
+          [value]="filterBarangay()"
+          (change)="filterBarangay.set($any($event.target).value)"
+        >
+          <option value="All Barangay">All Barangay</option>
+          <option value="Poblacion">Poblacion</option>
+          <option value="San Gavino">San Gavino</option>
+          <option value="San Isidro">San Isidro</option>
+          <option value="Malinis">Malinis</option>
+        </select>
+        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <div class="date-filter-wrapper">
+        <svg class="date-filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <input
+          type="date"
+          class="date-filter-input"
+          [value]="filterDate()"
+          (change)="filterDate.set($any($event.target).value)"
+          title="Filter by date started"
+        />
+      </div>
+
+      <div class="dropdown-wrapper">
+        <select
+          class="filter-select"
+          [value]="filterStatus()"
+          (change)="filterStatus.set($any($event.target).value)"
+        >
+          <option value="All Status">All Status</option>
+          <option value="Upcoming">Upcoming</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="Pending">Pending</option>
+        </select>
+        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <button type="button" class="btn-teal-primary" (click)="openSchedulePayout()">
+        <span class="plus-icon">+</span> SCHEDULE PAYOUT
+      </button>
+    </div>
+
+    <!-- Main Table Card -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="meap-table">
+          <thead>
+            <tr>
+              <th>Payout Name</th>
+              <th>Date Started</th>
+              <th>Venue</th>
+              <th>No. of Batch</th>
+              <th>Assigned</th>
+              <th>Attendance</th>
+              <th>Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of filteredPayouts()" (click)="openPayoutBatches(p)" class="clickable-row">
+              <td class="font-bold cell-dark">{{ p.payoutName }}</td>
+              <td>{{ p.dateStarted }}</td>
+              <td>{{ p.venue }}</td>
+              <td>{{ p.noOfBatches }}</td>
+              <td>{{ p.assignedCount }}</td>
+              <td>{{ p.claimedCount }}</td>
+              <td>
+                <span class="status-cell-text">{{ p.status }}</span>
+              </td>
+              <td class="text-center" (click)="$event.stopPropagation()">
+                <div class="action-btn-group">
+                  <!-- Teal Eye Action -->
+                  <button
+                    type="button"
+                    class="btn-icon view-eye"
+                    (click)="openPayoutBatches(p)"
+                    title="View Batches"
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+
+                  <!-- Red Trash Action -->
+                  <button
+                    type="button"
+                    class="btn-icon delete-trash"
+                    (click)="deletePayout(p, $event)"
+                    title="Delete Payout"
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredPayouts().length === 0">
+              <td colspan="8" class="empty-state-cell">
+                No payout schedules found. Click <strong>+ SCHEDULE PAYOUT</strong> to create one.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="table-pagination">
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 1"
+            (click)="setPage(1)"
+          >
+            1
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 2"
+            (click)="setPage(2)"
+          >
+            2
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 3"
+            (click)="setPage(3)"
+          >
+            3
+          </button>
+          <span class="page-ellipsis">...</span>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 15"
+            (click)="setPage(15)"
+          >
+            15
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ============================================================ -->
+  <!-- 2. PAYOUT DETAIL / BATCHES VIEW                              -->
+  <!-- ============================================================ -->
+  <ng-container *ngIf="viewMode() === 'batches'">
+    <!-- Top Back Arrow Link -->
+    <div class="back-link-wrapper">
+      <button type="button" class="back-nav-btn" (click)="backToPayoutList()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Payout Management</span>
+      </button>
+    </div>
+
+    <!-- Payout Overview Card -->
+    <div class="payout-detail-header-card">
+      <div class="detail-info-left">
+        <h2 class="payout-header-name">{{ selectedPayout()?.payoutName | uppercase }}</h2>
+        <div class="detail-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Date Scheduled</span>
+            <span class="meta-value">{{ selectedPayout()?.dateStarted }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Venue</span>
+            <span class="meta-value">{{ selectedPayout()?.venue }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Total Assigned</span>
+            <span class="meta-value">{{ selectedPayout()?.assignedCount || 100 }} Applicants</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-actions-right">
+        <button type="button" class="btn-teal-primary" (click)="openAddBatch()">
+          <span class="plus-icon">+</span> CREATE BATCH
+        </button>
+      </div>
+    </div>
+
+    <!-- Batches Table Card -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="meap-table">
+          <thead>
+            <tr>
+              <th>Batch Name</th>
+              <th>Date Scheduled</th>
+              <th>Venue</th>
+              <th>Assigned</th>
+              <th>Claimed</th>
+              <th>Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let batch of payoutBatches()">
+              <td class="font-bold cell-dark">{{ batch.batchName }}</td>
+              <td>{{ batch.dateScheduled }}</td>
+              <td>{{ batch.venue }}</td>
+              <td>{{ batch.assignedCount }}</td>
+              <td>{{ batch.claimedCount }}</td>
+              <td>
+                <span class="batch-status-label">{{ batch.status }}</span>
+              </td>
+              <td class="text-center">
+                <div class="batch-row-actions">
+                  <button type="button" class="btn-pill-teal" (click)="openAssignScholars(batch)">
+                    Assign
+                  </button>
+                  <button type="button" class="btn-pill-teal" (click)="openBatchClaims(batch)">
+                    Claims
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon delete-trash"
+                    (click)="deleteBatch(batch, $event)"
+                    title="Delete Batch"
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="payoutBatches().length === 0">
+              <td colspan="7" class="empty-state-cell">
+                No batches found for this payout. Click <strong>+ CREATE BATCH</strong> to add one.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="table-pagination">
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 1"
+            (click)="setPage(1)"
+          >
+            1
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 2"
+            (click)="setPage(2)"
+          >
+            2
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 3"
+            (click)="setPage(3)"
+          >
+            3
+          </button>
+          <span class="page-ellipsis">...</span>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 15"
+            (click)="setPage(15)"
+          >
+            15
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ============================================================ -->
+  <!-- 3. BATCH CLAIMS / VERIFICATION VIEW                          -->
+  <!-- ============================================================ -->
+  <ng-container *ngIf="viewMode() === 'claims'">
+    <!-- Top Breadcrumb Back Navigation -->
+    <div class="back-link-wrapper">
+      <button type="button" class="back-nav-btn" (click)="backToPayoutBatches()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Payout Management / Payout Schedule</span>
+      </button>
+    </div>
+
+    <!-- Batch Metadata Card -->
+    <div class="batch-claims-header-card">
+      <h2 class="batch-header-name">{{ selectedBatch()?.batchName | uppercase }}</h2>
+      <div class="batch-meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Date Scheduled</span>
+          <span class="meta-value">{{ selectedBatch()?.dateScheduled }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Time</span>
+          <span class="meta-value">{{ selectedBatch()?.timeOfPayout }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Venue</span>
+          <span class="meta-value">{{ selectedBatch()?.venue }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Total Assigned</span>
+          <span class="meta-value">{{ selectedBatch()?.assignedCount || 50 }} Applicants</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Claims</span>
+          <span class="meta-value">{{ selectedBatch()?.claimedCount || 49 }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scholars / Claims Table Card -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="meap-table">
+          <thead>
+            <tr>
+              <th>Scholar Name</th>
+              <th>School</th>
+              <th>Year Level</th>
+              <th>Barangay</th>
+              <th>Eligibility</th>
+              <th>Claim Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let claim of payoutClaims()">
+              <td class="font-bold cell-dark">{{ claim.scholarName }}</td>
+              <td>{{ claim.school }}</td>
+              <td>{{ claim.yearLevel }}</td>
+              <td>{{ claim.barangay }}</td>
+              <td>
+                <span class="eligibility-text" [class.eligible]="claim.eligibilityStatus === 'Eligible'">
+                  {{ claim.eligibilityStatus }}
+                </span>
+              </td>
+              <td>
+                <span class="claim-status-text" [class.claimed]="claim.claimStatus === 'Claimed'">
+                  {{ claim.claimStatus }}
+                </span>
+              </td>
+              <td class="text-center">
+                <button
+                  type="button"
+                  class="btn-icon view-eye"
+                  (click)="openVerifyEligibility(claim)"
+                  title="Verify Eligibility"
+                >
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+
+            <tr *ngIf="payoutClaims().length === 0">
+              <td colspan="7" class="empty-state-cell">
+                No scholars assigned to this batch yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination and Save Button -->
+      <div class="table-footer-actions">
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 1"
+            (click)="setPage(1)"
+          >
+            1
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 2"
+            (click)="setPage(2)"
+          >
+            2
+          </button>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 3"
+            (click)="setPage(3)"
+          >
+            3
+          </button>
+          <span class="page-ellipsis">...</span>
+          <button
+            type="button"
+            class="page-number-btn"
+            [class.active]="currentPage() === 15"
+            (click)="setPage(15)"
+          >
+            15
+          </button>
+        </div>
+
+        <button type="button" class="btn-teal-primary" (click)="saveAllBatchResults()">
+          Save Results
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: SCHEDULE PAYOUT                                       -->
+  <!-- ============================================================ -->
+  <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeSchedulePayout()">
+    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()">
+      <div class="modal-top-header">
+        <h2 class="modal-main-title">Schedule Payout</h2>
+        <p class="modal-sub-title">Set up a new per-semester fund release run</p>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <form [formGroup]="schedulePayoutForm" (ngSubmit)="submitSchedulePayout()">
+        <div class="modal-form-body">
+          <!-- Row 1: Payout Name & Date Scheduled -->
+          <div class="form-grid-two">
+            <div class="form-group">
+              <label class="input-label">Payout Name</label>
+              <input
+                type="text"
+                formControlName="payoutName"
+                class="rounded-input"
+                placeholder="e.g. Payout SY 2026-2027"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="input-label">Date Scheduled</label>
+              <input
+                type="date"
+                formControlName="dateStarted"
+                class="rounded-input"
+              />
+            </div>
+          </div>
+
+          <!-- Row 2: Venue & Status -->
+          <div class="form-grid-two">
+            <div class="form-group">
+              <label class="input-label">Venue</label>
+              <input
+                type="text"
+                formControlName="venue"
+                class="rounded-input"
+                placeholder="e.g. Bulwagan ng Victoria"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="input-label">Status</label>
+              <select formControlName="status" class="rounded-input custom-select">
+                <option value="Upcoming">Upcoming</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-divider"></div>
+
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeSchedulePayout()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-pill-teal-lg">
+            Schedule Payout
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: ADD BATCH                                             -->
+  <!-- ============================================================ -->
+  <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
+    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()">
+      <div class="modal-top-header">
+        <h2 class="modal-main-title">Add Batch</h2>
+        <p class="modal-sub-title">Add a new batch under &ldquo;{{ selectedPayout()?.payoutName }}&rdquo;</p>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <form [formGroup]="addBatchForm" (ngSubmit)="submitAddBatch()">
+        <div class="modal-form-body">
+          <!-- Row 1: Batch Name, Date Scheduled, Time of Payout (3 Columns) -->
+          <div class="form-grid-three">
+            <div class="form-group">
+              <label class="input-label">Batch Name</label>
+              <input
+                type="text"
+                formControlName="batchName"
+                class="rounded-input"
+                placeholder="e.g. Batch 3"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="input-label">Date Scheduled</label>
+              <input
+                type="date"
+                formControlName="dateScheduled"
+                class="rounded-input"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="input-label">Time of Payout</label>
+              <input
+                type="time"
+                formControlName="timeOfPayout"
+                class="rounded-input"
+              />
+            </div>
+          </div>
+
+          <!-- Row 2: Venue (Full Width) -->
+          <div class="form-group">
+            <label class="input-label">Venue</label>
+            <input
+              type="text"
+              formControlName="venue"
+              class="rounded-input full-width"
+              placeholder="e.g. Bulwagan ng Victoria"
+            />
+          </div>
+        </div>
+
+        <div class="modal-divider"></div>
+
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeAddBatch()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-pill-teal-lg">
+            Add Batch
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: ASSIGN SCHOLARS                                       -->
+  <!-- ============================================================ -->
+  <div class="custom-modal-backdrop" *ngIf="isAssignModalOpen()" (click)="closeAssignScholars()">
+    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()">
+      <div class="modal-top-header">
+        <h2 class="modal-main-title">Assign Scholars</h2>
+        <p class="modal-sub-title">Select scholars to add to &ldquo;{{ selectedBatch()?.batchName }}&rdquo;</p>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="modal-form-body">
+        <!-- Controls row: Search + Year Level Dropdown -->
+        <div class="assign-controls-row">
+          <div class="assign-search-wrapper">
+            <input
+              type="text"
+              class="assign-search-input"
+              placeholder="Search eligible applicants ..."
+              [value]="assignSearchQuery()"
+              (input)="assignSearchQuery.set($any($event.target).value)"
+            />
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+
+          <div class="dropdown-wrapper">
+            <select
+              class="filter-select"
+              [value]="assignFilterYearLevel()"
+              (change)="assignFilterYearLevel.set($any($event.target).value)"
+            >
+              <option value="Year Level">Year Level</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+            <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Select All row -->
+        <div class="select-all-row" (click)="toggleSelectAllScholars()">
+          <span class="selected-count-badge">
+            {{ selectedScholarIds().size }} selected of {{ filteredEligibleScholars().length }}
+          </span>
+          <span class="toggle-all-link">Toggle All</span>
+        </div>
+
+        <!-- Scholars Boxed List -->
+        <div class="scholars-selection-box">
+          <div
+            *ngFor="let scholar of filteredEligibleScholars()"
+            class="scholar-check-row"
+            [class.selected]="isScholarSelected(scholar.id)"
+            (click)="toggleScholarSelection(scholar.id)"
+          >
+            <div class="custom-checkbox" [class.checked]="isScholarSelected(scholar.id)">
+              <svg *ngIf="isScholarSelected(scholar.id)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+
+            <div class="scholar-meta-text">
+              <span class="scholar-primary-name">{{ scholar.name }}</span>
+              <span class="scholar-secondary-info">{{ scholar.school }} | Barangay {{ scholar.barangay }}</span>
+            </div>
+          </div>
+
+          <div *ngIf="filteredEligibleScholars().length === 0" class="no-scholars-found">
+            No scholars found for this filter.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="modal-actions-footer">
+        <button type="button" class="btn-pill-gray" (click)="closeAssignScholars()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-pill-teal-lg"
+          [disabled]="selectedScholarIds().size === 0"
+          (click)="submitAssignScholars()"
+        >
+          Add Batch
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: VERIFY ELIGIBILITY                                    -->
+  <!-- ============================================================ -->
+  <div class="custom-modal-backdrop" *ngIf="isVerifyModalOpen()" (click)="closeVerifyEligibility()">
+    <div class="custom-modal-dialog verify-modal" (click)="$event.stopPropagation()">
+      <div class="modal-top-header">
+        <h2 class="modal-main-title">Verify Eligibility</h2>
+        <p class="modal-sub-title">Check requirements before claiming</p>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="modal-form-body">
+        <!-- Box 1: Report of Grade -->
+        <div class="verify-requirement-card">
+          <div class="req-header-row">
+            <div class="req-title-col">
+              <span class="req-title">Report of Grade</span>
+              <span class="req-sub">Admin must confirm the grade shown is passing</span>
+            </div>
+            <div class="req-badge-col">
+              <span class="req-gwa-text">GWA : <strong>1.4</strong></span>
+              <span class="pill-badge-passed" [class.passed]="verifyDoc1Passed()" (click)="verifyDoc1Passed.set(!verifyDoc1Passed())">
+                {{ verifyDoc1Passed() ? 'Passed' : 'Deficient' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Document upload box -->
+          <div class="document-upload-box">
+            <span class="doc-filename">filename.pdf</span>
+            <span class="doc-action-text">Upload ROG</span>
+            <span class="doc-size-text">max 5MB</span>
+          </div>
+        </div>
+
+        <!-- Box 2: Certificate of Registration -->
+        <div class="verify-requirement-card">
+          <div class="req-header-row">
+            <div class="req-title-col">
+              <span class="req-title">Certificate of Registration</span>
+              <span class="req-sub">Admin must confirm enrollment is verified</span>
+            </div>
+            <div class="req-badge-col">
+              <span class="pill-badge-passed" [class.passed]="verifyDoc2Passed()" (click)="verifyDoc2Passed.set(!verifyDoc2Passed())">
+                {{ verifyDoc2Passed() ? 'Passed' : 'Deficient' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Document upload box -->
+          <div class="document-upload-box">
+            <span class="doc-filename">filename.pdf</span>
+            <span class="doc-action-text">Upload COR</span>
+            <span class="doc-size-text">max 5MB</span>
+          </div>
+        </div>
+
+        <!-- Box 3: Claim Status Dropdown -->
+        <div class="claim-status-control-card">
+          <div class="claim-status-text-block">
+            <span class="claim-status-title">Claim Status</span>
+            <span class="claim-status-sub">Unlocks once ROG and COR are both confirmed above</span>
+          </div>
+          <select
+            class="rounded-input custom-select claim-dropdown"
+            [value]="verifyClaimStatus()"
+            (change)="verifyClaimStatus.set($any($event.target).value)"
+          >
+            <option value="Claimed">Claimed</option>
+            <option value="Not Claimed">Not yet Claimed</option>
+            <option value="On Hold">On Hold</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="modal-actions-footer">
+        <button type="button" class="btn-pill-gray" (click)="closeVerifyEligibility()">
+          Cancel
+        </button>
+        <button type="button" class="btn-pill-teal-lg" (click)="saveVerifyEligibility()">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
