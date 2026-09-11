@@ -47,7 +47,7 @@ export class LoginComponent {
     gender: ['Female', [Validators.required]],
     address: ['Victoria, Tarlac', [Validators.required]],
     requestedOffice: ['Bulacan Office', [Validators.required]],
-    role: ['user' as UserRole, [Validators.required]]
+    role: ['staff' as UserRole, [Validators.required]]
   });
 
   readonly forgotEmail = signal<string>('');
@@ -139,7 +139,7 @@ export class LoginComponent {
         gender: val.gender || '',
         address: val.address || '',
         requestedOffice: val.requestedOffice || 'Bulacan Office',
-        role: (val.role as UserRole) || 'user'
+        role: (val.role as UserRole) || 'staff'
       })
       .subscribe({
         next: (res) => {

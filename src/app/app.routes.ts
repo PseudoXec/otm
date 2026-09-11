@@ -50,7 +50,7 @@ export const routes: Routes = [
         (m) => m.DashboardAdminComponent
       ),
     canActivate: [authGuard, dashboardAccessGuard, roleGuard],
-    data: { dashboardId: 'scholarship', expectedRoles: ['admin'] },
+    data: { dashboardId: 'scholarship', expectedRoles: ['admin', 'super_admin'] },
     title: 'Victoria MEAP - Admin Dashboard'
   },
   {
@@ -60,7 +60,7 @@ export const routes: Routes = [
         (m) => m.DashboardStaffComponent
       ),
     canActivate: [authGuard, dashboardAccessGuard, roleGuard],
-    data: { dashboardId: 'scholarship', expectedRoles: ['staff', 'admin', 'user'] },
+    data: { dashboardId: 'scholarship', expectedRoles: ['staff', 'admin'] },
     title: 'Victoria MEAP - Staff Portal'
   },
   {

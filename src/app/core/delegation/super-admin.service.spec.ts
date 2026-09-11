@@ -52,10 +52,10 @@ describe('SuperAdminService & Delegation Flow', () => {
     expect(scholarship?.status).toBe('active');
 
     const travelOrder = dashboards.find((d) => d.id === 'travel_order');
-    expect(travelOrder?.status).toBe('not_built_yet');
+    expect(travelOrder?.status).toBe('active');
 
     const scheduling = dashboards.find((d) => d.id === 'scheduling');
-    expect(scheduling?.status).toBe('not_built_yet');
+    expect(scheduling?.status).toBe('active');
   });
 
   it('should approve a pending user and assign office and multiple dashboards', () => {

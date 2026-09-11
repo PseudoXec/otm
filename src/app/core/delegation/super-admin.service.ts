@@ -2,11 +2,11 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { Dashboard, DashboardId, OfficeConfig, UserAccountStatus, UserDashboardAccess } from './delegation.models';
-import { User } from '../models/auth.models';
+import { User, UserRole } from '../models/auth.models';
 
-const STORAGE_USERS = 'meap_delegation_users_v1';
-const STORAGE_ACCESS = 'meap_delegation_access_v1';
-const STORAGE_DASHBOARDS = 'meap_delegation_dashboards_v2';
+const STORAGE_USERS = 'meap_delegation_users_v3';
+const STORAGE_ACCESS = 'meap_delegation_access_v3';
+const STORAGE_DASHBOARDS = 'meap_delegation_dashboards_v3';
 const STORAGE_OFFICES = 'meap_delegation_offices_v1';
 
 @Injectable({
@@ -32,7 +32,7 @@ export class SuperAdminService {
       name: 'Ana Bautista',
       username: 'anabautista',
       email: 'ana.bautista@gmail.com',
-      role: 'user',
+      role: 'staff',
       status: 'pending',
       office: 'Nueva Ecija Office',
       createdAt: 'Sept 8, 2026',
@@ -43,7 +43,7 @@ export class SuperAdminService {
       name: 'Pia Fernandez',
       username: 'piafernandez',
       email: 'pia.fernandez@gmail.com',
-      role: 'user',
+      role: 'staff',
       status: 'pending',
       office: 'Tarlac Office',
       createdAt: 'Sept 9, 2026',
@@ -54,7 +54,7 @@ export class SuperAdminService {
       name: 'Juan Dela Cruz',
       username: 'juandelacruz',
       email: 'juan.delacruz@meap.gov.ph',
-      role: 'user',
+      role: 'staff',
       status: 'active',
       office: 'Bulacan Office',
       createdAt: 'Aug 14, 2026',
@@ -65,29 +65,29 @@ export class SuperAdminService {
       name: 'Liza Ramos',
       username: 'lizaramos',
       email: 'liza.ramos@meap.gov.ph',
-      role: 'user',
+      role: 'staff',
       status: 'active',
       office: 'Bulacan Office',
       createdAt: 'Aug 19, 2026',
-      dashboards: ['scholarship']
+      dashboards: ['scholarship', 'travel_order']
     },
     {
       id: 'usr-active-03',
       name: 'Mark Villanueva',
       username: 'markvillanueva',
       email: 'mark.villanueva@meap.gov.ph',
-      role: 'user',
+      role: 'admin',
       status: 'active',
       office: 'Nueva Ecija Office',
       createdAt: 'Aug 24, 2026',
-      dashboards: ['scholarship', 'scheduling']
+      dashboards: ['scholarship', 'travel_order', 'scheduling']
     },
     {
       id: 'usr-active-04',
       name: 'Grace Santos',
       username: 'gracesantos',
       email: 'grace.santos@meap.gov.ph',
-      role: 'user',
+      role: 'staff',
       status: 'active',
       office: 'Tarlac Office',
       createdAt: 'Sept 1, 2026',
@@ -108,9 +108,9 @@ export class SuperAdminService {
     {
       id: 'travel_order',
       name: 'Travel Order Dashboard',
-      description: 'Figma design ready. Officer itineraries, travel requests & endorsements.',
-      status: 'not_built_yet',
-      route: '/travel-order-preview',
+      description: 'Officer itineraries, travel requests, PO slips, and travel order endorsements.',
+      status: 'active',
+      route: '/travel-order',
       icon: 'flight',
       systemEnabled: true
     },
@@ -159,8 +159,17 @@ export class SuperAdminService {
     userId: string,
     office: string,
     dashboardIds: DashboardId[],
+    roleOrAdminId?: UserRole | string,
     adminId = 'usr-superadmin-01'
   ): void {
+    let assignedRole: UserRole | undefined;
+    let actualAdminId = adminId;
+    if (roleOrAdminId === 'admin' || roleOrAdminId === 'staff' || roleOrAdminId === 'super_admin') {
+      assignedRole = roleOrAdminId;
+    } else if (typeof roleOrAdminId === 'string' && roleOrAdminId) {
+      actualAdminId = roleOrAdminId;
+    }
+
     const now = new Date().toISOString();
     const updatedUsers = this.users().map((u) => {
       if (u.id === userId) {
@@ -168,7 +177,8 @@ export class SuperAdminService {
           ...u,
           status: 'active' as UserAccountStatus,
           office,
-          dashboards: dashboardIds
+          dashboards: dashboardIds,
+          role: assignedRole || (u.role === 'admin' ? 'admin' : 'staff')
         };
       }
       return u;
@@ -180,7 +190,7 @@ export class SuperAdminService {
       id: `acc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       userId,
       dashboardId: dashId,
-      grantedBy: adminId,
+      grantedBy: actualAdminId,
       grantedAt: now
     }));
 
@@ -212,8 +222,17 @@ export class SuperAdminService {
     office: string,
     dashboardIds: DashboardId[],
     status?: UserAccountStatus,
+    roleOrAdminId?: UserRole | string,
     adminId = 'usr-superadmin-01'
   ): void {
+    let assignedRole: UserRole | undefined;
+    let actualAdminId = adminId;
+    if (roleOrAdminId === 'admin' || roleOrAdminId === 'staff' || roleOrAdminId === 'super_admin') {
+      assignedRole = roleOrAdminId;
+    } else if (typeof roleOrAdminId === 'string' && roleOrAdminId) {
+      actualAdminId = roleOrAdminId;
+    }
+
     const now = new Date().toISOString();
     const updatedUsers = this.users().map((u) => {
       if (u.id === userId) {
@@ -221,7 +240,8 @@ export class SuperAdminService {
           ...u,
           office,
           dashboards: dashboardIds,
-          ...(status ? { status } : {})
+          ...(status ? { status } : {}),
+          role: assignedRole || (u.role === 'admin' ? 'admin' : 'staff')
         };
       }
       return u;
@@ -232,7 +252,7 @@ export class SuperAdminService {
       id: `acc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       userId,
       dashboardId: dashId,
-      grantedBy: adminId,
+      grantedBy: actualAdminId,
       grantedAt: now
     }));
 
@@ -391,7 +411,19 @@ export class SuperAdminService {
   private loadUsers(): User[] {
     try {
       const data = localStorage.getItem(STORAGE_USERS);
-      if (data) return JSON.parse(data);
+      if (data) {
+        const users: User[] = JSON.parse(data);
+        return users.map((u) => {
+          let updated = { ...u };
+          if (updated.id === 'usr-active-03' && updated.dashboards && !updated.dashboards.includes('travel_order')) {
+            updated.dashboards = [...updated.dashboards, 'travel_order'];
+          }
+          if ((updated.role as any) === 'user') {
+            updated.role = updated.id === 'usr-active-03' ? 'admin' : 'staff';
+          }
+          return updated;
+        });
+      }
     } catch {}
     return this.defaultUsers;
   }
@@ -406,7 +438,20 @@ export class SuperAdminService {
   private loadDashboards(): Dashboard[] {
     try {
       const data = localStorage.getItem(STORAGE_DASHBOARDS);
-      if (data) return JSON.parse(data);
+      if (data) {
+        const list: Dashboard[] = JSON.parse(data);
+        return list.map((d) => {
+          if (d.id === 'travel_order') {
+            return {
+              ...d,
+              status: 'active',
+              route: '/travel-order',
+              description: 'Officer itineraries, travel requests, PO slips, and travel order endorsements.'
+            };
+          }
+          return d;
+        });
+      }
     } catch {}
     return this.defaultDashboards;
   }
@@ -449,23 +494,32 @@ export class SuperAdminService {
   }
 
   private ensureAccessListInitialized(): void {
-    if (this.userAccessList().length === 0) {
-      const seedAccess: UserDashboardAccess[] = [];
-      const now = new Date().toISOString();
-      for (const user of this.users()) {
-        if (user.dashboards && user.dashboards.length > 0) {
-          for (const dId of user.dashboards) {
-            seedAccess.push({
-              id: `acc-init-${user.id}-${dId}`,
+    const currentAccess = [...this.userAccessList()];
+    let updated = false;
+    const now = new Date().toISOString();
+
+    for (const user of this.users()) {
+      if (user.dashboards && user.dashboards.length > 0) {
+        for (const dId of user.dashboards) {
+          const exists = currentAccess.some(
+            (a) => a.userId === user.id && a.dashboardId === dId
+          );
+          if (!exists) {
+            currentAccess.push({
+              id: `acc-${user.id}-${dId}`,
               userId: user.id,
               dashboardId: dId,
               grantedBy: 'usr-superadmin-01',
               grantedAt: now
             });
+            updated = true;
           }
         }
       }
-      this.saveAccess(seedAccess);
+    }
+
+    if (updated || this.userAccessList().length === 0) {
+      this.saveAccess(currentAccess);
     }
   }
 }

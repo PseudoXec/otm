@@ -2,6 +2,7 @@
   <!-- Left Sidebar -->
   <app-sidebar
     [activeSection]="activeSection()"
+    [useRedLogout]="true"
     (sectionChanged)="onSectionChanged($event)"
   ></app-sidebar>
 
@@ -110,8 +111,8 @@
                 </tr>
               </tbody>
             </table>
-              </div>
-
+          </div>
+        </div>
       </div>
 
       <!-- ==================== APPLICATION TAB ==================== -->
@@ -179,7 +180,6 @@
                 <option value="Rejected">Rejected</option>
               </select>
             </div>
-          </div>v>
           </div>
 
           <!-- Applicant Data Table -->

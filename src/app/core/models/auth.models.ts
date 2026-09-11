@@ -1,6 +1,6 @@
 import { DashboardId, UserAccountStatus } from '../delegation/delegation.models';
 
-export type UserRole = 'super_admin' | 'admin' | 'staff' | 'user';
+export type UserRole = 'super_admin' | 'admin' | 'staff';
 
 export interface User {
   id: string;

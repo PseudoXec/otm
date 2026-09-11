@@ -194,7 +194,16 @@
                     {{ getInitials(user.name) }}
                   </div>
                   <div class="user-info">
-                    <span class="name">{{ user.name }}</span>
+                    <div style="display: flex; align-items: center; gap: 0.45rem;">
+                      <span class="name">{{ user.name }}</span>
+                      <span
+                        style="font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; text-transform: uppercase;"
+                        [style.background]="user.role === 'admin' ? '#d1fae5' : '#e0f2fe'"
+                        [style.color]="user.role === 'admin' ? '#065f46' : '#0369a1'"
+                      >
+                        {{ user.role === 'admin' ? 'Admin' : (user.role === 'super_admin' ? 'Super Admin' : 'Staff') }}
+                      </span>
+                    </div>
                     <span class="email">{{ user.email }}</span>
                   </div>
                 </div>
@@ -407,6 +416,20 @@
             <h4 class="summary-name">{{ user.name }}</h4>
             <span class="summary-email">{{ user.email }}</span>
           </div>
+        </div>
+
+        <!-- User Role Selection (Admin vs Staff) -->
+        <div class="form-group-modal">
+          <label class="form-label">Assign Role</label>
+          <select
+            class="form-select-modal"
+            [ngModel]="selectedRole()"
+            (ngModelChange)="selectedRole.set($event)"
+            id="modal-role-select"
+          >
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
         </div>
 
         <!-- Office Selection -->

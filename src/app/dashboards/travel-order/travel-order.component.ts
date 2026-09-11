@@ -107,81 +107,86 @@ export interface TravelTicket {
             </button>
           </div>
 
-          <!-- Daily Summary Strip -->
-          <div class="summary-strip">
-            <div class="strip-item">
-              <div class="strip-label">Today</div>
-              <div class="strip-date">Sept. {{ todayDay }}, {{ todayYear }}</div>
-            </div>
-            <div class="strip-divider"></div>
-            <div class="strip-item">
-              <div class="strip-label">Trips Logged</div>
-              <div class="strip-value">{{ todaySummary().tripsLogged }}</div>
-            </div>
-            <div class="strip-item">
-              <div class="strip-label">Vehicles on Field</div>
-              <div class="strip-value">{{ todaySummary().vehiclesOnField }}</div>
-            </div>
-            <div class="strip-item">
-              <div class="strip-label">Fuel Issued</div>
-              <div class="strip-bar-wrap">
-                <div class="strip-bar"><div class="strip-bar-fill" [style.width]="todaySummary().fuelPct + '%'"></div></div>
-                <div class="strip-value">{{ todaySummary().fuelPct }}%</div>
-              </div>
-            </div>
-          </div>
-
           <div class="records-layout">
-            <!-- Travel Log List -->
-            <div class="log-panel">
-              <div class="log-filter-bar">
-                <div class="log-filter-top">
-                  <div class="search-box-framed">
-                    <svg viewBox="0 0 20 20" fill="currentColor" class="search-icon"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
-                    <input type="text" placeholder="Search records..." [ngModel]="logSearch()" (ngModelChange)="logSearch.set($event)" class="search-input" id="log-search"/>
-                  </div>
-                  <button class="btn-clear-filter" (click)="clearFilters()" id="clear-filter-btn"
-                    [class.active]="logSearch() || logFilter() !== 'all' || vehicleFilter() !== 'all'">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                    Clear
-                  </button>
+            <!-- Left Column: Daily Widget + Travel Log -->
+            <div class="left-column">
+              <!-- Daily Summary Widget Card -->
+              <div class="summary-card">
+                <div class="summary-header">
+                  <div class="summary-date-label">Today</div>
+                  <div class="summary-date">Sept. {{ todayDay }}, {{ todayYear }}</div>
                 </div>
-                <select class="filter-select" [ngModel]="logFilter()" (ngModelChange)="logFilter.set($event)" id="log-filter">
-                  <option value="all">Filter by status</option>
-                  <option value="active">Active</option>
-                  <option value="completed">Completed</option>
-                  <option value="pending">Pending</option>
-                </select>
-                <select class="filter-select" [ngModel]="vehicleFilter()" (ngModelChange)="vehicleFilter.set($event)" id="vehicle-filter">
-                  <option value="all">Filter by vehicle type</option>
-                  <option value="SUV">SUV</option>
-                  <option value="Pickup">Pickup</option>
-                  <option value="Van">Van</option>
-                  <option value="Sedan">Sedan</option>
-                </select>
+                <div class="summary-row">
+                  <span class="summary-label">Trips logged</span>
+                  <span class="summary-value">{{ todaySummary().tripsLogged }}</span>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-label">Fuel Issued</span>
+                  <div class="summary-bar-wrap">
+                    <div class="summary-bar"><div class="summary-bar-fill" [style.width]="todaySummary().fuelPct + '%'"></div></div>
+                    <span class="summary-value">{{ todaySummary().fuelPct }}%</span>
+                  </div>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-label">Vehicles on field</span>
+                  <span class="summary-value">{{ todaySummary().vehiclesOnField }}</span>
+                </div>
               </div>
 
-              <div class="log-list">
-                <div
-                  class="log-item"
-                  *ngFor="let t of filteredTickets()"
-                  [class.selected]="selectedTicket()?.id === t.id"
-                  (click)="selectTicket(t)"
-                >
-                  <div class="log-item-top">
-                    <span class="log-ref">{{ t.ttNo }} &amp; {{ t.poNo }}</span>
-                    <div class="log-item-right">
-                      <span class="log-status" [class]="'status-' + t.status">{{ t.status | titlecase }}</span>
-                      <button class="log-delete-btn" title="Delete" (click)="deleteTicket(t, $event)" id="delete-ticket-{{ t.id }}">
-                        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="log-driver">{{ t.driverName }}</div>
-                  <div class="log-meta">{{ t.destination }}</div>
-                  <div class="log-meta">{{ t.date }}</div>
+              <!-- Travel Log List -->
+              <div class="log-panel">
+                <div class="log-panel-header">
+                  <h3 class="log-panel-title">Travel Logs</h3>
                 </div>
-                <div class="log-empty" *ngIf="filteredTickets().length === 0">No travel records found.</div>
+                <div class="log-filter-bar">
+                  <div class="log-filter-top">
+                    <div class="search-box-framed">
+                      <svg viewBox="0 0 20 20" fill="currentColor" class="search-icon"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+                      <input type="text" placeholder="Search records..." [ngModel]="logSearch()" (ngModelChange)="logSearch.set($event)" class="search-input" id="log-search"/>
+                    </div>
+                    <button class="btn-clear-filter" (click)="clearFilters()" id="clear-filter-btn"
+                      [class.active]="logSearch() || logFilter() !== 'all' || vehicleFilter() !== 'all'">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                      Clear
+                    </button>
+                  </div>
+                  <select class="filter-select" [ngModel]="logFilter()" (ngModelChange)="logFilter.set($event)" id="log-filter">
+                    <option value="all">Filter by status</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                  <select class="filter-select" [ngModel]="vehicleFilter()" (ngModelChange)="vehicleFilter.set($event)" id="vehicle-filter">
+                    <option value="all">Filter by vehicle type</option>
+                    <option value="SUV">SUV</option>
+                    <option value="Pickup">Pickup</option>
+                    <option value="Van">Van</option>
+                    <option value="Sedan">Sedan</option>
+                  </select>
+                </div>
+
+                <div class="log-list">
+                  <div
+                    class="log-item"
+                    *ngFor="let t of filteredTickets()"
+                    [class.selected]="selectedTicket()?.id === t.id"
+                    (click)="selectTicket(t)"
+                  >
+                    <div class="log-item-top">
+                      <span class="log-ref">{{ t.ttNo }} &amp; {{ t.poNo }}</span>
+                      <div class="log-item-right">
+                        <span class="log-status" [class]="'status-' + t.status">{{ t.status | titlecase }}</span>
+                        <button class="log-delete-btn" title="Delete" (click)="deleteTicket(t, $event)" id="delete-ticket-{{ t.id }}">
+                          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="log-driver">{{ t.driverName }}</div>
+                    <div class="log-meta">{{ t.destination }}</div>
+                    <div class="log-meta">{{ t.date }}</div>
+                  </div>
+                  <div class="log-empty" *ngIf="filteredTickets().length === 0">No travel records found.</div>
+                </div>
               </div>
             </div>
 
@@ -279,6 +284,24 @@ export interface TravelTicket {
                       <div class="doc-sig-line">JOHN PHILIP R. UM</div>
                       <div class="doc-sig-sub">Signee over Printed Name of Driver, Municipal Agricultural Extension Volunteer</div>
                     </div>
+                  </div>
+                </div>
+
+                <!-- Print Actions (below the document cards, matching design) -->
+                <div class="print-actions-bar">
+                  <span class="print-actions-hint">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
+                    Print Documents
+                  </span>
+                  <div class="print-actions-btns">
+                    <button class="print-btn outline" (click)="printPO()" id="print-po-btn">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
+                      Print PO Slip Only
+                    </button>
+                    <button class="print-btn filled" (click)="printAll()" id="print-all-btn">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
+                      Print Ticket + PO
+                    </button>
                   </div>
                 </div>
               </ng-container>
@@ -633,44 +656,89 @@ export interface TravelTicket {
 
     .btn-icon { width: 14px; height: 14px; }
 
-    .summary-strip {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      background: #00796b;
-      border-radius: 10px;
-      padding: 0.85rem 1.25rem;
-      margin-bottom: 1rem;
-      color: white;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    .strip-item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-      padding: 0 1.25rem;
-      &:first-child { padding-left: 0; }
-    }
-
-    .strip-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
-    .strip-date { font-size: 1rem; font-weight: 800; }
-    .strip-value { font-size: 1.1rem; font-weight: 800; }
-
-    .strip-bar-wrap { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.1rem; }
-    .strip-bar { width: 80px; height: 5px; background: rgba(255,255,255,0.3); border-radius: 3px; overflow: hidden; }
-    .strip-bar-fill { height: 100%; background: white; border-radius: 3px; transition: width 0.4s ease; }
-
-    .strip-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.25); margin: 0 0.5rem; align-self: center; flex-shrink: 0; }
-
     .records-layout {
       display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 1rem;
+      grid-template-columns: 320px 1fr;
+      gap: 1.25rem;
       align-items: start;
 
-      @media (max-width: 900px) { grid-template-columns: 1fr; }
+      @media (max-width: 960px) { grid-template-columns: 1fr; }
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .log-panel-header {
+      padding: 0.75rem 1rem 0;
+    }
+
+    .log-panel-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0;
+    }
+
+    /* Print Actions Bar — positioned below doc cards */
+    .print-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid #e5e7eb;
+      background: #f9fafb;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .print-actions-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #9ca3af;
+      svg { width: 14px; height: 14px; }
+    }
+
+    .print-actions-btns {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .print-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.775rem;
+      font-weight: 700;
+      padding: 0.5rem 1rem;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      svg { width: 14px; height: 14px; }
+
+      &.outline {
+        background: #ffffff;
+        color: #374151;
+        border: 1px solid #d1d5db;
+        &:hover { background: #f3f4f6; border-color: #9ca3af; }
+      }
+
+      &.filled {
+        background: #00796b;
+        color: #ffffff;
+        border: 1px solid #00796b;
+        box-shadow: 0 2px 6px rgba(0,121,107,0.3);
+        &:hover { background: #00695c; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,121,107,0.4); }
+      }
     }
 
     .log-panel {
@@ -833,12 +901,10 @@ export interface TravelTicket {
       background: #ffffff;
       border: 1px solid #e5e7eb;
       border-radius: 10px;
-      overflow: hidden;
+      overflow: visible;
       min-height: 400px;
       display: flex;
       flex-direction: column;
-      overflow-y: auto;
-      max-height: calc(100vh - 180px);
     }
 
     .preview-toolbar {
@@ -881,7 +947,14 @@ export interface TravelTicket {
       svg { width: 52px; height: 52px; opacity: 0.7; }
     }
 
-    .summary-card { background: #00796b; border-radius: 10px; padding: 1.25rem; color: white; align-self: start; }
+    .summary-card {
+      background: #00796b;
+      border-radius: 10px;
+      padding: 1.25rem;
+      color: white;
+      width: 100%;
+      box-sizing: border-box;
+    }
     .summary-header { margin-bottom: 1rem; }
     .summary-date-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
     .summary-date { font-size: 1.15rem; font-weight: 800; margin-top: 0.1rem; }

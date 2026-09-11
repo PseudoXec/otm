@@ -45,7 +45,7 @@ export class AuthService {
       office: 'Bulacan Office',
       designation: 'MEAP Executive Administrator',
       createdAt: 'Jul 15, 2026',
-      dashboards: ['scholarship'],
+      dashboards: ['scholarship', 'travel_order', 'scheduling'],
       avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
     },
     staff: {
@@ -133,7 +133,7 @@ export class AuthService {
       name: payload.fullName,
       username: payload.username,
       email: payload.email,
-      role: payload.role || 'user',
+      role: payload.role || 'staff',
       status: 'pending',
       office: payload.requestedOffice || payload.address || 'Bulacan Office',
       designation: 'Staff Applicant',
@@ -249,8 +249,11 @@ export class AuthService {
         } else {
           this.router.navigate(['/dashboard-staff']);
         }
+      } else if (single.id === 'travel_order') {
+        this.router.navigate(['/travel-order']);
+      } else if (single.id === 'scheduling') {
+        this.router.navigate(['/scheduling']);
       } else {
-        // Not built yet (Travel Order or Scheduling) -> show picker / hub with preview
         this.router.navigate(['/portal']);
       }
       return;

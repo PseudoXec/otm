@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { SuperAdminService } from '../../core/delegation/super-admin.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Dashboard, DashboardId, OfficeConfig, UserAccountStatus } from '../../core/delegation/delegation.models';
-import { User } from '../../core/models/auth.models';
+import { User, UserRole } from '../../core/models/auth.models';
 
 type SuperAdminTab = 'pending' | 'all' | 'settings';
 
@@ -62,11 +62,14 @@ export class SuperAdminComponent {
     this.activeTab.set(tab);
   }
 
+  readonly selectedRole = signal<UserRole>('staff');
+
   // --- Actions on Pending Sign-Ups ---
 
   openApproveModal(user: User): void {
     this.selectedUser.set(user);
     this.modalMode.set('approve');
+    this.selectedRole.set(user.role === 'admin' ? 'admin' : 'staff');
     this.selectedOffice.set(user.office || this.offices()[0]?.name || 'Bulacan Office');
     // Default to delegating Scholarship dashboard
     this.selectedDashboardIds.set(new Set<DashboardId>(['scholarship']));
@@ -76,6 +79,7 @@ export class SuperAdminComponent {
   openEditModal(user: User): void {
     this.selectedUser.set(user);
     this.modalMode.set('edit');
+    this.selectedRole.set(user.role === 'admin' ? 'admin' : 'staff');
     this.selectedOffice.set(user.office || this.offices()[0]?.name || 'Bulacan Office');
     const assigned = new Set<DashboardId>((user.dashboards as DashboardId[]) || []);
     this.selectedDashboardIds.set(assigned);
@@ -109,12 +113,13 @@ export class SuperAdminComponent {
     const dashboards = Array.from(this.selectedDashboardIds());
     const currentUser = this.authService.currentUser();
     const adminId = currentUser?.id || 'usr-superadmin-01';
+    const role = this.selectedRole();
 
     if (this.modalMode() === 'approve') {
-      this.superAdminService.approveUser(user.id, office, dashboards, adminId);
-      this.showFeedback(`Access approved for ${user.name} with ${dashboards.length} dashboard(s).`);
+      this.superAdminService.approveUser(user.id, office, dashboards, role, adminId);
+      this.showFeedback(`Access approved for ${user.name} as ${role === 'admin' ? 'Admin' : 'Staff'} with ${dashboards.length} dashboard(s).`);
     } else {
-      this.superAdminService.updateUserAccess(user.id, office, dashboards, user.status, adminId);
+      this.superAdminService.updateUserAccess(user.id, office, dashboards, user.status, role, adminId);
       this.showFeedback(`Access permissions updated for ${user.name}.`);
     }
 

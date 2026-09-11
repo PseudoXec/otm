@@ -45,21 +45,36 @@ export interface NavItem {
         </button>
       </nav>
 
-      <!-- Sidebar Footer User Profile -->
-      <div class="sidebar-footer" *ngIf="authService.currentUser() as user">
-        <div class="user-chip">
-          <img
-            [src]="user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'"
-            [alt]="user.name"
-            class="user-avatar"
-          />
-          <div class="user-meta">
-            <span class="user-name">{{ user.name }}</span>
-            <span class="user-role-badge" [ngClass]="user.role">
-              {{ user.role | uppercase }}
-            </span>
+      <!-- Sidebar Footer User Profile or Red Sign Out -->
+      <div class="sidebar-footer">
+        <button
+          *ngIf="useRedLogout || authService.currentUser()?.role === 'staff'; else userProfileChip"
+          type="button"
+          class="sidebar-logout"
+          (click)="onLogout()"
+          id="sidebar-logout-btn"
+        >
+          <svg class="logout-icon" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/>
+          </svg>
+          <span class="logout-label">Sign Out</span>
+        </button>
+
+        <ng-template #userProfileChip>
+          <div class="user-chip" *ngIf="authService.currentUser() as user">
+            <img
+              [src]="user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'"
+              [alt]="user.name"
+              class="user-avatar"
+            />
+            <div class="user-meta">
+              <span class="user-name">{{ user.name }}</span>
+              <span class="user-role-badge" [ngClass]="user.role">
+                {{ user.role | uppercase }}
+              </span>
+            </div>
           </div>
-        </div>
+        </ng-template>
       </div>
     </aside>
   `,
@@ -69,12 +84,17 @@ export interface NavItem {
       min-width: 250px;
       background: #ffffff;
       border-right: 1px solid #e5e7eb;
-      min-height: 100vh;
+      height: 100vh;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
       display: flex;
       flex-direction: column;
-      padding: 2.25rem 0 1.5rem;
+      padding: 2.25rem 0 1.25rem;
       user-select: none;
       flex-shrink: 0;
+      box-sizing: border-box;
+      z-index: 10;
     }
 
     .logo-container {
@@ -121,6 +141,7 @@ export interface NavItem {
       gap: 0.4rem;
       padding: 0 1.25rem;
       flex: 1;
+      overflow-y: auto;
     }
 
     .nav-link {
@@ -156,9 +177,10 @@ export interface NavItem {
     }
 
     .sidebar-footer {
-      padding: 1rem 1.25rem 0;
+      padding: 0.75rem 1.25rem 0;
       border-top: 1px solid #f1f5f9;
       margin-top: auto;
+      flex-shrink: 0;
     }
 
     .user-chip {
@@ -208,6 +230,40 @@ export interface NavItem {
         color: #d97706;
       }
     }
+
+    .sidebar-logout {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: #ef4444;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      .logout-icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .logout-label {
+        font-size: 0.8125rem;
+        font-weight: 700;
+      }
+
+      &:hover {
+        background: #fee2e2;
+        border-color: #fecaca;
+        color: #b91c1c;
+      }
+    }
   `]
 })
 export class SidebarComponent {
@@ -216,6 +272,7 @@ export class SidebarComponent {
 
   @Input() activeSection: NavSection = 'dashboard';
   @Input() showBrandText: boolean = false;
+  @Input() useRedLogout: boolean = false;
   @Output() sectionChanged = new EventEmitter<NavSection>();
 
   readonly navItems: NavItem[] = [
@@ -229,5 +286,9 @@ export class SidebarComponent {
   selectSection(section: NavSection): void {
     this.activeSection = section;
     this.sectionChanged.emit(section);
+  }
+
+  onLogout(): void {
+    this.authService.logout().subscribe();
   }
 }

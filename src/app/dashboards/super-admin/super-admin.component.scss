@@ -749,9 +749,13 @@
   border-radius: 16px;
   width: 100%;
   max-width: 540px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   overflow: hidden;
   animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  margin: auto;
 
   .modal-header {
     display: flex;
@@ -759,6 +763,7 @@
     justify-content: space-between;
     padding: 1.25rem 1.5rem;
     border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
 
     .modal-title {
       font-size: 1.125rem;
@@ -781,6 +786,9 @@
 
   .modal-body {
     padding: 1.5rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 
     .modal-user-summary {
       display: flex;
@@ -905,6 +913,7 @@
     padding: 1.1rem 1.5rem;
     background: #fafbfc;
     border-top: 1px solid #f1f5f9;
+    flex-shrink: 0;
   }
 }
 
