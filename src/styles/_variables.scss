@@ -1,0 +1,169 @@
+/* ==========================================================================
+   Victoria MEAP - Global Theme Variables (:root)
+   ========================================================================== */
+
+:root {
+  /* ---------------- Brand Teal Palette ---------------- */
+  --color-primary: #00796b;
+  --color-primary-dark: #004d40;
+  --color-primary-light: #0ea99b;
+  --color-primary-border: #2e8b7e;
+  --color-primary-tint: #d1f2e8;
+  --color-primary-subtle: #f0fdf9;
+  --color-primary-soft: #e6f7f3;
+  --color-primary-mint: #e6f4ea;
+  --color-primary-mint-light: #f0fdf4;
+  --color-primary-ice: #f8fffe;
+  --color-primary-glow: #ccfbf1;
+  --color-primary-ring: #a7f3d0;
+  --color-primary-accent: #059669;
+
+  /* ---------------- Neutrals & Backgrounds ---------------- */
+  --bg-app: #f4f6f8;
+  --bg-card: #ffffff;
+  --bg-muted: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-gray: #f3f4f6;
+  --bg-header: #fafbfc;
+  --bg-table-hover: #f8fafc;
+  --bg-alt: #f9fafb;
+
+  /* ---------------- Typography Colors ---------------- */
+  --text-main: #1f2937;
+  --text-slate-900: #0f172a;
+  --text-gray-900: #111827;
+  --text-slate-800: #1e293b;
+  --text-slate-700: #334155;
+  --text-dark: #374151;
+  --text-secondary: #475569;
+  --text-gray-600: #4b5563;
+  --text-muted: #6b7280;
+  --text-slate-muted: #64748b;
+  --text-light: #9ca3af;
+  --text-slate-light: #94a3b8;
+  --text-white: #ffffff;
+
+  /* ---------------- Borders ---------------- */
+  --border-color: #e5e7eb;
+  --border-slate: #e2e8f0;
+  --border-medium: #d1d5db;
+  --border-slate-medium: #cbd5e1;
+  --border-subtle: #f1f5f9;
+  --border-light: #eef2f6;
+  --bg-card-subtle: #fbfdfd;
+
+  /* ---------------- Status - Success / Active ---------------- */
+  --status-active-bg: #dcfce7;
+  --status-active-text: #166534;
+  --status-active-border: #bbf7d0;
+  --status-success-accent: #15803d;
+  --status-success-vibrant: #4ade80;
+  --status-success-dark: #14532d;
+  --status-success-green: #22c55e;
+
+  /* ---------------- Status - Warning / Pending ---------------- */
+  --status-pending-bg: #fef3c7;
+  --status-pending-text: #92400e;
+  --status-warning-bg: #fef3c7;
+  --status-warning-border: #fde68a;
+  --status-warning-dark: #b45309;
+  --status-warning: #f59e0b;
+  --status-warning-text: #d97706;
+  --status-warning-deep: #854d0e;
+  --status-warning-orange: #c2410c;
+  --status-warning-rust: #9a3412;
+  --status-warning-peach: #fed7aa;
+  --status-warning-pale: #fef08a;
+  --status-warning-lemon: #fef9c3;
+  --status-warning-warm: #fffbeb;
+  --status-warning-sunset: #fff7ed;
+
+  /* ---------------- Status - Danger / Rejected ---------------- */
+  --status-rejected-bg: #fee2e2;
+  --status-rejected-text: #991b1b;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-danger-light: #ef4444;
+  --color-danger-bg: #fee2e2;
+  --color-danger-border: #fecaca;
+  --color-danger-soft: #fca5a5;
+  --color-danger-subtle: #fef2f2;
+  --color-danger-pale: #fff1f1;
+
+  /* ---------------- Status - Info / Eligible / Multi-Role ---------------- */
+  --status-eligible-bg: #e0f2fe;
+  --status-eligible-text: #0369a1;
+  --status-eligible-border: #bae6fd;
+  --color-info-blue: #2563eb;
+  --color-info-cobalt: #1d4ed8;
+  --color-info-sky: #3b82f6;
+  --color-info-light: #eff6ff;
+  --color-info-soft: #bfdbfe;
+  --color-purple: #7e22ce;
+  --color-purple-bg: #f3e8ff;
+  --color-purple-border: #e9d5ff;
+
+  /* ---------------- Spacing Scale ---------------- */
+  --space-3xs: 0.15rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.35rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.25rem;
+  --space-2xl: 1.5rem;
+  --space-3xl: 1.75rem;
+  --space-4xl: 2rem;
+  --space-5xl: 2.5rem;
+  --space-6xl: 3rem;
+
+  /* ---------------- Border Radius Scale ---------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-base: 7px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 16px;
+  --radius-4xl: 18px;
+  --radius-5xl: 20px;
+  --radius-pill: 24px;
+  --radius-badge-pill: 26px;
+  --radius-full: 9999px;
+  --radius-circle: 50%;
+
+  /* ---------------- Box Shadows ---------------- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-subtle: 0 2px 4px rgba(0, 0, 0, 0.02);
+  --shadow-card-sm: 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-card-subtle: 0 1px 3px rgba(0, 0, 0, 0.02);
+  --shadow-card-subtle-md: 0 2px 6px rgba(0, 0, 0, 0.02);
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0 12px 20px -5px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --shadow-dropdown-sm: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --shadow-card-lg: 0 6px 14px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --shadow-card-elevated: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.03);
+  --shadow-elevated: 0 20px 30px -10px rgba(0, 121, 107, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  --shadow-popover: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  --shadow-dropdown: 0 10px 30px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-focus-ring: 0 0 0 3px rgba(0, 121, 107, 0.15);
+  --shadow-ring: 0 0 0 3px rgba(0, 121, 107, 0.12);
+  --shadow-ring-subtle: 0 0 0 3px rgba(0, 121, 107, 0.1);
+  --shadow-ring-primary: 0 0 0 2px var(--color-primary-ring);
+  --shadow-ring-border: 0 0 0 2px var(--border-slate);
+  --shadow-btn-primary: 0 4px 10px rgba(0, 121, 107, 0.25);
+  --shadow-btn-primary-hover: 0 6px 14px rgba(0, 121, 107, 0.35);
+  --shadow-btn: 0 2px 5px rgba(0, 121, 107, 0.2);
+  --shadow-btn-hover: 0 4px 10px rgba(0, 121, 107, 0.3);
+  --shadow-btn-active: 0 2px 8px rgba(0, 121, 107, 0.3);
+  --shadow-btn-focus: 0 2px 6px rgba(0, 121, 107, 0.25);
+  --shadow-badge: 0 1px 3px rgba(0, 0, 0, 0.15);
+}

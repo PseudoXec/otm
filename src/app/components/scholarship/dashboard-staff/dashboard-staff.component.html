@@ -1,0 +1,568 @@
+<div class="dashboard-layout">
+  <!-- Left Sidebar -->
+  <app-sidebar
+    [activeSection]="activeSection()"
+    [useRedLogout]="true"
+    (sectionChanged)="onSectionChanged($event)"
+  ></app-sidebar>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <app-header
+      [title]="sectionTitle"
+      [subtitle]="sectionSubtitle"
+      [showRoleSwitcher]="true"
+    ></app-header>
+
+    <!-- 1. CHECKING ACCESS STATE -->
+    <div class="access-state-card checking animate-fade-in" *ngIf="accessState() === 'checking'">
+      <div class="access-spinner"></div>
+      <h3 class="access-title">Verifying Dashboard Access</h3>
+      <p class="access-desc">Checking your authorization permissions...</p>
+    </div>
+
+    <!-- 2. TIMEOUT FALLBACK STATE -->
+    <div class="access-state-card timeout animate-fade-in" *ngIf="accessState() === 'timeout'">
+      <div class="access-icon-box warning">⚠️</div>
+      <h3 class="access-title">Access Verification Timed Out</h3>
+      <p class="access-desc">
+        {{ errorMessage() || 'The authorization check took longer than expected. Please check your network connection or try again.' }}
+      </p>
+      <div class="access-btn-row">
+        <button type="button" class="btn-secondary" (click)="goToPortal()">Return to Portal</button>
+        <button type="button" class="btn-primary" (click)="verifyAccess()">Retry Verification</button>
+      </div>
+    </div>
+
+    <!-- 3. UNAUTHORIZED STATE -->
+    <div class="access-state-card unauthorized animate-fade-in" *ngIf="accessState() === 'unauthorized'">
+      <div class="access-icon-box danger">🔒</div>
+      <h3 class="access-title">Access Restricted</h3>
+      <p class="access-desc">
+        {{ errorMessage() || 'Your account does not have access to the Scholarship Dashboard.' }}
+      </p>
+      <div class="access-btn-row">
+        <button type="button" class="btn-primary" (click)="goToPortal()">Return to Dashboard Portal</button>
+      </div>
+    </div>
+
+    <!-- 4. AUTHORIZED STATE (Full Views) -->
+    <ng-container *ngIf="accessState() === 'authorized'">
+      <!-- ==================== DASHBOARD TAB ==================== -->
+      <div *ngIf="activeSection() === 'dashboard'" class="staff-body animate-fade-in">
+
+        <!-- Daily Shift Metrics -->
+        <div class="kpi-grid">
+          <app-stat-card title="Encoded Today" [value]="shift()?.applicationsEncoded || 14"></app-stat-card>
+          <app-stat-card title="Docs Verified" [value]="shift()?.documentsVerified || 28"></app-stat-card>
+          <app-stat-card title="Exam Check-Ins" [value]="shift()?.examTakersCheckedIn || 45"></app-stat-card>
+          <app-stat-card title="Payouts Disbursed" [value]="shift()?.payoutClaimsDisbursed || 62"></app-stat-card>
+        </div>
+
+        <!-- Station Bar -->
+        <div class="staff-action-bar">
+          <div class="station-meta">
+            <span class="station-icon">🏢</span>
+            <span class="station-name">{{ shift()?.stationName }}</span>
+            <span class="shift-date">{{ shift()?.date }}</span>
+          </div>
+          <button type="button" class="btn-primary" (click)="onSectionChanged('application')">
+            + Encode New Applicant
+          </button>
+        </div>
+
+        <!-- Recent Applicants Panel -->
+        <div class="staff-card-panel">
+          <h2 class="panel-title">Recent Submissions Encoded</h2>
+          <p class="panel-subtitle">Applicant profiles submitted through your intake terminal</p>
+          <div class="meap-table-container">
+            <table class="meap-table">
+              <thead>
+                <tr>
+                  <th>Applicant Name</th>
+                  <th>School / Course</th>
+                  <th>Barangay</th>
+                  <th>Date Applied</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let a of filteredApplicants().slice(0, 5)">
+                  <td>
+                    <div class="cell-name-box">
+                      <span class="cell-primary-text">{{ a.name }}</span>
+                      <span class="cell-sub-text">Ref# {{ a.refNo }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="cell-school-box">
+                      <span class="cell-primary-text">{{ a.school }}</span>
+                      <span class="cell-sub-text">{{ a.course }} · {{ a.yearLevel }}</span>
+                    </div>
+                  </td>
+                  <td>{{ a.barangay }}</td>
+                  <td>{{ a.dateApplied }}</td>
+                  <td>
+                    <app-badge [label]="a.status"></app-badge>
+                  </td>
+                </tr>
+                <tr *ngIf="filteredApplicants().length === 0">
+                  <td colspan="5" class="empty-row">No applicants found</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== APPLICATION TAB ==================== -->
+      <div *ngIf="activeSection() === 'application'" class="staff-body animate-fade-in">
+
+        <!-- Application Summary KPI Cards -->
+        <div class="kpi-grid">
+          <app-stat-card title="Total Received" [value]="totalApplicants()"></app-stat-card>
+          <app-stat-card title="Pending Review" [value]="pendingCount()"></app-stat-card>
+          <app-stat-card title="Exam Eligible" [value]="eligibleCount()"></app-stat-card>
+          <app-stat-card title="Rejected" [value]="rejectedCount()"></app-stat-card>
+        </div>
+
+        <!-- Application Table Container -->
+        <div class="staff-card-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-title">Applicant Screening Registry</h2>
+              <p class="panel-subtitle">Review, edit and encode Municipal Educational Assistance applicants</p>
+            </div>
+            <button type="button" class="btn-primary" (click)="openAddModal()" id="btn-add-applicant">
+              + Add Applicant
+            </button>
+          </div>
+
+          <!-- Filter Toolbar matching shared design system -->
+          <div class="filter-toolbar">
+            <div class="search-box-icon">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                class="search-input"
+                placeholder="Search by name, ref# or school..."
+                [value]="filterSearch()"
+                (input)="filterSearch.set($any($event.target).value)"
+                id="staff-search-input"
+              />
+            </div>
+
+            <div class="filters-group">
+              <select
+                class="filter-select"
+                [value]="filterBarangay()"
+                (change)="filterBarangay.set($any($event.target).value)"
+                id="staff-filter-barangay"
+              >
+                <option value="All Barangay">All Barangay</option>
+                <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
+              </select>
+
+              <select
+                class="filter-select"
+                [value]="filterStatus()"
+                (change)="filterStatus.set($any($event.target).value)"
+                id="staff-filter-status"
+              >
+                <option value="All Status">All Status</option>
+                <option value="Pending Review">Pending Review</option>
+                <option value="Eligible for Examination">Eligible for Examination</option>
+                <option value="Passed">Passed</option>
+                <option value="Failed">Failed</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Applicant Data Table -->
+          <div class="meap-table-container">
+            <table class="meap-table">
+              <thead>
+                <tr>
+                  <th>Applicant Name</th>
+                  <th>School / Course</th>
+                  <th>Barangay</th>
+                  <th>Date Applied</th>
+                  <th>Documents</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let a of paginatedApplicants()" class="applicant-row">
+                  <td>
+                    <div class="cell-name-box">
+                      <span class="cell-primary-text">{{ a.name }}</span>
+                      <span class="cell-sub-text">Ref# {{ a.refNo }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="cell-school-box">
+                      <span class="cell-primary-text">{{ a.school }}</span>
+                      <span class="cell-sub-text">{{ a.course }} · {{ a.yearLevel }}</span>
+                    </div>
+                  </td>
+                  <td>{{ a.barangay }}</td>
+                  <td>{{ a.dateApplied }}</td>
+                  <td>
+                    <span
+                      class="doc-badge"
+                      [class.complete]="a.documentsStatus === 'Complete'"
+                      [class.incomplete]="a.documentsStatus !== 'Complete'"
+                    >
+                      {{ a.documentsStatus }}
+                    </span>
+                  </td>
+                  <td>
+                    <app-badge [label]="a.status"></app-badge>
+                  </td>
+                  <td class="text-right">
+                    <div class="action-btn-group">
+                      <button
+                        type="button"
+                        class="btn-icon edit"
+                        (click)="openEditModal(a)"
+                        title="Edit Applicant"
+                        [id]="'btn-edit-' + a.id"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon delete"
+                        (click)="openDeleteConfirm(a)"
+                        title="Delete Applicant"
+                        [id]="'btn-delete-' + a.id"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="filteredApplicants().length === 0">
+                  <td colspan="7" class="empty-row">
+                    <div class="empty-state-box">
+                      <span>No applicants match the current filter criteria</span>
+                      <button type="button" class="btn-primary btn-sm" (click)="openAddModal()">Add First Applicant</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer matching other tables -->
+          <div class="table-pagination">
+            <div class="pagination-controls">
+              <ng-container *ngFor="let p of pageNumbers()">
+                <button
+                  *ngIf="p !== '...'"
+                  type="button"
+                  class="page-number-btn"
+                  [class.active]="currentPage() === p"
+                  (click)="setPage(p)"
+                >
+                  {{ p }}
+                </button>
+                <span *ngIf="p === '...'" class="page-ellipsis">...</span>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== EXAM MANAGEMENT TAB ==================== -->
+      <div *ngIf="activeSection() === 'exam'" class="app-body animate-fade-in">
+        <app-exam-management></app-exam-management>
+      </div>
+
+      <!-- ==================== SCHOLARS TAB ==================== -->
+      <div *ngIf="activeSection() === 'scholars'" class="app-body animate-fade-in">
+        <app-scholars></app-scholars>
+      </div>
+
+      <!-- ==================== PAYOUT MANAGEMENT TAB ==================== -->
+      <div *ngIf="activeSection() === 'payout'" class="app-body animate-fade-in">
+        <app-payout-management></app-payout-management>
+      </div>
+    </ng-container>
+  </main>
+</div>
+
+<!-- ==================== ADD APPLICANT MODAL ==================== -->
+<app-modal
+  [isOpen]="isAddModalOpen()"
+  title="Add New Applicant"
+  subtitle="Register a walk-in or online applicant submission"
+  maxWidth="700px"
+  (closed)="isAddModalOpen.set(false)"
+>
+  <div modal-body>
+    <form [formGroup]="applicantForm" class="modal-form-grid">
+      <!-- Row 1 -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Full Name *</label>
+          <input type="text" formControlName="name" placeholder="e.g. Juan Dela Cruz" class="form-input" id="add-name" />
+        </div>
+        <div class="form-field">
+          <label>Barangay *</label>
+          <select formControlName="barangay" class="form-input" id="add-barangay">
+            <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>School *</label>
+          <input type="text" formControlName="school" placeholder="e.g. Tarlac State University" class="form-input" id="add-school" />
+        </div>
+        <div class="form-field">
+          <label>Course *</label>
+          <input type="text" formControlName="course" placeholder="e.g. BS Computer Science" class="form-input" id="add-course" />
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="add-yearlevel">
+            <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Date Applied</label>
+          <input type="text" formControlName="dateApplied" placeholder="Sept. 10, 2026" class="form-input" id="add-date" />
+        </div>
+      </div>
+
+      <!-- Row 4 -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Contact Number *</label>
+          <input type="text" formControlName="contactNumber" placeholder="09XX XXX XXXX" class="form-input" id="add-contact" />
+        </div>
+        <div class="form-field">
+          <label>Email Address *</label>
+          <input type="email" formControlName="email" placeholder="applicant@email.com" class="form-input" id="add-email" />
+        </div>
+      </div>
+
+      <!-- Documents -->
+      <div class="form-section-label">Required Documents Checklist</div>
+      <div class="doc-check-grid">
+        <label class="doc-check-item" [class.checked]="applicantForm.get('reportOfGrade')?.value">
+          <input type="checkbox" formControlName="reportOfGrade" class="hidden-checkbox" id="add-rog" />
+          <div class="doc-check-icon">📄</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Report of Grade</span>
+            <span class="doc-check-hint">Photocopy verified</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('grade12Id')?.value">
+          <input type="checkbox" formControlName="grade12Id" class="hidden-checkbox" id="add-g12id" />
+          <div class="doc-check-icon">🪪</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Grade 12 I.D.</span>
+            <span class="doc-check-hint">School ID verified</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('goodMoral')?.value">
+          <input type="checkbox" formControlName="goodMoral" class="hidden-checkbox" id="add-gmc" />
+          <div class="doc-check-icon">📋</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Good Moral Cert.</span>
+            <span class="doc-check-hint">Original copy required</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('indigency')?.value">
+          <input type="checkbox" formControlName="indigency" class="hidden-checkbox" id="add-indigency" />
+          <div class="doc-check-icon">📜</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Indigency Cert.</span>
+            <span class="doc-check-hint">Barangay-issued</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+      </div>
+    </form>
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="btn-secondary" (click)="isAddModalOpen.set(false)">Cancel</button>
+    <button type="button" class="btn-primary" (click)="submitAdd()" [disabled]="applicantForm.invalid" id="add-submit-btn">
+      Save Applicant
+    </button>
+  </div>
+</app-modal>
+
+<!-- ==================== EDIT APPLICANT MODAL ==================== -->
+<app-modal
+  [isOpen]="isEditModalOpen()"
+  [title]="'Edit — ' + (selectedApplicant()?.name || 'Applicant')"
+  subtitle="Update applicant information and document status"
+  maxWidth="700px"
+  (closed)="isEditModalOpen.set(false)"
+>
+  <div modal-body>
+    <form [formGroup]="applicantForm" class="modal-form-grid">
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Full Name *</label>
+          <input type="text" formControlName="name" placeholder="e.g. Juan Dela Cruz" class="form-input" id="edit-name" />
+        </div>
+        <div class="form-field">
+          <label>Barangay *</label>
+          <select formControlName="barangay" class="form-input" id="edit-barangay">
+            <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>School *</label>
+          <input type="text" formControlName="school" placeholder="e.g. Tarlac State University" class="form-input" id="edit-school" />
+        </div>
+        <div class="form-field">
+          <label>Course *</label>
+          <input type="text" formControlName="course" placeholder="e.g. BS Computer Science" class="form-input" id="edit-course" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="edit-yearlevel">
+            <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Date Applied</label>
+          <input type="text" formControlName="dateApplied" class="form-input" id="edit-date" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Contact Number *</label>
+          <input type="text" formControlName="contactNumber" placeholder="09XX XXX XXXX" class="form-input" id="edit-contact" />
+        </div>
+        <div class="form-field">
+          <label>Email Address *</label>
+          <input type="email" formControlName="email" placeholder="applicant@email.com" class="form-input" id="edit-email" />
+        </div>
+      </div>
+
+      <div class="form-section-label">Required Documents Checklist</div>
+      <div class="doc-check-grid">
+        <label class="doc-check-item" [class.checked]="applicantForm.get('reportOfGrade')?.value">
+          <input type="checkbox" formControlName="reportOfGrade" class="hidden-checkbox" id="edit-rog" />
+          <div class="doc-check-icon">📄</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Report of Grade</span>
+            <span class="doc-check-hint">Photocopy verified</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('grade12Id')?.value">
+          <input type="checkbox" formControlName="grade12Id" class="hidden-checkbox" id="edit-g12id" />
+          <div class="doc-check-icon">🪪</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Grade 12 I.D.</span>
+            <span class="doc-check-hint">School ID verified</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('goodMoral')?.value">
+          <input type="checkbox" formControlName="goodMoral" class="hidden-checkbox" id="edit-gmc" />
+          <div class="doc-check-icon">📋</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Good Moral Cert.</span>
+            <span class="doc-check-hint">Original copy required</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+
+        <label class="doc-check-item" [class.checked]="applicantForm.get('indigency')?.value">
+          <input type="checkbox" formControlName="indigency" class="hidden-checkbox" id="edit-indigency" />
+          <div class="doc-check-icon">📜</div>
+          <div class="doc-check-info">
+            <span class="doc-check-name">Indigency Cert.</span>
+            <span class="doc-check-hint">Barangay-issued</span>
+          </div>
+          <div class="doc-check-mark">✓</div>
+        </label>
+      </div>
+
+      <!-- Read-only status notice -->
+      <div class="status-notice-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Eligibility status (<strong>{{ selectedApplicant()?.status }}</strong>) is managed by the Administrator only.</span>
+      </div>
+    </form>
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="btn-secondary" (click)="isEditModalOpen.set(false)">Cancel</button>
+    <button type="button" class="btn-primary" (click)="submitEdit()" [disabled]="applicantForm.invalid" id="edit-submit-btn">
+      Save Changes
+    </button>
+  </div>
+</app-modal>
+
+<!-- ==================== DELETE CONFIRM MODAL ==================== -->
+<app-modal
+  [isOpen]="isDeleteConfirmOpen()"
+  title="Delete Applicant"
+  subtitle="This action cannot be undone"
+  maxWidth="480px"
+  (closed)="isDeleteConfirmOpen.set(false)"
+>
+  <div modal-body>
+    <div class="delete-confirm-body">
+      <div class="delete-warning-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.8">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path><path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </div>
+      <p class="delete-confirm-text">
+        Are you sure you want to permanently delete the record for
+        <strong>{{ selectedApplicant()?.name }}</strong> ({{ selectedApplicant()?.refNo }})?
+      </p>
+      <p class="delete-confirm-sub">All associated information will be removed from the system.</p>
+    </div>
+  </div>
+  <div modal-footer>
+    <button type="button" class="btn-secondary" (click)="isDeleteConfirmOpen.set(false)">Cancel</button>
+    <button type="button" class="btn-danger" (click)="confirmDelete()" id="delete-confirm-btn">
+      Yes, Delete Record
+    </button>
+  </div>
+</app-modal>

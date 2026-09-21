@@ -1,0 +1,486 @@
+/* ============================================================
+   Payout Management Module - Exact MEAP Visual Design
+   ============================================================ */
+
+.payout-management-container {
+  font-family: var(--font-family);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* ─── Top Header ───────────────────────────────────────────── */
+
+/* ─── 3 KPI Stat Cards ─────────────────────────────────────── */
+.kpi-cards-grid {
+  display: grid;
+  gap: 1.25rem;
+
+  &.three-cards {
+    grid-template-columns: repeat(3, 1fr);
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+/* ─── Toolbar: Search, Filters & Action Button ────────────── */
+.filter-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+/* ─── Table Card & Styles ─────────────────────────────────── */
+
+.meap-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  thead th {
+    padding: 1.1rem 1.25rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-main);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 1.15rem 1.25rem;
+    font-size: var(--font-size-base);
+    color: var(--text-gray-600);
+    border-bottom: 1px solid var(--bg-secondary);
+    vertical-align: middle;
+  }
+
+  tbody tr.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--bg-muted);
+    }
+  }
+
+  .cell-dark {
+    color: var(--text-gray-900);
+  }
+
+  .status-cell-text {
+    font-size: var(--font-size-subhead);
+    font-weight: var(--font-weight-semibold);
+    color: var(--status-active-text);
+  }
+
+  .empty-state-cell {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+  }
+}
+
+.action-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+
+  &.view-eye {
+    color: var(--color-primary);
+
+    &:hover {
+      background-color: var(--color-primary-tint);
+    }
+  }
+
+  &.delete-trash {
+    color: var(--color-danger-light);
+
+    &:hover {
+      background-color: var(--color-danger-bg);
+    }
+  }
+}
+
+/* ─── Pagination ───────────────────────────────────────────── */
+
+/* ============================================================
+   DETAIL / BATCHES VIEW
+   ============================================================ */
+
+.payout-detail-header-card,
+.batch-claims-header-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border-color);
+  padding: 1.75rem 2rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.payout-detail-header-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .payout-header-name {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--text-gray-900);
+    letter-spacing: -0.01em;
+  }
+
+  .detail-meta-grid {
+    display: flex;
+    gap: 3.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      .meta-label {
+        font-size: var(--font-size-compact);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-gray-900);
+      }
+
+      .meta-value {
+        font-size: var(--font-size-body);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-main);
+      }
+    }
+  }
+}
+
+.batch-claims-header-card {
+  .batch-header-name {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--text-gray-900);
+    letter-spacing: -0.01em;
+  }
+
+  .batch-meta-grid {
+    display: flex;
+    gap: 3.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      .meta-label {
+        font-size: var(--font-size-compact);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-gray-900);
+      }
+
+      .meta-value {
+        font-size: var(--font-size-body);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-main);
+      }
+    }
+  }
+}
+
+/* ─── Claims / Verification View ──────────────────────────── */
+.eligibility-text {
+  font-size: var(--font-size-subhead);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-gray-600);
+
+  &.eligible {
+    color: var(--status-active-text);
+  }
+}
+
+.claim-status-text {
+  font-size: var(--font-size-subhead);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-muted);
+
+  &.claimed {
+    color: var(--text-gray-900);
+  }
+}
+
+.table-footer-actions {
+  padding: 1rem 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--bg-secondary);
+}
+
+/* ============================================================
+   MODALS - PIXEL MATCHING DESIGN-ASSETS
+   ============================================================ */
+
+.custom-modal-dialog {
+  max-width: 580px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .input-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-gray-900);
+  }
+}
+
+/* ─── Assign Scholars Controls ────────────────────────────── */
+.assign-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  .assign-search-wrapper {
+    position: relative;
+    flex: 1;
+
+    .assign-search-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-pill);
+      padding: 0.65rem 2.75rem 0.65rem 1.25rem;
+      font-size: var(--font-size-base);
+      color: var(--text-main);
+      outline: none;
+
+      &::placeholder {
+        color: var(--text-light);
+        font-style: italic;
+      }
+
+      &:focus {
+        border-color: var(--color-primary);
+      }
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-light);
+    }
+  }
+}
+
+.scholars-selection-box {
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg-card);
+}
+
+.scholar-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: var(--bg-muted);
+  }
+
+  &.selected {
+    background-color: var(--color-primary-subtle);
+  }
+
+  .custom-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--text-gray-900);
+    border-radius: var(--radius-xs);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.12s ease;
+
+    &.checked {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+  }
+
+  .scholar-meta-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+
+    .scholar-primary-name {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-bold);
+      color: var(--text-gray-900);
+    }
+
+    .scholar-secondary-info {
+      font-size: var(--font-size-label-sm);
+      color: var(--text-gray-600);
+    }
+  }
+}
+
+.no-scholars-found {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-light);
+  font-size: var(--font-size-base);
+  font-style: italic;
+}
+
+/* ─── Verify Eligibility Modal Specific ─────────────────────── */
+.verify-requirement-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background: var(--bg-card);
+
+  .req-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    .req-title-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      .req-title {
+        font-size: var(--font-size-body-alt);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-gray-900);
+      }
+
+      .req-sub {
+        font-size: var(--font-size-label);
+        color: var(--text-slate-muted);
+      }
+    }
+
+    .req-badge-col {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .req-gwa-text {
+        font-size: var(--font-size-label);
+        color: var(--text-dark);
+      }
+    }
+  }
+
+  .document-upload-box {
+    border: 1px dashed var(--border-medium);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+    background: var(--bg-alt);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--font-size-sm);
+
+    .doc-filename {
+      font-style: italic;
+      color: var(--text-dark);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .doc-action-text {
+      font-weight: var(--font-weight-bold);
+      color: var(--text-gray-900);
+    }
+
+    .doc-size-text {
+      color: var(--text-muted);
+    }
+  }
+}
+
+.claim-status-control-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .claim-status-title {
+    font-size: var(--font-size-body-alt);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-gray-900);
+  }
+
+  .claim-status-sub {
+    font-size: var(--font-size-label);
+    color: var(--text-slate-muted);
+    display: block;
+    margin-top: 0.2rem;
+  }
+
+  .claim-dropdown {
+    margin-top: 0.25rem;
+  }
+}
+
+@keyframes modalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

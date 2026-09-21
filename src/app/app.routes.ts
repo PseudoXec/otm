@@ -1,8 +1,6 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
-import { roleGuard } from './core/auth/role.guard';
-import { superAdminGuard } from './core/auth/super-admin.guard';
-import { dashboardAccessGuard } from './core/auth/dashboard-access.guard';
+import { authGuard } from './guards/auth.guard';
+import { roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -13,22 +11,13 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () =>
-      import('./dashboards/portal/login/login.component').then((m) => m.LoginComponent),
+      import('./components/portal/login/login.component').then((m) => m.LoginComponent),
     title: 'Victoria MEAP - Sign In'
-  },
-  {
-    path: 'super-admin',
-    loadComponent: () =>
-      import('./dashboards/super-admin/super-admin.component').then(
-        (m) => m.SuperAdminComponent
-      ),
-    canActivate: [authGuard, superAdminGuard],
-    title: 'Victoria MEAP - Super Admin Delegation'
   },
   {
     path: 'pending-access',
     loadComponent: () =>
-      import('./dashboards/portal/pending-access/pending-access.component').then(
+      import('./components/portal/pending-access/pending-access.component').then(
         (m) => m.PendingAccessComponent
       ),
     canActivate: [authGuard],
@@ -37,7 +26,7 @@ export const routes: Routes = [
   {
     path: 'portal',
     loadComponent: () =>
-      import('./dashboards/portal/hub/dashboard-portal.component').then(
+      import('./components/portal/dashboard-portal/dashboard-portal.component').then(
         (m) => m.DashboardPortalComponent
       ),
     canActivate: [authGuard],
@@ -46,41 +35,41 @@ export const routes: Routes = [
   {
     path: 'dashboard-admin',
     loadComponent: () =>
-      import('./dashboards/scholarship/admin/dashboard-admin.component').then(
+      import('./components/scholarship/dashboard-admin/dashboard-admin.component').then(
         (m) => m.DashboardAdminComponent
       ),
-    canActivate: [authGuard, dashboardAccessGuard, roleGuard],
-    data: { dashboardId: 'scholarship', expectedRoles: ['admin', 'super_admin'] },
+    canActivate: [authGuard, roleGuard],
+    data: { expectedRoles: ['admin'] },
     title: 'Victoria MEAP - Admin Dashboard'
   },
   {
     path: 'dashboard-staff',
     loadComponent: () =>
-      import('./dashboards/scholarship/staff/dashboard-staff.component').then(
+      import('./components/scholarship/dashboard-staff/dashboard-staff.component').then(
         (m) => m.DashboardStaffComponent
       ),
-    canActivate: [authGuard, dashboardAccessGuard, roleGuard],
-    data: { dashboardId: 'scholarship', expectedRoles: ['staff', 'admin'] },
+    canActivate: [authGuard, roleGuard],
+    data: { expectedRoles: ['staff', 'admin'] },
     title: 'Victoria MEAP - Staff Portal'
   },
   {
     path: 'travel-order',
     loadComponent: () =>
-      import('./dashboards/travel-order/travel-order.component').then(
+      import('./components/travel-order/travel-order.component').then(
         (m) => m.TravelOrderComponent
       ),
-    canActivate: [authGuard, dashboardAccessGuard],
-    data: { dashboardId: 'travel_order' },
+    canActivate: [authGuard, roleGuard],
+    data: { expectedRoles: ['admin', 'staff'] },
     title: 'Victoria MEAP - Travel Order'
   },
   {
     path: 'scheduling',
     loadComponent: () =>
-      import('./dashboards/scheduling/scheduling.component').then(
+      import('./components/scheduling/scheduling.component').then(
         (m) => m.SchedulingComponent
       ),
-    canActivate: [authGuard, dashboardAccessGuard],
-    data: { dashboardId: 'scheduling' },
+    canActivate: [authGuard, roleGuard],
+    data: { expectedRoles: ['admin', 'staff'] },
     title: 'Victoria MEAP - Scheduling'
   },
   {

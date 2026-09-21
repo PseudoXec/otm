@@ -1,0 +1,340 @@
+/* ============================================================
+   Exam Management Module - Exact MEAP Visual Design
+   ============================================================ */
+
+.exam-management-container {
+  font-family: var(--font-family);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* ─── Top Header ───────────────────────────────────────────── */
+
+/* ─── 4 KPI Stat Cards ─────────────────────────────────────── */
+.kpi-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Toolbar: Search, Filters & Action Button ────────────── */
+.filter-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+/* ─── Table Card & Styles ─────────────────────────────────── */
+
+.meap-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  thead th {
+    padding: 1.1rem 1.25rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-main);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 1.15rem 1.25rem;
+    font-size: var(--font-size-base);
+    color: var(--text-gray-600);
+    border-bottom: 1px solid var(--bg-secondary);
+    vertical-align: middle;
+  }
+
+  tbody tr.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--bg-muted);
+    }
+  }
+
+  .cell-dark {
+    color: var(--text-gray-900);
+  }
+
+  .results-text {
+    font-size: var(--font-size-subhead);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-dark);
+  }
+
+  .empty-state-cell {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+  }
+}
+
+.action-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+
+  &.view-eye {
+    color: var(--color-primary);
+
+    &:hover {
+      background-color: var(--color-primary-tint);
+    }
+  }
+
+  &.delete-trash {
+    color: var(--color-danger-light);
+
+    &:hover {
+      background-color: var(--color-danger-bg);
+    }
+  }
+}
+
+/* ─── Pagination ───────────────────────────────────────────── */
+
+/* ============================================================
+   DETAIL / BATCHES VIEW
+   ============================================================ */
+
+.exam-detail-header-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border-color);
+  padding: 1.75rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: var(--shadow-soft);
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .exam-header-name {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--text-gray-900);
+    letter-spacing: -0.01em;
+  }
+
+  .detail-meta-grid {
+    display: flex;
+    gap: 3.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      .meta-label {
+        font-size: var(--font-size-compact);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-gray-900);
+      }
+
+      .meta-value {
+        font-size: var(--font-size-body);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-main);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   MODALS - PIXEL MATCHING DESIGN-ASSETS
+   ============================================================ */
+
+.custom-modal-dialog {
+  max-width: 780px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .input-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-gray-900);
+  }
+}
+
+/* ─── Assign Applicants Modal Specific ─────────────────────── */
+.assign-search-wrapper {
+  position: relative;
+  width: 100%;
+
+  .assign-search-input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-pill);
+    padding: 0.65rem 2.75rem 0.65rem 1.25rem;
+    font-size: var(--font-size-base);
+    color: var(--text-main);
+    outline: none;
+
+    &::placeholder {
+      color: var(--text-light);
+      font-style: italic;
+    }
+
+    &:focus {
+      border-color: var(--color-primary);
+    }
+  }
+
+  .search-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+  }
+}
+
+.applicants-selection-box {
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg-card);
+}
+
+.applicant-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: var(--bg-muted);
+  }
+
+  &.selected {
+    background-color: var(--color-primary-subtle);
+  }
+
+  .custom-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--text-gray-900);
+    border-radius: var(--radius-xs);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.12s ease;
+
+    &.checked {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+  }
+
+  .applicant-meta-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+
+    .applicant-primary-name {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-bold);
+      color: var(--text-gray-900);
+    }
+
+    .applicant-secondary-info {
+      font-size: var(--font-size-label-sm);
+      color: var(--text-gray-600);
+    }
+  }
+}
+
+.no-applicants-found {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-light);
+  font-size: var(--font-size-base);
+  font-style: italic;
+}
+
+/* ─── Batch Results Modal Specific ─────────────────────────── */
+.results-table-container {
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.score-number-input {
+  width: 70px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-subhead);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  outline: none;
+
+  &:focus {
+    border-color: var(--color-primary);
+  }
+}
+
+@keyframes modalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
