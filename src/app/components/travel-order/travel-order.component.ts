@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { SectionTransitionService } from '../../motion/section-transition.service';
 
 /* ─── Models ─── */
 export type VehicleType = 'SUV' | 'Pickup' | 'Van' | 'Sedan' | 'Bus' | 'Truck';
@@ -42,6 +43,9 @@ export interface TravelTicket {
 }
 
 /* ─── Component ─── */
+/** Sidebar order: decides whether a tab rises from below or drops from above */
+const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry', 'vehicle-registry'];
+
 @Component({
   selector: 'app-travel-order',
   standalone: true,
@@ -528,13 +532,12 @@ export interface TravelTicket {
     </div>
   `,
   styles: [`
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     .to-shell {
       display: flex;
       min-height: 100vh;
       background: #f4f6f8;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--font-family);
     }
 
     .to-sidebar {
@@ -584,7 +587,7 @@ export interface TravelTicket {
       text-align: left;
       border: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover:not(.active) { background: #f8fafc; color: #374151; }
       &.active { background: #e8f5f2; color: #00796b; }
@@ -613,7 +616,7 @@ export interface TravelTicket {
       text-align: left;
       border: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
       &:hover { background: #fee2e2; color: #b91c1c; }
     }
 
@@ -649,7 +652,7 @@ export interface TravelTicket {
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
       box-shadow: 0 2px 6px rgba(0,121,107,0.3);
       &:hover { background: #00695c; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,121,107,0.4); }
     }
@@ -722,7 +725,7 @@ export interface TravelTicket {
       border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
       svg { width: 14px; height: 14px; }
 
       &.outline {
@@ -804,7 +807,7 @@ export interface TravelTicket {
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
       svg { width: 11px; height: 11px; }
       &:hover { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
       &.active { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
@@ -876,7 +879,7 @@ export interface TravelTicket {
     .log-delete-btn {
       width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
       border: none; background: transparent; border-radius: 4px; cursor: pointer; color: #d1d5db;
-      padding: 0; flex-shrink: 0; opacity: 0; transition: all 0.12s ease;
+      padding: 0; flex-shrink: 0; opacity: 0; transition: var(--transition-ui);
       svg { width: 11px; height: 11px; }
       &:hover { background: #fee2e2; color: #b91c1c; }
     }
@@ -920,7 +923,7 @@ export interface TravelTicket {
       &.danger-btn { border-color: #fca5a5; color: #b91c1c; background: #fff1f2; &:hover { background: #fee2e2; } }
       font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.75rem;
       border-radius: 6px; border: 1px solid #e5e7eb; background: #ffffff; color: #374151;
-      cursor: pointer; white-space: nowrap; transition: all 0.12s ease;
+      cursor: pointer; white-space: nowrap; transition: var(--transition-ui);
       svg { width: 13px; height: 13px; }
       &:hover { background: #f3f4f6; }
       &.primary { background: #00796b; color: white; border-color: #00796b; &:hover { background: #00695c; } }
@@ -990,7 +993,7 @@ export interface TravelTicket {
 
     .reg-action-btn {
       width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
-      border: none; background: transparent; border-radius: 5px; cursor: pointer; color: #9ca3af; transition: all 0.12s ease;
+      border: none; background: transparent; border-radius: 5px; cursor: pointer; color: #9ca3af; transition: var(--transition-ui);
       svg { width: 13px; height: 13px; }
       &:hover { background: #f3f4f6; color: #374151; }
       &.danger:hover { background: #fee2e2; color: #b91c1c; }
@@ -1118,7 +1121,7 @@ export interface TravelTicket {
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: var(--bg-hover);
@@ -1136,7 +1139,7 @@ export interface TravelTicket {
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: var(--color-primary-dark);
@@ -1147,11 +1150,14 @@ export interface TravelTicket {
 })
 export class TravelOrderComponent {
   private readonly router = inject(Router);
+  private readonly sections = inject(SectionTransitionService);
   private readonly authService = inject(AuthService);
 
   /* ─── Tab ─── */
   activeTab = signal<TravelOrderTab>('travel-records');
-  setTab(t: TravelOrderTab): void { this.activeTab.set(t); }
+  setTab(t: TravelOrderTab): void {
+    this.sections.switch(TAB_ORDER, this.activeTab(), t, () => this.activeTab.set(t));
+  }
 
   /* ─── Today ─── */
   readonly todayDay = new Date().getDate();

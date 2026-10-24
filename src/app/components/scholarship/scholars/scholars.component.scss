@@ -169,7 +169,7 @@
   justify-content: center;
   color: var(--text-slate-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &:hover {
     background-color: var(--bg-secondary);
@@ -339,10 +339,18 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &:hover {
     background-color: var(--border-slate);
     color: var(--text-slate-800);
   }
+}
+
+.toolbar-container .filters-group { flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .toolbar-container .search-box-icon { flex: 1 1 100%; min-width: 0; }
+  .toolbar-container .filters-group { width: 100%; }
+  .toolbar-container .filters-group .filter-select { flex: 1 1 140px; min-width: 0; }
 }

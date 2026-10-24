@@ -22,7 +22,7 @@ import { CommonModule } from '@angular/common';
       font-weight: var(--font-weight-semibold);
       letter-spacing: 0.01em;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &.clickable {
         cursor: pointer;

@@ -99,7 +99,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &.view-eye {
     color: var(--color-primary);
@@ -338,7 +338,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: all 0.12s ease;
+    transition: var(--transition-ui);
 
     &.checked {
       background-color: var(--color-primary);

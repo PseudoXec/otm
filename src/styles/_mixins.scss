@@ -49,5 +49,5 @@
   cursor: pointer;
   border: none;
   background: none;
-  transition: all 0.15s ease-in-out;
+  transition: var(--transition-ui);
 }

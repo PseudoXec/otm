@@ -1,4 +1,12 @@
 <div class="portal-layout">
+  <!-- Depth layers behind the page: drift with the pointer and, where the page scrolls, with scroll -->
+  <div class="portal-backdrop" aria-hidden="true" data-pointer-parallax>
+    <span class="backdrop-glow" data-parallax="-0.12"></span>
+    <svg class="backdrop-mark" viewBox="0 0 64 64" fill="none" data-parallax="0.22" data-parallax-scale="0.1">
+      <path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor" />
+    </svg>
+  </div>
+
   <!-- Header Bar -->
   <header class="portal-header">
     <div class="portal-header-content">
@@ -10,8 +18,8 @@
           </svg>
         </div>
         <div>
-          <span class="portal-title">VICTORIA MEAP</span>
-          <span class="portal-subtitle">Unified Dashboard Portal</span>
+          <span class="portal-title">LGU VICTORIA</span>
+          <span class="portal-subtitle">Office of the Mayor · Maunlad na Victoria</span>
         </div>
       </div>
 
@@ -30,10 +38,11 @@
   <!-- Main Hero & Grid -->
   <main class="portal-main">
     <div class="portal-hero">
-      <h1 class="hero-title">Select a Dashboard</h1>
+      <h1 class="hero-title reveal-lines">Select a Dashboard</h1>
       <p class="hero-subtitle">
         Your account has been granted access to the following departmental dashboards.
       </p>
+      <span class="ledger-rule" aria-hidden="true"></span>
     </div>
 
     <!-- Dashboard Grid -->
@@ -42,6 +51,7 @@
         class="dashboard-card"
         *ngFor="let dash of userDashboards()"
         [class.active-card]="dash.status === 'active'"
+        [attr.data-dash-id]="dash.id"
         (click)="launchDashboard(dash)"
       >
         <div class="card-top-row">

@@ -3,7 +3,7 @@ import { Dashboard } from './dashboard.models';
 export const DASHBOARDS: Dashboard[] = [
   {
     id: 'scholarship',
-    name: 'MEAP Scholarship Management',
+    name: 'MEAP',
     description: 'Manage scholars, exam schedules, payouts, and compliance evaluation.',
     status: 'active',
     route: '/dashboard-admin',
@@ -12,7 +12,7 @@ export const DASHBOARDS: Dashboard[] = [
   },
   {
     id: 'scheduling',
-    name: 'Exam & Interview Scheduling',
+    name: 'Scheduling',
     description: 'Coordinate exam sessions, batches, room assignments, and proctors.',
     status: 'active',
     route: '/scheduling',
@@ -21,7 +21,7 @@ export const DASHBOARDS: Dashboard[] = [
   },
   {
     id: 'travel_order',
-    name: 'Travel Order Processing',
+    name: 'Purchase Order / Travel Order',
     description: 'Track municipal and provincial official travel requests and claims.',
     status: 'active',
     route: '/travel-order',

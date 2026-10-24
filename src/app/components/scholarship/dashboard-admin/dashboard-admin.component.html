@@ -103,6 +103,7 @@
           <!-- Upcoming Exam Schedule Card -->
           <div class="card-panel upcoming-exam-card">
             <h3 class="panel-heading">Upcoming Exam Schedule</h3>
+            <p class="empty-note" *ngIf="!stats()?.upcomingExams?.length">No exams scheduled yet. Upcoming batches will be listed here.</p>
             <div class="exam-list">
               <div *ngFor="let item of stats()?.upcomingExams" class="exam-schedule-item">
                 <div class="date-badge">

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { SectionTransitionService } from '../../motion/section-transition.service';
 
 /* ─── Models ─── */
 export type TaskPriority = 'low' | 'medium' | 'high';
@@ -50,6 +51,9 @@ export interface NewPersonForm {
 }
 
 /* ─── Component ─── */
+/** Sidebar order: decides whether a tab rises from below or drops from above */
+const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
+
 @Component({
   selector: 'app-scheduling',
   standalone: true,
@@ -457,7 +461,7 @@ export interface NewPersonForm {
       display: flex;
       min-height: 100vh;
       background: #f4f6f8;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--font-family);
     }
 
     /* ─── Sidebar ─── */
@@ -510,7 +514,7 @@ export interface NewPersonForm {
       text-align: left;
       border: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: #fee2e2;
@@ -532,7 +536,7 @@ export interface NewPersonForm {
       text-align: left;
       border: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover:not(.active) {
         background: #f8fafc;
@@ -606,7 +610,7 @@ export interface NewPersonForm {
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
       box-shadow: 0 2px 6px rgba(0, 121, 107, 0.3);
 
       &:hover {
@@ -688,7 +692,7 @@ export interface NewPersonForm {
       background: transparent;
       color: #6b7280;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       &.active-chip {
         background: #00796b;
@@ -718,7 +722,7 @@ export interface NewPersonForm {
       background: transparent;
       border: none;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
       white-space: nowrap;
 
       &.active {
@@ -862,7 +866,7 @@ export interface NewPersonForm {
       border-radius: 6px;
       cursor: pointer;
       color: #9ca3af;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       svg {
         width: 14px;
@@ -1061,7 +1065,7 @@ export interface NewPersonForm {
       border-radius: 6px;
       cursor: pointer;
       color: #9ca3af;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
       flex-shrink: 0;
 
       svg { width: 14px; height: 14px; }
@@ -1158,7 +1162,7 @@ export interface NewPersonForm {
       border-radius: 5px;
       cursor: pointer;
       color: #9ca3af;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       svg {
         width: 13px;
@@ -1319,7 +1323,7 @@ export interface NewPersonForm {
       border: none;
       border-radius: 7px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: #00695c;
@@ -1437,7 +1441,7 @@ export interface NewPersonForm {
       font-weight: 700;
       border: 2px solid transparent;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       &.low {
         background: #f0fdf4;
@@ -1549,7 +1553,7 @@ export interface NewPersonForm {
       letter-spacing: 0.04em;
       cursor: pointer;
       margin-top: 0.5rem;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: #ccfbef;
@@ -1577,7 +1581,7 @@ export interface NewPersonForm {
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: var(--bg-hover);
@@ -1595,7 +1599,7 @@ export interface NewPersonForm {
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background: var(--color-primary-dark);
@@ -1606,6 +1610,7 @@ export interface NewPersonForm {
 })
 export class SchedulingComponent {
   private readonly router = inject(Router);
+  private readonly sections = inject(SectionTransitionService);
   private readonly authService = inject(AuthService);
 
   /* ─── State ─── */
@@ -1735,7 +1740,7 @@ export class SchedulingComponent {
 
   /* ─── Methods ─── */
   setTab(tab: ActiveTab): void {
-    this.activeTab.set(tab);
+    this.sections.switch(TAB_ORDER, this.activeTab(), tab, () => this.activeTab.set(tab));
   }
 
   setView(v: ViewMode): void {

@@ -43,7 +43,7 @@ export interface ToggleOption {
       background: var(--bg-card);
       border: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:not(:last-child) {
         border-right: 1px solid var(--border-medium);

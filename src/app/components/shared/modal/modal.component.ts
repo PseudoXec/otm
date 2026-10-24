@@ -91,7 +91,7 @@ import { CommonModule } from '@angular/common';
       border-radius: var(--radius-md);
       color: var(--text-light);
       font-size: 1.1rem;
-      transition: all 0.15s ease;
+      transition: var(--transition-ui);
 
       &:hover {
         background-color: var(--bg-hover);

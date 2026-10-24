@@ -213,7 +213,7 @@
   gap: 0.35rem;
   white-space: nowrap;
   box-shadow: var(--shadow-btn);
-  transition: all 0.18s ease;
+  transition: var(--transition-ui);
 
   .plus-icon {
     font-size: var(--font-size-title-2xs);
@@ -275,7 +275,7 @@
   font-weight: var(--font-weight-semibold);
   padding: 0.45rem 1rem;
   border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &:hover {
     background-color: var(--color-primary-dark);
@@ -349,7 +349,7 @@
   font-size: var(--font-size-base);
   color: var(--text-main);
   outline: none;
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &::placeholder {
     color: var(--text-light);
@@ -403,7 +403,7 @@
   font-size: var(--font-size-base);
   padding: 0.65rem 1.75rem;
   border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
+  transition: var(--transition-ui);
 
   &:hover:not(:disabled) {
     background-color: var(--color-primary-dark);
@@ -495,7 +495,7 @@
     color: var(--text-main);
     font-size: var(--font-size-sm);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: var(--transition-ui);
 
     &:hover:not(:disabled) {
       background: var(--bg-muted);

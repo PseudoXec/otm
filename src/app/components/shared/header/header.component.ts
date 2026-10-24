@@ -10,172 +10,198 @@ import { UserRole } from '../../../models/auth.models';
   template: `
     <header class="app-header">
       <div class="header-titles">
+        <span class="eyebrow">Victoria MEAP</span>
         <h1 class="page-title">{{ title }}</h1>
         <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
       </div>
 
       <div class="header-actions">
-        <!-- Role Switching Demonstration Toolbar -->
-        <div class="role-switcher" *ngIf="showRoleSwitcher">
-          <span class="switcher-label">View as:</span>
+        <!-- Role switching toolbar (demo / verification helper) -->
+        <div class="role-switcher" *ngIf="showRoleSwitcher" role="group" aria-label="View as role">
+          <span class="switcher-label">View as</span>
           <button
             type="button"
             class="role-btn"
             [class.active]="currentRole === 'admin'"
+            [attr.aria-pressed]="currentRole === 'admin'"
             (click)="switchRole('admin')"
           >
             Admin
           </button>
-
           <button
             type="button"
             class="role-btn"
             [class.active]="currentRole === 'staff'"
+            [attr.aria-pressed]="currentRole === 'staff'"
             (click)="switchRole('staff')"
           >
             Staff
           </button>
         </div>
 
-        <!-- User profile & Logout -->
+        <!-- Account block: shown on phones only (desktop/tablet keep it in the sidebar footer) -->
         <div class="user-profile-menu" *ngIf="authService.currentUser() as user">
           <div class="user-info">
             <span class="name">{{ user.name }}</span>
             <span class="designation">{{ user.designation || (user.role | uppercase) }}</span>
           </div>
 
-          <button
-            type="button"
-            class="btn-logout"
-            (click)="onLogout()"
-            title="Sign out from portal"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="btn-logout" (click)="onLogout()" title="Sign out from portal" aria-label="Sign out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
               <line x1="21" y1="12" x2="9" y2="12"></line>
             </svg>
-            <span>Sign Out</span>
           </button>
         </div>
       </div>
     </header>
+    <span class="ledger-rule" aria-hidden="true"></span>
   `,
   styles: [`
+    :host { display: block; margin-bottom: 2rem; }
+
     .app-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 2rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid #e5e7eb;
+      align-items: flex-end;
+      gap: 1.5rem 2rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
     }
 
     .header-titles {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: var(--font-size-2xs);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+
+      &::before {
+        content: '';
+        width: 1.5rem;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--color-primary);
+      }
     }
 
     .page-title {
-      font-size: var(--heading-page-size);
-      font-weight: var(--heading-page-weight);
-      color: var(--color-primary);
-      letter-spacing: -0.02em;
-      line-height: var(--line-height-tight);
+      font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+      font-weight: 560;
+      color: var(--color-primary-dark);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      text-wrap: balance;
     }
 
     .page-subtitle {
-      font-size: 0.875rem;
-      font-style: italic;
-      color: #6b7280;
-      margin-top: 0.25rem;
+      margin-top: 0.5rem;
+      max-width: 60ch;
+      font-size: var(--font-size-base);
+      color: var(--text-muted);
+      line-height: 1.5;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1rem;
     }
 
     .role-switcher {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 0.25rem;
-      background-color: #f1f5f9;
       padding: 0.25rem;
-      border-radius: 9999px;
-      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-full);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-xs);
 
       .switcher-label {
-        font-size: 0.72rem;
-        font-weight: 600;
-        color: #64748b;
-        padding: 0 0.5rem;
+        padding: 0 0.6rem 0 0.75rem;
+        font-size: var(--font-size-2xs);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-light);
       }
 
       .role-btn {
-        padding: 0.35rem 0.75rem;
-        border-radius: 9999px;
-        font-size: 0.75rem;
+        min-height: 32px;
+        padding: 0.3rem 0.95rem;
+        border-radius: var(--radius-full);
+        font-size: var(--font-size-xs);
         font-weight: 700;
-        color: #64748b;
-        transition: all 0.15s ease;
+        color: var(--text-slate-muted);
+        transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 
-        &:hover:not(.active) {
-          color: #1e293b;
-        }
+        &:hover:not(.active) { color: var(--color-primary-dark); background: var(--color-primary-subtle); }
+        &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
         &.active {
-          background-color: #00796b;
+          background: var(--color-primary);
           color: #ffffff;
-          box-shadow: 0 1px 3px rgba(0, 121, 107, 0.25);
+          box-shadow: var(--shadow-btn);
         }
       }
     }
 
     .user-profile-menu {
-      display: flex;
+      display: none;
       align-items: center;
-      gap: 1rem;
-      padding-left: 1rem;
-      border-left: 1px solid #e5e7eb;
+      gap: 0.75rem;
     }
 
     .user-info {
       display: flex;
       flex-direction: column;
       text-align: right;
+      min-width: 0;
 
       .name {
-        font-size: 0.875rem;
+        font-size: var(--font-size-sm);
         font-weight: 700;
-        color: #1f2937;
+        color: var(--text-main);
       }
-
       .designation {
-        font-size: 0.72rem;
-        color: #00796b;
+        font-size: var(--font-size-2xs);
+        color: var(--color-primary);
         font-weight: 600;
       }
     }
 
     .btn-logout {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.5rem 0.85rem;
-      border-radius: 8px;
-      background-color: #ffffff;
-      border: 1px solid #e5e7eb;
-      color: #dc2626;
-      font-size: 0.78rem;
-      font-weight: 600;
-      transition: all 0.15s ease;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--color-danger);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
 
-      &:hover {
-        background-color: #fee2e2;
-        border-color: #fca5a5;
-      }
+      &:hover { background: var(--color-danger-bg); border-color: var(--color-danger-soft); }
+      &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    }
+
+    @media (max-width: 720px) {
+      .app-header { margin-bottom: 1.25rem; padding-bottom: 1rem; align-items: flex-start; }
+      .header-actions { width: 100%; justify-content: space-between; }
+      .user-profile-menu { display: flex; }
+      .role-switcher .switcher-label { display: none; }
     }
   `]
 })

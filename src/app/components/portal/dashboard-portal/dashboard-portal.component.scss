@@ -130,7 +130,7 @@
   padding: 1.75rem;
   display: flex;
   flex-direction: column;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: var(--transition-ui);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
 
@@ -300,4 +300,148 @@
     background: var(--bg-header);
     border-top: 1px solid var(--bg-secondary);
   }
+}
+
+
+/* ==========================================================================
+   Premium layer - hero on the left, dashboards as a numbered ledger
+   ========================================================================== */
+.portal-layout { background: transparent; min-height: 100vh; }
+.portal-header { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: var(--hairline); position: sticky; top: 0; z-index: 20; }
+
+.portal-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem) 4rem;
+  align-items: start;
+}
+
+.portal-main .portal-hero {
+  text-align: left;
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  .hero-title {
+    font-size: clamp(2.4rem, 1.4rem + 4.6vw, 4.6rem);
+    line-height: 0.98;
+    color: var(--color-primary-dark);
+    text-wrap: balance;
+  }
+  .hero-subtitle { max-width: 34ch; font-size: var(--font-size-body-alt); line-height: 1.55; color: var(--text-muted); margin: 0; }
+}
+
+.dashboard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  counter-reset: dash;
+  border-top: 1px solid rgba(0, 77, 64, 0.22);
+}
+
+.dashboard-card {
+  counter-increment: dash;
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(2.75rem, 8vw, 4.5rem) minmax(0, 1fr);
+  column-gap: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(0, 77, 64, 0.16);
+  border-radius: 0;
+  box-shadow: none;
+  padding: clamp(1.1rem, 2.5vw, 1.75rem) clamp(0.5rem, 2vw, 1.25rem);
+  cursor: pointer;
+  transition: var(--transition-ui);
+
+  &::before {
+    content: counter(dash, decimal-leading-zero);
+    grid-row: 1 / span 4;
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 96;
+    font-size: clamp(1.4rem, 1rem + 1.6vw, 2.2rem);
+    color: rgba(0, 77, 64, 0.35);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--dur-base) var(--ease-out-expo), transform var(--dur-base) var(--ease-out-expo);
+  }
+  > * { grid-column: 2; min-width: 0; }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg-card);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform var(--dur-base) var(--ease-out-expo);
+  }
+  isolation: isolate;
+
+  .dash-card-title { font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.7rem); font-weight: 560; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
+  .card-footer { border-top: 0; padding-top: 0.5rem; .action-link { display: inline-block; transition: transform var(--dur-base) var(--ease-out-expo); } }
+
+  &:hover, &:focus-visible {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    &::before { color: var(--color-primary); transform: translateX(4px); }
+    &::after { transform: scaleY(1); }
+    .card-footer .action-link { transform: translateX(6px); }
+  }
+}
+
+@media (hover: none) {
+  .dashboard-card:hover { box-shadow: none; &::after { transform: none; } }
+}
+
+@media (min-width: 960px) {
+  .portal-main { grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr); gap: clamp(3rem, 7vw, 7rem); }
+  .portal-main .portal-hero { position: sticky; top: 7rem; }
+}
+
+
+/* scroll-linked highlight: on touch screens there is no hover, so the row crossing the middle of the screen lights up */
+@media (hover: none) {
+  .dashboard-card.is-active {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    &::before { color: var(--color-primary); transform: translateX(4px); }
+    &::after { transform: scaleY(1); }
+  }
+}
+
+
+/* ---- depth backdrop: glow (far) < brand mark (mid) < content (near) ---- */
+.portal-backdrop {
+  --px: 0;
+  --py: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.portal-main { position: relative; z-index: 1; }
+
+.backdrop-glow {
+  position: absolute;
+  width: min(70vw, 760px);
+  aspect-ratio: 1;
+  right: -12vw;
+  top: -18vh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(14, 169, 155, 0.16), transparent 72%);
+  translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
+}
+.backdrop-mark {
+  position: absolute;
+  width: clamp(280px, 46vw, 640px);
+  right: clamp(-6rem, -4vw, -1rem);
+  bottom: -6vh;
+  color: var(--color-primary);
+  opacity: 0.032;
+  translate: calc(var(--px) * -22px) calc(var(--py) * -16px);
+}
+@media (max-width: 959px), (hover: none) {
+  .backdrop-glow, .backdrop-mark { translate: none; }
 }

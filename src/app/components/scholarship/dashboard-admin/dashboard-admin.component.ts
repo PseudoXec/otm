@@ -13,6 +13,7 @@ import { PayoutManagementComponent } from '../payout-management/payout-managemen
 import { ScholarsComponent } from '../scholars/scholars.component';
 import { AdminDataService } from '../../../services/admin-data.service';
 import { AuthService } from '../../../services/auth.service';
+import { SectionTransitionService } from '../../../motion/section-transition.service';
 import {
   Applicant,
   DashboardStats,
@@ -24,6 +25,9 @@ import {
   PayoutSchedule,
   Scholar
 } from '../../../models/scholarship.models';
+
+/** Sidebar order: decides whether a section rises from below or drops from above */
+const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam', 'scholars', 'payout'];
 
 @Component({
   selector: 'app-dashboard-admin',
@@ -48,6 +52,7 @@ import {
 export class DashboardAdminComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly sections = inject(SectionTransitionService);
   readonly adminDataService = inject(AdminDataService);
   readonly authService = inject(AuthService);
 
@@ -195,7 +200,7 @@ export class DashboardAdminComponent implements OnInit {
 
   // Section Switcher
   onSectionChanged(section: NavSection): void {
-    this.activeSection.set(section);
+    this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
   }
 
   get sectionTitle(): string {

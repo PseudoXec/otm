@@ -12,7 +12,7 @@ export const routes: Routes = [
     path: 'login',
     loadComponent: () =>
       import('./components/portal/login/login.component').then((m) => m.LoginComponent),
-    title: 'Victoria MEAP - Sign In'
+    title: 'Office of the Mayor - Sign In'
   },
   {
     path: 'pending-access',
@@ -21,7 +21,7 @@ export const routes: Routes = [
         (m) => m.PendingAccessComponent
       ),
     canActivate: [authGuard],
-    title: 'Victoria MEAP - Pending Access'
+    title: 'Office of the Mayor - Pending Access'
   },
   {
     path: 'portal',
@@ -30,7 +30,7 @@ export const routes: Routes = [
         (m) => m.DashboardPortalComponent
       ),
     canActivate: [authGuard],
-    title: 'Victoria MEAP - Unified Portal'
+    title: 'Office of the Mayor - Dashboards'
   },
   {
     path: 'dashboard-admin',

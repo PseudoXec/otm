@@ -13,7 +13,11 @@ import { ScholarsComponent } from '../scholars/scholars.component';
 import { StaffDataService, StaffDailyShift, IntakeTask } from '../../../services/staff-data.service';
 import { AdminDataService } from '../../../services/admin-data.service';
 import { AuthService } from '../../../services/auth.service';
+import { SectionTransitionService } from '../../../motion/section-transition.service';
 import { Applicant } from '../../../models/scholarship.models';
+
+/** Sidebar order: decides whether a section rises from below or drops from above */
+const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam', 'scholars', 'payout'];
 
 @Component({
   selector: 'app-dashboard-staff',
@@ -37,6 +41,7 @@ import { Applicant } from '../../../models/scholarship.models';
 export class DashboardStaffComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly sections = inject(SectionTransitionService);
   readonly staffDataService = inject(StaffDataService);
   readonly adminDataService = inject(AdminDataService);
   readonly authService = inject(AuthService);
@@ -185,7 +190,7 @@ export class DashboardStaffComponent implements OnInit {
   }
 
   onSectionChanged(section: NavSection): void {
-    this.activeSection.set(section);
+    this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
     if (section === 'application') {
       this.adminDataService.getApplicants().subscribe((d) => this.allApplicants.set(d));
     }

@@ -8,7 +8,11 @@ export type NavSection = 'dashboard' | 'application' | 'exam' | 'scholars' | 'pa
 export interface NavItem {
   id: NavSection;
   label: string;
-  iconSvg?: string;
+  /** Short label used by the bottom tab bar on phones */
+  shortLabel: string;
+  /** SVG path data (24x24 stroke icon) */
+  iconPath: string;
+  iconPath2?: string;
   allowedRoles?: ('admin' | 'staff')[];
 }
 
@@ -17,252 +21,333 @@ export interface NavItem {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <aside class="sidebar">
-      <!-- Logo Branding -->
-      <div class="logo-container" (click)="selectSection('dashboard')">
-        <svg class="brand-m-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z"
-            fill="#00796B"
-          />
+    <aside class="sidebar" aria-label="Primary">
+      <!-- Brand -->
+      <button type="button" class="brand" (click)="selectSection('dashboard')" aria-label="Go to dashboard">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor" />
         </svg>
-        <div class="brand-text" *ngIf="showBrandText">
+        <span class="brand-text">
           <span class="brand-title">VICTORIA</span>
           <span class="brand-sub">MEAP PORTAL</span>
-        </div>
-      </div>
+        </span>
+      </button>
 
-      <!-- Navigation List -->
-      <nav class="nav-menu">
+      <!-- Navigation -->
+      <nav class="nav-menu" aria-label="Sections">
+        <span class="nav-eyebrow">Scholarship</span>
         <button
           *ngFor="let item of navItems"
           type="button"
           class="nav-link"
           [class.active]="activeSection === item.id"
+          [attr.aria-current]="activeSection === item.id ? 'page' : null"
+          [attr.title]="item.label"
           (click)="selectSection(item.id)"
         >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path [attr.d]="item.iconPath"></path>
+            <path *ngIf="item.iconPath2" [attr.d]="item.iconPath2"></path>
+          </svg>
           <span class="nav-label">{{ item.label }}</span>
+          <span class="nav-label-short">{{ item.shortLabel }}</span>
         </button>
       </nav>
 
-      <!-- Sidebar Footer User Profile or Red Sign Out -->
-      <div class="sidebar-footer">
-        <button
-          *ngIf="useRedLogout || authService.currentUser()?.role === 'staff'; else userProfileChip"
-          type="button"
-          class="sidebar-logout"
-          (click)="onLogout()"
-          id="sidebar-logout-btn"
-        >
-          <svg class="logout-icon" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/>
+      <!-- Footer: signed-in user + sign out -->
+      <div class="sidebar-footer" *ngIf="authService.currentUser() as user">
+        <div class="user-chip">
+          <span class="user-avatar" aria-hidden="true">
+            {{ initials(user.name) }}
+            <img *ngIf="user.avatar && !avatarFailed" [src]="user.avatar" alt="" (error)="avatarFailed = true" />
+          </span>
+          <span class="user-meta">
+            <span class="user-name">{{ user.name }}</span>
+            <span class="user-role-badge" [ngClass]="user.role">{{ user.role | uppercase }}</span>
+          </span>
+        </div>
+        <button type="button" class="sidebar-logout" (click)="onLogout()" id="sidebar-logout-btn" title="Sign out" aria-label="Sign out">
+          <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
-          <span class="logout-label">Sign Out</span>
         </button>
-
-        <ng-template #userProfileChip>
-          <div class="user-chip" *ngIf="authService.currentUser() as user">
-            <img
-              [src]="user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'"
-              [alt]="user.name"
-              class="user-avatar"
-            />
-            <div class="user-meta">
-              <span class="user-name">{{ user.name }}</span>
-              <span class="user-role-badge" [ngClass]="user.role">
-                {{ user.role | uppercase }}
-              </span>
-            </div>
-          </div>
-        </ng-template>
       </div>
     </aside>
   `,
   styles: [`
+    :host { display: contents; }
+
     .sidebar {
-      width: 250px;
-      min-width: 250px;
-      background: #ffffff;
-      border-right: 1px solid #e5e7eb;
-      height: 100vh;
-      max-height: 100vh;
+      --rail-bg: var(--color-primary-dark);
+      --rail-text: rgba(255, 255, 255, 0.74);
+      --rail-text-strong: #ffffff;
+      --rail-hover: rgba(255, 255, 255, 0.09);
+      --rail-line: rgba(255, 255, 255, 0.12);
+
       position: sticky;
       top: 0;
+      width: 264px;
+      min-width: 264px;
+      height: 100vh;
+      max-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding: 2.25rem 0 1.25rem;
+      padding: 1.5rem 1rem 1rem;
+      background: var(--rail-bg);
+      color: var(--rail-text);
       user-select: none;
       flex-shrink: 0;
       box-sizing: border-box;
-      z-index: 10;
+      z-index: 20;
+      overflow: hidden;
+      isolation: isolate;
     }
 
-    .logo-container {
-      padding: 0 2rem 2.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      cursor: pointer;
+    /* Signature: oversized brand mark bleeding off the bottom of the rail */
+    .sidebar::after {
+      content: '';
+      position: absolute;
+      inset: auto -64px -72px auto;
+      width: 280px;
+      height: 280px;
+      z-index: -1;
+      opacity: 0.07;
+      pointer-events: none;
+      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z' fill='white'/></svg>") no-repeat center / contain;
     }
 
-    .brand-m-logo {
-      width: 52px;
-      height: 52px;
-      transition: transform 0.2s ease;
-
-      &:hover {
-        transform: scale(1.04);
-      }
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-
-      .brand-title {
-        font-weight: 800;
-        font-size: 1.15rem;
-        color: #00796b;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-      }
-
-      .brand-sub {
-        font-size: 0.65rem;
-        font-weight: 700;
-        color: #9ca3af;
-        letter-spacing: 0.08em;
-      }
-    }
-
-    .nav-menu {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      padding: 0 1.25rem;
-      flex: 1;
-      overflow-y: auto;
-    }
-
-    .nav-link {
-      width: 100%;
-      text-align: left;
-      padding: 0.85rem 1.25rem;
-      border-radius: 9999px;
-      font-size: 0.8125rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: #9ca3af;
-      background: transparent;
+    /* ---------- Brand ---------- */
+    .brand {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      transition: all 0.18s ease;
+      padding: 0.25rem 0.5rem 1.5rem;
+      margin-bottom: 0.5rem;
+      border-bottom: 1px solid var(--rail-line);
+      color: var(--color-primary-glow);
+      text-align: left;
+      border-radius: var(--radius-md);
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .brand:hover .brand-mark { transform: scale(1.06); }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: var(--rail-text-strong);
+      line-height: 1.1;
+    }
+    .brand-sub {
+      margin-top: 0.2rem;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--color-primary-ring);
+      opacity: 0.85;
+    }
+
+    /* ---------- Navigation ---------- */
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+      overflow-y: auto;
+      padding-top: 0.75rem;
+    }
+
+    .nav-eyebrow {
+      padding: 0 0.75rem 0.5rem;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .nav-link {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      width: 100%;
+      min-height: 44px;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius-lg);
+      text-align: left;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--rail-text);
+      background: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 
       &:hover:not(.active) {
-        color: #374151;
-        background-color: #f8fafc;
+        color: var(--rail-text-strong);
+        background: var(--rail-hover);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-primary-ring);
+        outline-offset: 2px;
       }
 
       &.active {
-        background-color: #d1f2e8;
-        color: #00796b;
-        box-shadow: 0 2px 6px rgba(0, 121, 107, 0.08);
+        background: var(--color-primary-tint);
+        color: var(--color-primary-dark);
+        font-weight: 700;
+        box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35);
       }
     }
 
-    .nav-label {
-      text-transform: uppercase;
-      font-size: 0.78rem;
-    }
+    .nav-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .nav-label { text-transform: capitalize; white-space: nowrap; }
+    .nav-label-short { display: none; }
 
+    /* ---------- Footer ---------- */
     .sidebar-footer {
-      padding: 0.75rem 1.25rem 0;
-      border-top: 1px solid #f1f5f9;
-      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--rail-line);
       flex-shrink: 0;
     }
 
     .user-chip {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.5rem;
-      border-radius: 10px;
-      background-color: #f8fafc;
+      gap: 0.65rem;
+      flex: 1;
+      min-width: 0;
+      padding: 0.4rem;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.07);
     }
 
     .user-avatar {
-      width: 38px;
-      height: 38px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
       border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-    }
-
-    .user-meta {
-      display: flex;
-      flex-direction: column;
+      background: var(--color-primary);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
       overflow: hidden;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+
+      img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
     }
 
+    .user-meta { display: flex; flex-direction: column; min-width: 0; }
     .user-name {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: #1f2937;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     .user-role-badge {
-      display: inline-block;
-      font-size: 0.65rem;
+      font-size: 0.625rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      color: #00796b;
-
-      &.admin {
-        color: #00796b;
-      }
-      &.staff {
-        color: #d97706;
-      }
+      letter-spacing: 0.1em;
+      color: var(--color-primary-ring);
+      &.staff { color: var(--status-warning-pale); }
     }
 
     .sidebar-logout {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      font-size: 0.8125rem;
-      font-weight: 700;
-      color: #ef4444;
-      background: transparent;
-      width: 100%;
-      text-align: left;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: var(--radius-lg);
+      color: var(--rail-text);
+      transition: background-color 0.2s ease, color 0.2s ease;
 
-      .logout-icon {
-        width: 18px;
-        height: 18px;
-        flex-shrink: 0;
-      }
+      .logout-icon { width: 20px; height: 20px; }
 
-      .logout-label {
-        font-size: 0.8125rem;
-        font-weight: 700;
-      }
+      &:hover { background: rgba(254, 202, 202, 0.16); color: var(--color-danger-border); }
+      &:focus-visible { outline: 2px solid var(--color-primary-ring); outline-offset: 2px; }
+    }
 
-      &:hover {
-        background: #fee2e2;
-        border-color: #fecaca;
-        color: #b91c1c;
+    /* ---------- Tablet: collapse to an icon rail ---------- */
+    @media (max-width: 1100px) and (min-width: 721px) {
+      .sidebar { width: 76px; min-width: 76px; padding-inline: 0.75rem; align-items: center; }
+      .brand { padding-inline: 0; justify-content: center; width: 100%; }
+      .brand-text, .nav-eyebrow, .nav-label, .user-meta { display: none; }
+      .nav-menu { width: 100%; }
+      .nav-link { min-height: 48px; }
+      .nav-link { justify-content: center; padding-inline: 0; }
+      .sidebar-footer { flex-direction: column; border-top: 1px solid var(--rail-line); }
+      .user-chip { flex: none; padding: 0.25rem; background: transparent; }
+      .sidebar::after { display: none; }
+    }
+
+    /* ---------- Phone: bottom tab bar ---------- */
+    @media (max-width: 720px) {
+      .sidebar {
+        position: fixed;
+        inset: auto 0 0 0;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        max-height: none;
+        flex-direction: row;
+        padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--rail-line);
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
       }
+      .sidebar::after, .brand, .nav-eyebrow, .sidebar-footer { display: none; }
+      .nav-menu {
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 0.15rem;
+        padding: 0;
+        overflow: visible;
+        width: 100%;
+      }
+      .nav-link {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.2rem;
+        min-height: 52px;
+        min-width: 0;
+        padding: 0.4rem 0.15rem;
+        font-size: 0.625rem;
+        text-align: center;
+        border-radius: var(--radius-md);
+      }
+      .nav-label { display: none; }
+      .nav-label-short { display: block; letter-spacing: 0; line-height: 1.1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-mark, .nav-link { transition: none; }
     }
   `]
 })
@@ -271,21 +356,62 @@ export class SidebarComponent {
   private readonly router = inject(Router);
 
   @Input() activeSection: NavSection = 'dashboard';
-  @Input() showBrandText: boolean = false;
+  @Input() showBrandText: boolean = true;
+  /** Kept for template compatibility; sign out is now always available in the rail footer. */
   @Input() useRedLogout: boolean = false;
   @Output() sectionChanged = new EventEmitter<NavSection>();
 
+  avatarFailed = false;
+
   readonly navItems: NavItem[] = [
-    { id: 'dashboard', label: 'DASHBOARD' },
-    { id: 'application', label: 'APPLICATION' },
-    { id: 'exam', label: 'EXAM MANAGEMENT' },
-    { id: 'scholars', label: 'SCHOLARS' },
-    { id: 'payout', label: 'PAYOUT MANAGEMENT' }
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      shortLabel: 'Home',
+      iconPath: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'
+    },
+    {
+      id: 'application',
+      label: 'Application',
+      shortLabel: 'Apps',
+      iconPath: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z',
+      iconPath2: 'M14 3v5h5M9 13h6M9 17h4'
+    },
+    {
+      id: 'exam',
+      label: 'Exam Management',
+      shortLabel: 'Exams',
+      iconPath: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
+      iconPath2: 'M8 2v4M16 2v4M4 10h16M8.5 15l2 2 4-4'
+    },
+    {
+      id: 'scholars',
+      label: 'Scholars',
+      shortLabel: 'Scholars',
+      iconPath: 'M2 9l10-5 10 5-10 5z',
+      iconPath2: 'M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9v6'
+    },
+    {
+      id: 'payout',
+      label: 'Payout Management',
+      shortLabel: 'Payouts',
+      iconPath: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      iconPath2: 'M3 10h18M7 15h3'
+    }
   ];
 
   selectSection(section: NavSection): void {
     this.activeSection = section;
     this.sectionChanged.emit(section);
+  }
+
+  initials(name: string | undefined): string {
+    return (name || '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]!.toUpperCase())
+      .join('');
   }
 
   onLogout(): void {

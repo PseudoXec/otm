@@ -2,16 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Victoria MEAP - Scholarship Program Monitoring</title>
+    <title>Office of the Mayor - LGU Victoria</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Municipal Educational Assistance Program (MEAP) monitoring, applicant screening, exam scheduling, scholar compliance, and payout tracking." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <meta name="theme-color" content="#004d40" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <style>
+      /* Load intro: static markup + CSS so it covers the page from the very first paint */
+      #intro-curtain{position:fixed;inset:0;z-index:3000;display:grid;place-content:center;justify-items:center;gap:.9rem;background:radial-gradient(60rem 40rem at 85% -10%,rgba(14,169,155,.45),transparent 60%),#004d40;color:#b2f5e6;text-align:center;font-family:'Hanken Grotesk Variable',system-ui,sans-serif;animation:intro-failsafe .01s linear 6s forwards}
+      #intro-curtain .intro-mark{width:64px;height:64px}
+      #intro-curtain .intro-eyebrow{margin:0;font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;font-weight:700;color:#7ee0cc}
+      #intro-curtain .intro-title{margin:0;font-family:'Fraunces Variable',Georgia,serif;font-size:clamp(1.6rem,5vw,2.4rem);font-weight:520;letter-spacing:-.02em;color:#fff}
+      #intro-curtain .intro-tag{margin:0;font-family:'Fraunces Variable',Georgia,serif;font-style:italic;font-size:1rem;color:#b2f5e6}
+      @keyframes intro-failsafe{to{visibility:hidden}}
+      @media (prefers-reduced-motion:reduce){#intro-curtain{display:none}}
+    </style>
   </head>
   <body>
+    <div id="intro-curtain" aria-hidden="true">
+      <svg class="intro-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor"/></svg>
+      <p class="intro-eyebrow intro-line">LGU Victoria</p>
+      <p class="intro-title intro-line">Office of the Mayor</p>
+      <p class="intro-tag intro-line">Maunlad na Victoria</p>
+    </div>
     <app-root></app-root>
   </body>
 </html>

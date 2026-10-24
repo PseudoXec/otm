@@ -1,0 +1,307 @@
+/* ==========================================================================
+   Victoria MEAP - Premium visual & motion layer
+   Palette is unchanged; this layer owns type, depth, focus, hover and the
+   route-transition / smooth-scroll plumbing.
+   ========================================================================== */
+
+/* ---------- Smooth scroll (Lenis) ---------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* ---------- Page ground: paper tone + fine grain (background only) ---------- */
+body {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .045 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-attachment: fixed;
+  font-feature-settings: 'ss01', 'cv11';
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+/* ---------- Display type ---------- */
+h1,
+.page-title,
+.hero-title,
+.auth-title,
+.modal-main-title,
+.stat-value,
+.kpi-card-value,
+.panel-heading,
+.panel-title,
+.dash-card-title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: 'opsz' 72;
+  letter-spacing: -0.025em;
+  font-weight: 560;
+}
+
+/* Hairline "ledger rule" that draws itself in under page titles */
+.ledger-rule {
+  display: block;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0, var(--color-primary) 56px, rgba(0, 77, 64, 0.14) 56px);
+  transform-origin: left center;
+}
+
+/* ---------- Focus: one consistent, branded ring ---------- */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+:where(input, select, textarea):focus-visible {
+  outline-offset: 0;
+}
+
+/* Magnetic CTAs: GSAP writes --mx/--my, CSS applies them via the independent
+   `translate` property so it composes with :hover / :active transforms */
+.btn-primary,
+.btn-submit,
+.btn-teal-primary,
+.btn-pill-teal-lg,
+[data-magnetic] {
+  translate: var(--mx, 0px) var(--my, 0px);
+}
+
+/* Programmatic focus on the page heading after navigation: no ring */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---------- Hover only where hover exists ---------- */
+@media (hover: none) {
+  .btn-primary:hover,
+  .btn-teal-primary:hover,
+  .btn-pill-teal:hover {
+    transform: none !important;
+  }
+}
+
+/* ---------- Native route transition (View Transitions API) ----------
+   RouteTransitionService sets <html data-vt="auth|forward|back|lateral"> from the
+   route depth (sign-in -> portal -> dashboards). Each kind is one coordinated move:
+   the old page recedes in the direction of travel while the new page is revealed
+   through a slanted mask. Outgoing motion is shorter than incoming.
+   The GSAP overlay in RouteTransitionService covers browsers without the API. */
+::view-transition-group(root) {
+  animation-duration: 0.85s;
+  animation-timing-function: var(--ease-out-expo);
+}
+/* the root layers are opaque: plain stacking, no additive blend */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 0.85s;
+  animation-fill-mode: both;
+}
+::view-transition-old(root) {
+  animation-name: vt-recede-down;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-new(root) {
+  animation-name: vt-circle;
+  animation-timing-function: var(--ease-out-expo);
+  animation-duration: 1s;
+}
+
+/* forward: deeper into the app - old slides left and dims, new is wiped in from the right */
+:root[data-vt='forward']::view-transition-old(root) { animation-name: vt-recede-left; }
+:root[data-vt='forward']::view-transition-new(root) { animation-name: vt-wipe-from-right; animation-duration: 0.85s; }
+/* back: mirrored */
+:root[data-vt='back']::view-transition-old(root) { animation-name: vt-recede-right; }
+:root[data-vt='back']::view-transition-new(root) { animation-name: vt-wipe-from-left; animation-duration: 0.85s; }
+/* lateral: same level - new page rises through a slanted horizontal mask */
+:root[data-vt='lateral']::view-transition-old(root) { animation-name: vt-recede-up; }
+:root[data-vt='lateral']::view-transition-new(root) { animation-name: vt-wipe-from-bottom; animation-duration: 0.8s; }
+/* auth: signing in opens as a circle from the click (default above) */
+
+@keyframes vt-recede-down {
+  to { transform: scale(0.965); filter: brightness(0.55) saturate(0.85); }
+}
+@keyframes vt-recede-left {
+  to { transform: translateX(-9%) scale(0.97); filter: brightness(0.6); }
+}
+@keyframes vt-recede-right {
+  to { transform: translateX(9%) scale(0.97); filter: brightness(0.6); }
+}
+@keyframes vt-recede-up {
+  to { transform: translateY(-6%) scale(0.98); filter: brightness(0.62); }
+}
+@keyframes vt-circle {
+  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to   { clip-path: circle(160vmax at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+/* Four-point polygons keep the same vertex count, so they interpolate. The leading
+   edge starts slanted (top vertex ahead of the bottom one) and straightens as it lands. */
+@keyframes vt-wipe-from-right {
+  from { clip-path: polygon(115% 0, 130% 0, 130% 100%, 100% 100%); transform: translateX(6%); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+@keyframes vt-wipe-from-left {
+  from { clip-path: polygon(-30% 0, -15% 0, 0 100%, -30% 100%); transform: translateX(-6%); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+@keyframes vt-wipe-from-bottom {
+  from { clip-path: polygon(0 100%, 100% 115%, 100% 130%, 0 130%); transform: translateY(5%); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+
+/* Shared elements (portal row <-> dashboard header): morph position and size, cross-fade content */
+::view-transition-group(vt-card),
+::view-transition-group(vt-title) {
+  animation-duration: 0.85s;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-image-pair(vt-card),
+::view-transition-image-pair(vt-title) {
+  isolation: isolate;
+}
+::view-transition-old(vt-card),
+::view-transition-new(vt-card),
+::view-transition-old(vt-title),
+::view-transition-new(vt-title) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(vt-card),
+::view-transition-new(vt-card) {
+  height: 100%;
+  object-fit: cover;
+}
+/* the title morph is the focal point: keep it above the card layer */
+::view-transition-group(vt-title) { z-index: 2; }
+
+/* Sidebars persist across dashboard routes and section switches instead of cross-fading.
+   One name, one element: never also name a child of these. */
+.sidebar,
+.sched-sidebar,
+.to-sidebar {
+  view-transition-name: app-sidebar;
+}
+::view-transition-group(app-sidebar) {
+  animation-duration: 0s;
+}
+
+/* Section / tab switches inside a dashboard (SectionTransitionService):
+   the sidebar stays put; the old content settles back while the new content is
+   wiped in from below (moving down the list) or from above (moving up). */
+:root[data-vt^='section'] .animate-fade-in {
+  animation: none;
+}
+:root[data-vt^='section']::view-transition-old(root),
+:root[data-vt^='section']::view-transition-new(root) {
+  animation-duration: 0.7s;
+}
+:root[data-vt='section-down']::view-transition-old(root) { animation-name: vt-recede-up; animation-timing-function: var(--ease-in-out); }
+:root[data-vt='section-down']::view-transition-new(root) { animation-name: vt-section-from-bottom; }
+:root[data-vt='section-up']::view-transition-old(root)   { animation-name: vt-recede-down-soft; animation-timing-function: var(--ease-in-out); }
+:root[data-vt='section-up']::view-transition-new(root)   { animation-name: vt-section-from-top; }
+
+@keyframes vt-recede-down-soft {
+  to { transform: translateY(5%) scale(0.98); filter: brightness(0.62); }
+}
+@keyframes vt-section-from-bottom {
+  from { clip-path: polygon(0 100%, 100% 112%, 100% 130%, 0 130%); transform: translateY(7%); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+@keyframes vt-section-from-top {
+  from { clip-path: polygon(0 -30%, 100% -30%, 100% -12%, 0 0); transform: translateY(-7%); }
+  to   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+
+/* GSAP fallback overlay (created at runtime) */
+.route-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: var(--color-primary-dark);
+  display: grid;
+  place-items: center;
+  clip-path: inset(100% 0 0 0);
+
+  svg {
+    width: 56px;
+    height: 56px;
+    color: var(--color-primary-glow);
+    opacity: 0;
+  }
+}
+
+/* ---------- Scroll progress (created and driven by MotionService) ---------- */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 1500;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--color-primary-glow), var(--color-primary));
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out-quart);
+}
+.scroll-progress.is-scrollable { opacity: 1; }
+
+/* ==========================================================================
+   Lite tier  (<html data-motion="lite">, see MotionProfileService)
+   Chosen for weak devices (<=4 GB / <=4 cores / data-saver) or when measured frame
+   rates are low. The directional wipes, the sign-in circle, the title morph and the
+   section wipes all stay; what goes is everything that is expensive to paint:
+   full-page filters, the large card morph, blur layers and the grain overlay.
+   ========================================================================== */
+:root[data-motion='lite'] {
+  /* the outgoing page stays put under the wipe: no filter, no transform on a full-page snapshot */
+  &::view-transition-old(root) { animation: none !important; }
+  &::view-transition-new(root) { animation-duration: 0.5s !important; }
+  &::view-transition-group(root) { animation-duration: 0.5s; }
+  &::view-transition-group(vt-title) { animation-duration: 0.5s; }
+
+  /* grain overlay and blur layers cost a repaint per scroll frame */
+  body { background-image: none; background-attachment: scroll; }
+  .portal-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.94); }
+  .modal-backdrop, .modal-overlay, .custom-modal-backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .auth-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(255, 255, 255, 0.93) !important; }
+}
+
+/* Touch screens: the grain is invisible there and a fixed background repaints on every scroll frame */
+@media (pointer: coarse) {
+  body { background-image: none; background-attachment: scroll; }
+}
+
+
+/* ---------- Reduced motion: everything settles instantly ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .route-curtain,
+  .scroll-progress {
+    display: none;
+  }
+}

@@ -1,5 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, ElementRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { MotionProfileService } from './motion/motion-profile.service';
+import { MotionService } from './motion/motion.service';
+import { RouteTransitionService } from './motion/route-transition.service';
 
 @Component({
   imports: [RouterOutlet],
@@ -9,4 +12,25 @@ import { RouterOutlet } from '@angular/router';
 })
 export class App {
   protected readonly title = signal('otm');
+
+  private readonly zone = inject(NgZone);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly profile = inject(MotionProfileService);
+  private readonly motion = inject(MotionService);
+  private readonly routeTransitions = inject(RouteTransitionService);
+
+  constructor() {
+    // GSAP, Lenis and the route-transition fallback are created once the first
+    // render is done (browser only) and run outside Angular's zone.
+    afterNextRender(() => {
+      this.zone.runOutsideAngular(() => {
+        this.profile.init();
+        this.routeTransitions.intro();
+        this.motion.init(this.host.nativeElement);
+        this.routeTransitions.init();
+        // sample real frame rates while the intro plays; a slow device drops to the lite tier
+        this.profile.probe(40);
+      });
+    });
+  }
 }

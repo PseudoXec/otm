@@ -19,6 +19,7 @@ interface SvgSlice {
     <div class="donut-chart-container">
       <div class="chart-header">
         <h3>{{ title }}</h3>
+        <span class="chart-total" *ngIf="data.length">{{ totalCount() | number }} total</span>
       </div>
 
       <div class="chart-content">
@@ -71,7 +72,8 @@ interface SvgSlice {
         </div>
 
         <!-- Legend -->
-        <div class="legend-grid">
+        <p class="chart-empty" *ngIf="!data.length">No scholar data to display yet. Counts per barangay will appear here once scholars are enrolled.</p>
+        <div class="legend-grid" *ngIf="data.length">
           <div
             *ngFor="let item of data"
             class="legend-item"
@@ -88,124 +90,142 @@ interface SvgSlice {
     </div>
   `,
   styles: [`
+    :host { display: block; height: 100%; }
+
     .donut-chart-container {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      container-type: inline-size;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
       padding: 1.5rem;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       height: 100%;
     }
 
     .chart-header {
-      text-align: center;
-      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
 
       h3 {
-        font-size: 1.05rem;
+        font-size: var(--font-size-title-sm);
         font-weight: 700;
-        color: #1f2937;
+        letter-spacing: -0.01em;
+        color: var(--text-slate-900);
       }
+    }
+
+    .chart-total {
+      flex-shrink: 0;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-full);
+      background: var(--color-primary-soft);
+      color: var(--color-primary-dark);
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
 
     .chart-content {
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 1.5rem;
+      flex: 1;
     }
 
     .svg-wrapper {
       position: relative;
-      width: 220px;
-      height: 220px;
+      width: min(100%, 240px);
+      aspect-ratio: 1;
+      flex-shrink: 0;
     }
 
-    .donut-svg {
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
+    .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 
     .donut-segment {
       transition: stroke-width 0.2s ease, opacity 0.2s ease;
       cursor: pointer;
-
-      &:hover {
-        stroke-width: 40;
-        opacity: 0.92;
-      }
+      &:hover { stroke-width: 40; opacity: 0.92; }
     }
 
     .center-count {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
-      font-size: 1.35rem;
+      font-size: 1.6rem;
       font-weight: 800;
-      fill: #1f2937;
+      fill: var(--text-slate-900);
     }
-
     .center-label {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
       font-size: 0.72rem;
       font-weight: 500;
-      fill: #6b7280;
+      fill: var(--text-muted);
     }
-
     .center-sub {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
       font-size: 0.72rem;
       font-weight: 700;
-      fill: #00796b;
+      fill: var(--color-primary);
+    }
+
+    .chart-empty {
+      max-width: 34ch;
+      text-align: center;
+      font-size: var(--font-size-sm);
+      line-height: 1.5;
+      color: var(--text-muted);
     }
 
     .legend-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.25rem 1rem;
       width: 100%;
-      max-width: 500px;
-      margin-top: 0.5rem;
     }
 
     .legend-item {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
-      font-size: 0.78rem;
-      color: #4b5563;
-      padding: 0.2rem 0.5rem;
-      border-radius: 6px;
+      gap: 0.6rem;
+      min-width: 0;
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      color: var(--text-gray-600);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
 
       &.active, &:hover {
-        background-color: #f1f5f9;
-        color: #111827;
-        font-weight: 600;
+        background: var(--color-primary-subtle);
+        color: var(--text-gray-900);
       }
+      &.active .legend-text { font-weight: 700; }
     }
 
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .legend-text {
-      white-space: nowrap;
-    }
-
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .legend-percent {
-      color: #6b7280;
-      font-weight: 600;
-      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: var(--font-size-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Wide panel: ring on the left, legend as a list on the right */
+    @container (min-width: 560px) {
+      .chart-content { flex-direction: row; align-items: center; gap: 2.5rem; }
+      .legend-grid { grid-template-columns: 1fr; flex: 1; align-content: center; }
+      .chart-empty { text-align: left; }
     }
   `]
 })
