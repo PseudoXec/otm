@@ -1,20 +1,24 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
+import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SidebarComponent, NavSection } from '../../shared/sidebar/sidebar.component';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
+import { DonutChartComponent } from '../../shared/donut-chart/donut-chart.component';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { ModalComponent } from '../../shared/modal/modal.component';
 import { ExamManagementComponent } from '../exam-management/exam-management.component';
 import { PayoutManagementComponent } from '../payout-management/payout-management.component';
 import { ScholarsComponent } from '../scholars/scholars.component';
-import { StaffDataService, StaffDailyShift, IntakeTask } from '../../../services/staff-data.service';
 import { AdminDataService } from '../../../services/admin-data.service';
 import { AuthService } from '../../../services/auth.service';
 import { SectionTransitionService } from '../../../motion/section-transition.service';
-import { Applicant } from '../../../models/scholarship.models';
+import { Applicant, ApplicantBatch, DashboardStats } from '../../../models/scholarship.models';
 
 /** Sidebar order: decides whether a section rises from below or drops from above */
 const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam', 'scholars', 'payout'];
@@ -23,12 +27,16 @@ const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam'
   selector: 'app-dashboard-staff',
   standalone: true,
   imports: [
+    DateTimeEnhanceDirective,
+    SelectEnhanceDirective,
+    PaginationComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
     SidebarComponent,
     HeaderComponent,
     StatCardComponent,
+    DonutChartComponent,
     BadgeComponent,
     ModalComponent,
     ExamManagementComponent,
@@ -42,7 +50,6 @@ export class DashboardStaffComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly sections = inject(SectionTransitionService);
-  readonly staffDataService = inject(StaffDataService);
   readonly adminDataService = inject(AdminDataService);
   readonly authService = inject(AuthService);
 
@@ -55,17 +62,26 @@ export class DashboardStaffComponent implements OnInit {
   readonly activeSection = signal<NavSection>('dashboard');
 
   // Dashboard tab data
-  readonly shift = signal<StaffDailyShift | null>(null);
-  readonly tasks = signal<IntakeTask[]>([]);
+  readonly stats = signal<DashboardStats | null>(null);
 
   // Application tab data
   readonly allApplicants = signal<Applicant[]>([]);
+  readonly batches = signal<ApplicantBatch[]>([]);
+  /** '' = all batches */
+  readonly filterBatch = signal<string>('');
   readonly filterSearch = signal<string>('');
   readonly filterBarangay = signal<string>('All Barangay');
   readonly filterStatus = signal<string>('All Status');
+  readonly notice = signal<{ text: string; error: boolean } | null>(null);
+
+  readonly selectedBatchInfo = computed(() => this.batches().find((b) => b.id === this.filterBatch()) ?? null);
+  /** Applicants of the selected batch (or everyone). */
+  readonly scopedApplicants = computed(() =>
+    this.filterBatch() ? this.allApplicants().filter((a) => a.batchId === this.filterBatch()) : this.allApplicants()
+  );
 
   readonly filteredApplicants = computed(() => {
-    let list = this.allApplicants();
+    let list = this.scopedApplicants();
     const q = this.filterSearch().trim().toLowerCase();
     if (q) {
       list = list.filter(
@@ -78,8 +94,11 @@ export class DashboardStaffComponent implements OnInit {
     if (this.filterBarangay() !== 'All Barangay') {
       list = list.filter((a) => a.barangay === this.filterBarangay());
     }
-    if (this.filterStatus() !== 'All Status') {
-      list = list.filter((a) => a.status === this.filterStatus());
+    const st = this.filterStatus();
+    if (st === 'Passed' || st === 'Failed') {
+      list = list.filter((a) => a.examResult === st);
+    } else if (st !== 'All Status') {
+      list = list.filter((a) => a.status === st);
     }
     return list;
   });
@@ -98,23 +117,10 @@ export class DashboardStaffComponent implements OnInit {
     return Math.max(1, Math.ceil(this.filteredApplicants().length / this.pageSize()));
   });
 
-  readonly pageNumbers = computed(() => {
-    const total = this.totalPages();
-    const current = this.currentPage();
-    const pages: (number | string)[] = [];
-    if (total <= 5) {
-      for (let i = 1; i <= total; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (current > 3) pages.push('...');
-      const start = Math.max(2, current - 1);
-      const end = Math.min(total - 1, current + 1);
-      for (let i = start; i <= end; i++) pages.push(i);
-      if (current < total - 2) pages.push('...');
-      pages.push(total);
-    }
-    return pages;
-  });
+  selectBatch(id: string): void {
+    this.filterBatch.set(id);
+    this.currentPage.set(1);
+  }
 
   setPage(page: number | string): void {
     if (typeof page === 'number' && page >= 1 && page <= this.totalPages()) {
@@ -123,34 +129,37 @@ export class DashboardStaffComponent implements OnInit {
   }
 
   // Computed stats for application tab
-  readonly totalApplicants = computed(() => this.allApplicants().length);
-  readonly pendingCount = computed(() => this.allApplicants().filter((a) => a.status === 'Pending Review').length);
-  readonly eligibleCount = computed(() => this.allApplicants().filter((a) => a.status === 'Eligible for Examination').length);
-  readonly rejectedCount = computed(() => this.allApplicants().filter((a) => a.status === 'Rejected').length);
+  readonly totalApplicants = computed(() => this.scopedApplicants().length);
+  readonly pendingCount = computed(() => this.scopedApplicants().filter((a) => a.status === 'Pending Review').length);
+  readonly eligibleCount = computed(() => this.scopedApplicants().filter((a) => a.status === 'Eligible for Examination').length);
+  readonly rejectedCount = computed(() => this.scopedApplicants().filter((a) => a.status === 'Rejected').length);
 
   // Modal states
   readonly isAddModalOpen = signal<boolean>(false);
   readonly isEditModalOpen = signal<boolean>(false);
   readonly isDeleteConfirmOpen = signal<boolean>(false);
   readonly selectedApplicant = signal<Applicant | null>(null);
+  readonly isViewApplicantModalOpen = signal<boolean>(false);
+  readonly selectedViewApplicant = signal<Applicant | null>(null);
 
   // Form for add/edit
   readonly applicantForm = this.fb.group({
+    batchId: ['', Validators.required],
     name: ['', Validators.required],
     school: ['', Validators.required],
     course: ['', Validators.required],
     yearLevel: ['1st Year', Validators.required],
-    barangay: ['Poblacion', Validators.required],
+    barangay: [BARANGAYS[0], Validators.required],
     contactNumber: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    dateApplied: ['Sept. 10, 2026', Validators.required],
+    dateApplied: [this.todayIso(), Validators.required],
     reportOfGrade: [false],
     grade12Id: [false],
     goodMoral: [false],
     indigency: [false]
   });
 
-  readonly barangays = ['Poblacion', 'San Gavino', 'San Isidro', 'Bagong Silang', 'Malinis'];
+  readonly barangays = BARANGAYS;
   readonly yearLevels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
   ngOnInit(): void {
@@ -184,35 +193,114 @@ export class DashboardStaffComponent implements OnInit {
   }
 
   loadData(): void {
-    this.staffDataService.getDailyShift().subscribe((d) => this.shift.set(d));
-    this.staffDataService.getDailyTasks().subscribe((d) => this.tasks.set(d));
-    this.adminDataService.getApplicants().subscribe((d) => this.allApplicants.set(d));
+    this.reloadApplicantData();
   }
+
+  /** Re-reads applicants, batches and dashboard numbers so every card stays in sync. */
+  private reloadApplicantData(): void {
+    this.adminDataService.getApplicants().subscribe((d) => this.allApplicants.set(d));
+    this.adminDataService.getApplicantBatches().subscribe((d) => {
+      this.batches.set(d);
+      if (this.filterBatch() && !d.some((b) => b.id === this.filterBatch())) this.filterBatch.set('');
+    });
+    this.adminDataService.getDashboardStats().subscribe((d) => this.stats.set(d));
+  }
+
+  private todayIso(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  private isoToLabel(iso: string): string {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  }
+  private labelToIso(label: string): string {
+    const d = new Date((label || '').replace(/Sept\./i, 'Sep').replace(/\./g, ''));
+    return isNaN(d.getTime()) ? this.todayIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  private flash(text: string, error = false): void {
+    this.notice.set({ text, error });
+    setTimeout(() => this.notice.set(null), 4500);
+  }
+  private readonly fail = (e: unknown) => this.flash(e instanceof Error ? e.message : 'Something went wrong.', true);
 
   onSectionChanged(section: NavSection): void {
     this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
-    if (section === 'application') {
-      this.adminDataService.getApplicants().subscribe((d) => this.allApplicants.set(d));
+    if (section === 'application' || section === 'dashboard') {
+      this.reloadApplicantData();
     }
   }
 
-  toggleTask(task: IntakeTask): void {
-    this.staffDataService.toggleTask(task.id).subscribe((updated) => {
-      task.status = updated.status;
+  // ─── Application batches ─────────────────────────────────────────────────────
+  readonly isBatchModalOpen = signal<boolean>(false);
+  readonly batchNameInput = signal<string>('');
+  private openAddAfterBatch = false;
+
+  openBatchModal(thenAddApplicant = false): void {
+    this.openAddAfterBatch = thenAddApplicant;
+    this.batchNameInput.set(`Batch ${this.batches().length + 1}`);
+    this.isBatchModalOpen.set(true);
+  }
+
+  submitBatch(): void {
+    this.adminDataService.createApplicantBatch(this.batchNameInput()).subscribe({
+      next: (batch) => {
+        this.isBatchModalOpen.set(false);
+        this.reloadApplicantData();
+        this.selectBatch(batch.id);
+        this.flash(`${batch.name} created.`);
+        if (this.openAddAfterBatch) {
+          this.openAddAfterBatch = false;
+          setTimeout(() => this.openAddModal(), 400);
+        }
+      },
+      error: this.fail
+    });
+  }
+
+  deleteSelectedBatch(): void {
+    const info = this.selectedBatchInfo();
+    if (!info) return;
+    this.adminDataService.deleteApplicantBatch(info.id).subscribe({
+      next: () => {
+        this.flash(`${info.name} deleted.`);
+        this.filterBatch.set('');
+        this.reloadApplicantData();
+      },
+      error: this.fail
+    });
+  }
+
+  /** One click: approve everyone in the selected batch whose documents are complete. */
+  approveBatchComplete(): void {
+    const id = this.filterBatch();
+    if (!id) return;
+    this.adminDataService.approveCompleteInBatch(id).subscribe({
+      next: (n) => {
+        this.flash(n ? `${n} applicant${n > 1 ? 's' : ''} approved for the exam.` : 'No applicants with complete documents were waiting for review.');
+        this.reloadApplicantData();
+      },
+      error: this.fail
     });
   }
 
   // ─── Add Applicant ───────────────────────────────────────────────────────────
   openAddModal(): void {
+    if (!this.batches().length) {
+      this.flash('Create a batch first, then add applicants to it.');
+      this.openBatchModal(true);
+      return;
+    }
     this.applicantForm.reset({
+      batchId: this.filterBatch() || this.batches()[this.batches().length - 1].id,
       name: '',
       school: '',
       course: '',
       yearLevel: '1st Year',
-      barangay: 'Poblacion',
+      barangay: BARANGAYS[0],
       contactNumber: '',
       email: '',
-      dateApplied: 'Sept. 10, 2026',
+      dateApplied: this.todayIso(),
       reportOfGrade: false,
       grade12Id: false,
       goodMoral: false,
@@ -226,6 +314,7 @@ export class DashboardStaffComponent implements OnInit {
     const val = this.applicantForm.getRawValue();
     const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
     this.adminDataService.createApplicant({
+      batchId: val.batchId!,
       name: val.name!,
       school: val.school!,
       course: val.course!,
@@ -233,7 +322,7 @@ export class DashboardStaffComponent implements OnInit {
       barangay: val.barangay!,
       contactNumber: val.contactNumber!,
       email: val.email!,
-      dateApplied: val.dateApplied!,
+      dateApplied: this.isoToLabel(val.dateApplied!),
       documentsStatus: docsComplete ? 'Complete' : 'Incomplete',
       documents: {
         reportOfGrade: !!val.reportOfGrade,
@@ -242,9 +331,12 @@ export class DashboardStaffComponent implements OnInit {
         indigency: !!val.indigency
       },
       status: 'Pending Review'
-    }).subscribe((created) => {
-      this.allApplicants.update((list) => [created, ...list]);
-      this.isAddModalOpen.set(false);
+    }).subscribe({
+      next: () => {
+        this.isAddModalOpen.set(false);
+        this.reloadApplicantData();
+      },
+      error: this.fail
     });
   }
 
@@ -252,6 +344,7 @@ export class DashboardStaffComponent implements OnInit {
   openEditModal(applicant: Applicant): void {
     this.selectedApplicant.set(applicant);
     this.applicantForm.patchValue({
+      batchId: applicant.batchId,
       name: applicant.name,
       school: applicant.school,
       course: applicant.course,
@@ -259,7 +352,7 @@ export class DashboardStaffComponent implements OnInit {
       barangay: applicant.barangay,
       contactNumber: applicant.contactNumber,
       email: applicant.email,
-      dateApplied: applicant.dateApplied,
+      dateApplied: this.labelToIso(applicant.dateApplied),
       reportOfGrade: applicant.documents.reportOfGrade,
       grade12Id: applicant.documents.grade12Id,
       goodMoral: applicant.documents.goodMoral,
@@ -274,6 +367,7 @@ export class DashboardStaffComponent implements OnInit {
     const val = this.applicantForm.getRawValue();
     const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
     this.adminDataService.updateApplicant(target.id, {
+      batchId: val.batchId!,
       name: val.name!,
       school: val.school!,
       course: val.course!,
@@ -281,7 +375,7 @@ export class DashboardStaffComponent implements OnInit {
       barangay: val.barangay!,
       contactNumber: val.contactNumber!,
       email: val.email!,
-      dateApplied: val.dateApplied!,
+      dateApplied: this.isoToLabel(val.dateApplied!),
       documentsStatus: docsComplete ? 'Complete' : 'Incomplete',
       documents: {
         reportOfGrade: !!val.reportOfGrade,
@@ -289,12 +383,13 @@ export class DashboardStaffComponent implements OnInit {
         goodMoral: !!val.goodMoral,
         indigency: !!val.indigency
       }
-    }).subscribe((updated) => {
-      this.allApplicants.update((list) =>
-        list.map((a) => (a.id === updated.id ? updated : a))
-      );
-      this.isEditModalOpen.set(false);
-      this.selectedApplicant.set(null);
+    }).subscribe({
+      next: () => {
+        this.isEditModalOpen.set(false);
+        this.selectedApplicant.set(null);
+        this.reloadApplicantData();
+      },
+      error: this.fail
     });
   }
 
@@ -307,16 +402,47 @@ export class DashboardStaffComponent implements OnInit {
   confirmDelete(): void {
     const target = this.selectedApplicant();
     if (!target) return;
-    this.adminDataService.deleteApplicant(target.id).subscribe(() => {
-      this.allApplicants.update((list) => list.filter((a) => a.id !== target.id));
-      this.isDeleteConfirmOpen.set(false);
-      this.selectedApplicant.set(null);
+    this.adminDataService.deleteApplicant(target.id).subscribe({
+      next: () => {
+        this.isDeleteConfirmOpen.set(false);
+        this.selectedApplicant.set(null);
+        this.reloadApplicantData();
+      },
+      error: (e) => {
+        this.isDeleteConfirmOpen.set(false);
+        this.selectedApplicant.set(null);
+        this.fail(e);
+      }
+    });
+  }
+
+  // ─── View & Review Applicant ─────────────────────────────────────────────────
+  viewApplicant(applicant: Applicant): void {
+    this.selectedViewApplicant.set(applicant);
+    this.isViewApplicantModalOpen.set(true);
+  }
+
+  closeViewApplicant(): void {
+    this.isViewApplicantModalOpen.set(false);
+    this.selectedViewApplicant.set(null);
+  }
+
+  reviewApplicant(id: string, decision: 'Eligible for Examination' | 'Rejected'): void {
+    this.adminDataService.updateApplicantStatus(id, decision).subscribe({
+      next: () => {
+        this.closeViewApplicant();
+        this.reloadApplicantData();
+      },
+      error: (e) => {
+        this.closeViewApplicant();
+        this.fail(e);
+      }
     });
   }
 
   get sectionTitle(): string {
     switch (this.activeSection()) {
-      case 'dashboard': return 'Staff Operations Desk';
+      case 'dashboard': return 'Dashboard';
       case 'application': return 'Application Management';
       case 'exam': return 'Exam Management';
       case 'scholars': return 'Scholars';
@@ -327,7 +453,7 @@ export class DashboardStaffComponent implements OnInit {
 
   get sectionSubtitle(): string {
     switch (this.activeSection()) {
-      case 'dashboard': return 'Daily shift overview & recent submissions';
+      case 'dashboard': return 'Scholarship overview & recent submissions';
       case 'application': return 'Encode, update and manage applicant submissions';
       case 'exam': return 'Schedule batches, track attendance, and record results';
       case 'scholars': return 'Qualified scholars and their enrollment status';

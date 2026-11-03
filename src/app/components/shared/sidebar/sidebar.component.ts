@@ -6,7 +6,7 @@ import { AuthService } from '../../../services/auth.service';
 export type NavSection = 'dashboard' | 'application' | 'exam' | 'scholars' | 'payout';
 
 export interface NavItem {
-  id: NavSection;
+  id: string;
   label: string;
   /** Short label used by the bottom tab bar on phones */
   shortLabel: string;
@@ -16,6 +16,43 @@ export interface NavItem {
   allowedRoles?: ('admin' | 'staff')[];
 }
 
+export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    shortLabel: 'Home',
+    iconPath: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'
+  },
+  {
+    id: 'application',
+    label: 'Application',
+    shortLabel: 'Apps',
+    iconPath: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z',
+    iconPath2: 'M14 3v5h5M9 13h6M9 17h4'
+  },
+  {
+    id: 'exam',
+    label: 'Exam Management',
+    shortLabel: 'Exams',
+    iconPath: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
+    iconPath2: 'M8 2v4M16 2v4M4 10h16M8.5 15l2 2 4-4'
+  },
+  {
+    id: 'scholars',
+    label: 'Scholars',
+    shortLabel: 'Scholars',
+    iconPath: 'M2 9l10-5 10 5-10 5z',
+    iconPath2: 'M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9v6'
+  },
+  {
+    id: 'payout',
+    label: 'Payout Management',
+    shortLabel: 'Payouts',
+    iconPath: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    iconPath2: 'M3 10h18M7 15h3'
+  }
+];
+
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -23,7 +60,7 @@ export interface NavItem {
   template: `
     <aside class="sidebar" aria-label="Primary">
       <!-- Brand -->
-      <button type="button" class="brand" (click)="selectSection('dashboard')" aria-label="Go to dashboard">
+      <button type="button" class="brand" (click)="selectSection(items[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
         <svg class="brand-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor" />
         </svg>
@@ -35,9 +72,9 @@ export interface NavItem {
 
       <!-- Navigation -->
       <nav class="nav-menu" aria-label="Sections">
-        <span class="nav-eyebrow">Scholarship</span>
+        <span class="nav-eyebrow">{{ eyebrow }}</span>
         <button
-          *ngFor="let item of navItems"
+          *ngFor="let item of items"
           type="button"
           class="nav-link"
           [class.active]="activeSection === item.id"
@@ -355,52 +392,19 @@ export class SidebarComponent {
   readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  @Input() activeSection: NavSection = 'dashboard';
+  @Input() activeSection: string = 'dashboard';
+  /** Navigation entries; defaults to the scholarship sections. */
+  @Input() items: NavItem[] = SCHOLARSHIP_NAV_ITEMS;
+  /** Small heading above the navigation list. */
+  @Input() eyebrow: string = 'Scholarship';
   @Input() showBrandText: boolean = true;
   /** Kept for template compatibility; sign out is now always available in the rail footer. */
   @Input() useRedLogout: boolean = false;
-  @Output() sectionChanged = new EventEmitter<NavSection>();
+  @Output() sectionChanged = new EventEmitter<any>();
 
   avatarFailed = false;
 
-  readonly navItems: NavItem[] = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      shortLabel: 'Home',
-      iconPath: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'
-    },
-    {
-      id: 'application',
-      label: 'Application',
-      shortLabel: 'Apps',
-      iconPath: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z',
-      iconPath2: 'M14 3v5h5M9 13h6M9 17h4'
-    },
-    {
-      id: 'exam',
-      label: 'Exam Management',
-      shortLabel: 'Exams',
-      iconPath: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
-      iconPath2: 'M8 2v4M16 2v4M4 10h16M8.5 15l2 2 4-4'
-    },
-    {
-      id: 'scholars',
-      label: 'Scholars',
-      shortLabel: 'Scholars',
-      iconPath: 'M2 9l10-5 10 5-10 5z',
-      iconPath2: 'M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9v6'
-    },
-    {
-      id: 'payout',
-      label: 'Payout Management',
-      shortLabel: 'Payouts',
-      iconPath: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
-      iconPath2: 'M3 10h18M7 15h3'
-    }
-  ];
-
-  selectSection(section: NavSection): void {
+  selectSection(section: string): void {
     this.activeSection = section;
     this.sectionChanged.emit(section);
   }

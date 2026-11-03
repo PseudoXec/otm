@@ -1,3 +1,4 @@
+<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="payout-management-container animate-fade-in">
 
   <!-- ============================================================ -->
@@ -43,10 +44,7 @@
           (change)="filterBarangay.set($any($event.target).value)"
         >
           <option value="All Barangay">All Barangay</option>
-          <option value="Poblacion">Poblacion</option>
-          <option value="San Gavino">San Gavino</option>
-          <option value="San Isidro">San Isidro</option>
-          <option value="Malinis">Malinis</option>
+          <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
         </select>
         <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -79,7 +77,6 @@
           <option value="Upcoming">Upcoming</option>
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
-          <option value="Pending">Pending</option>
         </select>
         <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -108,7 +105,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of filteredPayouts()" (click)="openPayoutBatches(p)" class="clickable-row">
+            <tr *ngFor="let p of pagedPayouts()" (click)="openPayoutBatches(p)" class="clickable-row">
               <td class="font-bold cell-dark">{{ p.payoutName }}</td>
               <td>{{ p.dateStarted }}</td>
               <td>{{ p.venue }}</td>
@@ -161,43 +158,7 @@
       </div>
 
       <!-- Pagination -->
-      <div class="table-pagination">
-        <div class="pagination-controls">
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 1"
-            (click)="setPage(1)"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 2"
-            (click)="setPage(2)"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 3"
-            (click)="setPage(3)"
-          >
-            3
-          </button>
-          <span class="page-ellipsis">...</span>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 15"
-            (click)="setPage(15)"
-          >
-            15
-          </button>
-        </div>
-      </div>
+      <app-pagination [total]="filteredPayouts().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
   </ng-container>
 
@@ -231,7 +192,7 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">Total Assigned</span>
-            <span class="meta-value">{{ selectedPayout()?.assignedCount || 100 }} Applicants</span>
+            <span class="meta-value">{{ selectedPayout()?.assignedCount }} Scholars</span>
           </div>
         </div>
       </div>
@@ -259,7 +220,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let batch of payoutBatches()">
+            <tr *ngFor="let batch of pagedBatches()">
               <td class="font-bold cell-dark">{{ batch.batchName }}</td>
               <td>{{ batch.dateScheduled }}</td>
               <td>{{ batch.venue }}</td>
@@ -303,43 +264,7 @@
       </div>
 
       <!-- Pagination Footer -->
-      <div class="table-pagination">
-        <div class="pagination-controls">
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 1"
-            (click)="setPage(1)"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 2"
-            (click)="setPage(2)"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 3"
-            (click)="setPage(3)"
-          >
-            3
-          </button>
-          <span class="page-ellipsis">...</span>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 15"
-            (click)="setPage(15)"
-          >
-            15
-          </button>
-        </div>
-      </div>
+      <app-pagination [total]="payoutBatches().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
   </ng-container>
 
@@ -376,11 +301,11 @@
         </div>
         <div class="meta-item">
           <span class="meta-label">Total Assigned</span>
-          <span class="meta-value">{{ selectedBatch()?.assignedCount || 50 }} Applicants</span>
+          <span class="meta-value">{{ selectedBatch()?.assignedCount }} Scholars</span>
         </div>
         <div class="meta-item">
           <span class="meta-label">Claims</span>
-          <span class="meta-value">{{ selectedBatch()?.claimedCount || 49 }}</span>
+          <span class="meta-value">{{ selectedBatch()?.claimedCount }}</span>
         </div>
       </div>
     </div>
@@ -401,9 +326,9 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let claim of payoutClaims()">
+            <tr *ngFor="let claim of pagedClaims()">
               <td class="font-bold cell-dark">{{ claim.scholarName }}</td>
-              <td>{{ claim.school }}</td>
+              <td>{{ claim.school }}<span class="cell-sub-text" *ngIf="claim.scholarBatchName"> · {{ claim.scholarBatchName }}</span></td>
               <td>{{ claim.yearLevel }}</td>
               <td>{{ claim.barangay }}</td>
               <td>
@@ -442,41 +367,7 @@
 
       <!-- Pagination and Save Button -->
       <div class="table-footer-actions">
-        <div class="pagination-controls">
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 1"
-            (click)="setPage(1)"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 2"
-            (click)="setPage(2)"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 3"
-            (click)="setPage(3)"
-          >
-            3
-          </button>
-          <span class="page-ellipsis">...</span>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 15"
-            (click)="setPage(15)"
-          >
-            15
-          </button>
-        </div>
+        <app-pagination [total]="payoutClaims().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
 
         <button type="button" class="btn-teal-primary" (click)="saveAllBatchResults()">
           Save Results
@@ -533,14 +424,7 @@
               />
             </div>
 
-            <div class="form-group">
-              <label class="input-label">Status</label>
-              <select formControlName="status" class="rounded-input custom-select">
-                <option value="Upcoming">Upcoming</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-              </select>
-            </div>
+            
           </div>
         </div>
 
@@ -648,7 +532,7 @@
             <input
               type="text"
               class="assign-search-input"
-              placeholder="Search eligible applicants ..."
+              placeholder="Search eligible scholars ..."
               [value]="assignSearchQuery()"
               (input)="assignSearchQuery.set($any($event.target).value)"
             />
@@ -656,6 +540,18 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
+          </div>
+
+          <div class="dropdown-wrapper">
+            <select
+              class="filter-select"
+              id="assign-scholar-batch"
+              [value]="assignScholarBatch()"
+              (change)="assignScholarBatch.set($any($event.target).value)"
+            >
+              <option value="">All batches ({{ eligibleScholars().length }})</option>
+              <option *ngFor="let b of eligibleBatchOptions()" [value]="b.id">{{ b.name }} ({{ b.count }})</option>
+            </select>
           </div>
 
           <div class="dropdown-wrapper">
@@ -700,12 +596,12 @@
 
             <div class="scholar-meta-text">
               <span class="scholar-primary-name">{{ scholar.name }}</span>
-              <span class="scholar-secondary-info">{{ scholar.school }} | Barangay {{ scholar.barangay }}</span>
+              <span class="scholar-secondary-info">{{ scholar.school }} | Barangay {{ scholar.barangay }} | {{ scholar.batchName }}</span>
             </div>
           </div>
 
           <div *ngIf="filteredEligibleScholars().length === 0" class="no-scholars-found">
-            No scholars found for this filter.
+            No scholars available. Scholars appear here after they pass an exam, and each scholar can be in a payout once.
           </div>
         </div>
       </div>
@@ -722,7 +618,7 @@
           [disabled]="selectedScholarIds().size === 0"
           (click)="submitAssignScholars()"
         >
-          Add Batch
+          Assign {{ selectedScholarIds().size }} Scholars
         </button>
       </div>
     </div>
@@ -749,7 +645,6 @@
               <span class="req-sub">Admin must confirm the grade shown is passing</span>
             </div>
             <div class="req-badge-col">
-              <span class="req-gwa-text">GWA : <strong>1.4</strong></span>
               <app-badge
                 [label]="verifyDoc1Passed() ? 'Passed' : 'Deficient'"
                 [variant]="verifyDoc1Passed() ? 'success' : 'danger'"
@@ -812,6 +707,7 @@
 
       <div class="modal-divider"></div>
 
+      <p class="verify-error" *ngIf="verifyError()">{{ verifyError() }}</p>
       <div class="modal-actions-footer">
         <button type="button" class="btn-pill-gray" (click)="closeVerifyEligibility()">
           Cancel

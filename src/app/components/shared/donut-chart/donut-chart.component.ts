@@ -235,14 +235,15 @@ export class DonutChartComponent {
 
   readonly hoveredSlice = signal<SvgSlice | null>(null);
 
-  readonly totalCount = computed(() => {
+  // Methods (not computed): `data` is a plain @Input, so a computed() would never refresh when it changes.
+  totalCount(): number {
     return this.data.reduce((sum, item) => sum + item.count, 0);
-  });
+  }
 
   // Circumference for r = 70 is 2 * PI * 70 = ~439.82
   private readonly circumference = 2 * Math.PI * 70;
 
-  readonly computedSlices = computed<SvgSlice[]>(() => {
+  computedSlices(): SvgSlice[] {
     const total = this.data.reduce((sum, d) => sum + d.percentage, 0) || 100;
     let accumulatedOffset = 0;
 
@@ -262,7 +263,7 @@ export class DonutChartComponent {
         dashOffset: dashOffset
       };
     });
-  });
+  }
 
   findSlice(barangay: string): SvgSlice | null {
     return this.computedSlices().find((s) => s.barangay === barangay) || null;

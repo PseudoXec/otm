@@ -550,3 +550,328 @@
     }
   }
 }
+
+/* ==========================================================================
+   Custom select (SelectEnhanceDirective) - modern dropdown that opens below
+   ========================================================================== */
+select.cs-native-hidden,
+input.cs-native-hidden { display: none !important; }
+.dropdown-wrapper .select-chevron { display: none !important; }
+
+.cs-root {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+
+  &.cs-block { display: block; width: 100%; }
+  &:not(.cs-block) .cs-trigger { min-width: 9.5rem; }
+}
+
+.cs-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.85rem;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+
+  &:hover:not(:disabled) { border-color: var(--color-primary); }
+  &:focus-visible,
+  &.open {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-ring);
+  }
+  &.cs-placeholder .cs-label { color: var(--text-muted); font-weight: 500; }
+  &:disabled { opacity: 0.55; cursor: not-allowed; background: var(--bg-muted); }
+  &.open .cs-chevron { transform: rotate(180deg); color: var(--color-primary); }
+}
+
+.cs-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-chevron { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-slate-muted); transition: transform 0.2s ease, color 0.15s ease; }
+
+.cs-panel {
+  position: fixed;
+  z-index: 100000;
+  padding: 0.35rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 4px 10px rgba(15, 23, 42, 0.06);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform-origin: top center;
+  animation: cs-pop 0.14s ease-out;
+
+  &.cs-flip { transform-origin: bottom center; }
+}
+
+.cs-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+
+  &.cs-active { background: var(--color-primary-subtle); }
+  &.cs-selected { color: var(--color-primary-dark); font-weight: 700; }
+  &.cs-selected::after {
+    content: '';
+    flex-shrink: 0;
+    width: 6px;
+    height: 11px;
+    border: solid var(--color-primary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translateY(-1px);
+  }
+  &.cs-disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
+@keyframes cs-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 720px) {
+  .filters-group .cs-root,
+  .filter-toolbar .cs-root { flex: 1 1 140px; }
+}
+
+/* ==========================================================================
+   Date & time picker (DateTimeEnhanceDirective)
+   ========================================================================== */
+.cp-icon { flex-shrink: 0; width: 17px; height: 17px; color: var(--text-slate-muted); transition: color 0.15s ease; }
+.cs-trigger.open .cp-icon { color: var(--color-primary); }
+.cs-root:not(.cs-block) .cp-trigger { min-width: 11rem; }
+
+.cp-panel {
+  position: fixed;
+  z-index: 100000;
+  width: 296px;
+  box-sizing: border-box;
+  padding: 0.85rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 4px 10px rgba(15, 23, 42, 0.06);
+  overflow-y: auto;
+  user-select: none;
+  transform-origin: top left;
+  animation: cs-pop 0.14s ease-out;
+
+  &.cp-time-panel { width: 264px; }
+  &.cs-flip { transform-origin: bottom left; }
+}
+
+.cp-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+
+.cp-nav {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover { background: var(--color-primary-subtle); color: var(--color-primary); }
+}
+
+.cp-title {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-main);
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover { background: var(--bg-muted); }
+}
+
+.cp-week,
+.cp-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cp-grid { gap: 2px; }
+.cp-week span {
+  text-align: center;
+  padding: 0.3rem 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cp-day {
+  aspect-ratio: 1;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+
+  &:hover:not(:disabled):not(.sel) { background: var(--color-primary-subtle); color: var(--color-primary-dark); }
+  &.out { color: var(--text-light); font-weight: 500; }
+  &.today:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--color-primary); color: var(--color-primary-dark); }
+  &.sel { background: var(--color-primary); color: #fff; box-shadow: 0 4px 10px -3px rgba(0, 122, 108, 0.5); }
+  &:disabled { opacity: 0.3; cursor: not-allowed; }
+}
+
+.cp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; padding: 0.25rem 0 0.5rem; }
+.cp-month {
+  padding: 0.75rem 0;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+
+  &:hover:not(.sel) { background: var(--color-primary-subtle); color: var(--color-primary-dark); }
+  &.sel { background: var(--color-primary); color: #fff; }
+}
+
+.cp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--bg-secondary);
+}
+.cp-link {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover { background: var(--color-primary-subtle); }
+  &.muted { color: var(--text-muted); }
+}
+.cp-done {
+  border: none;
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-left: auto;
+
+  &:hover { background: var(--color-primary-dark); }
+}
+
+.cp-time-labels,
+.cp-time { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 0.4rem; }
+.cp-time-labels span {
+  text-align: center;
+  padding-bottom: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cp-time { height: 200px; }
+.cp-col { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-right: 2px; }
+.cp-opt {
+  flex-shrink: 0;
+  padding: 0.5rem 0;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+
+  &:hover:not(.sel) { background: var(--color-primary-subtle); color: var(--color-primary-dark); }
+  &.sel { background: var(--color-primary); color: #fff; }
+}
+
+/* Old decorative icons / borders around date inputs are replaced by the picker trigger */
+.date-filter-wrapper:has(> .cs-root) {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.date-filter-wrapper:has(> .cs-root) > .date-filter-icon,
+.input-with-icon:has(> .cs-root) > svg:not(.cp-icon) { display: none !important; }
+
+/* Slim, arrow-less scrollbars for dropdown / picker lists */
+.cs-panel,
+.cp-col,
+.cp-panel {
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+  &::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+  &::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+@supports (-moz-appearance: none) {
+  .cs-panel,
+  .cp-col,
+  .cp-panel { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.4) transparent; }
+}
+
+/* Toast message (success / error notices) */
+.app-toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100001;
+  max-width: min(92vw, 560px);
+  padding: 0.7rem 1.2rem;
+  border-radius: 12px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.45);
+  animation: cs-pop 0.14s ease-out;
+
+  &.error { background: #991b1b; }
+}

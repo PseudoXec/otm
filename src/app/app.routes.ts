@@ -33,16 +33,6 @@ export const routes: Routes = [
     title: 'Office of the Mayor - Dashboards'
   },
   {
-    path: 'dashboard-admin',
-    loadComponent: () =>
-      import('./components/scholarship/dashboard-admin/dashboard-admin.component').then(
-        (m) => m.DashboardAdminComponent
-      ),
-    canActivate: [authGuard, roleGuard],
-    data: { expectedRoles: ['admin'] },
-    title: 'Victoria MEAP - Admin Dashboard'
-  },
-  {
     path: 'dashboard-staff',
     loadComponent: () =>
       import('./components/scholarship/dashboard-staff/dashboard-staff.component').then(
@@ -50,7 +40,7 @@ export const routes: Routes = [
       ),
     canActivate: [authGuard, roleGuard],
     data: { expectedRoles: ['staff', 'admin'] },
-    title: 'Victoria MEAP - Staff Portal'
+    title: 'Victoria MEAP - Scholarship Dashboard'
   },
   {
     path: 'travel-order',

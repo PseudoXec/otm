@@ -1,3 +1,4 @@
+<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="dashboard-layout">
   <!-- Left Sidebar -->
   <app-sidebar
@@ -11,7 +12,6 @@
     <app-header
       [title]="sectionTitle"
       [subtitle]="sectionSubtitle"
-      [showRoleSwitcher]="true"
     ></app-header>
 
     <!-- 1. CHECKING ACCESS STATE -->
@@ -51,25 +51,76 @@
       <!-- ==================== DASHBOARD TAB ==================== -->
       <div *ngIf="activeSection() === 'dashboard'" class="staff-body animate-fade-in">
 
-        <!-- Daily Shift Metrics -->
+        <!-- Scholarship overview (merged from the former admin dashboard) -->
+        <!-- Primary KPI cards -->
         <div class="kpi-grid">
-          <app-stat-card title="Encoded Today" [value]="shift()?.applicationsEncoded || 14"></app-stat-card>
-          <app-stat-card title="Docs Verified" [value]="shift()?.documentsVerified || 28"></app-stat-card>
-          <app-stat-card title="Exam Check-Ins" [value]="shift()?.examTakersCheckedIn || 45"></app-stat-card>
-          <app-stat-card title="Payouts Disbursed" [value]="shift()?.payoutClaimsDisbursed || 62"></app-stat-card>
+          <app-stat-card title="Total Applicants" [value]="stats()?.totalApplicants ?? 0"></app-stat-card>
+          <app-stat-card title="Total Active Scholars" [value]="stats()?.totalActiveScholars ?? 0"></app-stat-card>
+          <app-stat-card title="Exam Pass Rates" [value]="(stats()?.examPassRates ?? 0) + '%'"></app-stat-card>
         </div>
 
-        <!-- Station Bar -->
-        <div class="staff-action-bar">
-          <div class="station-meta">
-            <span class="station-icon">🏢</span>
-            <span class="station-name">{{ shift()?.stationName }}</span>
-            <span class="shift-date">{{ shift()?.date }}</span>
+        <!-- Content Grid: Donut Chart & Needs Action / Exam Schedule -->
+        <div class="dashboard-details-grid">
+          <!-- Left Column: Barangay Donut Chart -->
+          <div class="chart-column">
+            <app-donut-chart
+              title="Total Active Scholars per Baranggay"
+              [data]="stats()?.barangayDistribution || []"
+            ></app-donut-chart>
           </div>
-          <button type="button" class="btn-primary" (click)="onSectionChanged('application')">
-            + Encode New Applicant
-          </button>
+
+          <!-- Right Column: Needs Action & Upcoming Exam Schedule -->
+          <div class="side-panels-column">
+            <!-- Needs Action Card -->
+            <div class="card-panel needs-action-card">
+              <h3 class="panel-heading">Needs Action</h3>
+              <div class="action-list">
+                <div class="action-item" (click)="onSectionChanged('application')">
+                  <span class="action-label">Applications awaiting review</span>
+                  <span class="action-badge badge-red">{{
+                    stats()?.needsAction?.applicationsAwaitingReview ?? 0
+                  }}</span>
+                </div>
+                <div class="action-item" (click)="onSectionChanged('application')">
+                  <span class="action-label">Enrollment Docs Pending</span>
+                  <span class="action-badge badge-orange">{{
+                    stats()?.needsAction?.enrollmentDocsPending ?? 0
+                  }}</span>
+                </div>
+                <div class="action-item" (click)="onSectionChanged('scholars')">
+                  <span class="action-label">Scholars Flagged (grades/units)</span>
+                  <span class="action-badge badge-yellow">{{ stats()?.needsAction?.scholarsFlagged ?? 0 }}</span>
+                </div>
+                <div class="action-item" (click)="onSectionChanged('payout')">
+                  <span class="action-label">Payouts on Hold</span>
+                  <span class="action-badge badge-blue">{{ stats()?.needsAction?.payoutsOnHold ?? 0 }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upcoming Exam Schedule Card -->
+            <div class="card-panel upcoming-exam-card">
+              <h3 class="panel-heading">Upcoming Exam Schedule</h3>
+              <p class="empty-note" *ngIf="!stats()?.upcomingExams?.length">
+                No exams scheduled yet. Upcoming batches will be listed here.
+              </p>
+              <div class="exam-list">
+                <div *ngFor="let item of stats()?.upcomingExams" class="exam-schedule-item">
+                  <div class="date-badge">
+                    <span class="month">{{ item.month }}</span>
+                    <span class="day">{{ item.day }}</span>
+                  </div>
+                  <div class="exam-info">
+                    <div class="venue-name">{{ item.venue }}</div>
+                    <div class="venue-sub">{{ item.assignedCount }} assigned | {{ item.batch }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+
+
 
         <!-- Recent Applicants Panel -->
         <div class="staff-card-panel">
@@ -100,10 +151,11 @@
                       <span class="cell-sub-text">{{ a.course }} · {{ a.yearLevel }}</span>
                     </div>
                   </td>
+                  <td>{{ a.batchName }}</td>
                   <td>{{ a.barangay }}</td>
                   <td>{{ a.dateApplied }}</td>
                   <td>
-                    <app-badge [label]="a.status"></app-badge>
+                    <app-badge [label]="a.examResult || a.status"></app-badge>
                   </td>
                 </tr>
                 <tr *ngIf="filteredApplicants().length === 0">
@@ -124,6 +176,39 @@
           <app-stat-card title="Pending Review" [value]="pendingCount()"></app-stat-card>
           <app-stat-card title="Exam Eligible" [value]="eligibleCount()"></app-stat-card>
           <app-stat-card title="Rejected" [value]="rejectedCount()"></app-stat-card>
+        </div>
+
+        <!-- Application batches -->
+        <div class="staff-card-panel batch-panel">
+          <div class="batch-head">
+            <div>
+              <h3 class="panel-heading">Batches</h3>
+              <p class="panel-subtitle">Group applicants into batches (e.g. Batch 1), then assign a whole batch to an exam in one step.</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" (click)="openBatchModal()" id="btn-new-batch">+ New Batch</button>
+          </div>
+
+          <div class="batch-chips" *ngIf="batches().length">
+            <button type="button" class="batch-chip" [class.active]="!filterBatch()" (click)="selectBatch('')">
+              All <span>{{ allApplicants().length }}</span>
+            </button>
+            <button type="button" class="batch-chip" *ngFor="let b of batches()" [class.active]="filterBatch() === b.id" (click)="selectBatch(b.id)">
+              {{ b.name }} <span>{{ b.applicantCount }}</span>
+            </button>
+          </div>
+          <p class="empty-note" *ngIf="!batches().length">No batches yet. Create one (for example &ldquo;Batch 1&rdquo;), then add applicants to it.</p>
+
+          <div class="batch-actions" *ngIf="selectedBatchInfo() as b">
+            <span class="batch-summary">{{ b.pendingCount }} pending · {{ b.eligibleCount }} eligible · {{ b.rejectedCount }} rejected</span>
+            <div class="batch-action-buttons">
+              <button type="button" class="btn-secondary btn-sm" [disabled]="!b.readyToApproveCount" (click)="approveBatchComplete()" id="btn-approve-batch">
+                Approve {{ b.readyToApproveCount }} with complete documents
+              </button>
+              <button type="button" class="btn-secondary btn-sm" [disabled]="b.applicantCount > 0" (click)="deleteSelectedBatch()" id="btn-delete-batch">
+                Delete batch
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Application Table Container -->
@@ -189,6 +274,7 @@
                 <tr>
                   <th>Applicant Name</th>
                   <th>School / Course</th>
+                  <th>Batch</th>
                   <th>Barangay</th>
                   <th>Date Applied</th>
                   <th>Documents</th>
@@ -228,6 +314,15 @@
                     <div class="action-btn-group">
                       <button
                         type="button"
+                        class="btn-icon view"
+                        (click)="viewApplicant(a)"
+                        title="View Applicant"
+                        [id]="'btn-view-' + a.id"
+                      >
+                        👁️
+                      </button>
+                      <button
+                        type="button"
                         class="btn-icon edit"
                         (click)="openEditModal(a)"
                         title="Edit Applicant"
@@ -248,10 +343,9 @@
                   </td>
                 </tr>
                 <tr *ngIf="filteredApplicants().length === 0">
-                  <td colspan="7" class="empty-row">
+                  <td colspan="8" class="empty-row">
                     <div class="empty-state-box">
                       <span>No applicants match the current filter criteria</span>
-                      <button type="button" class="btn-primary btn-sm" (click)="openAddModal()">Add First Applicant</button>
                     </div>
                   </td>
                 </tr>
@@ -260,22 +354,7 @@
           </div>
 
           <!-- Pagination Footer matching other tables -->
-          <div class="table-pagination">
-            <div class="pagination-controls">
-              <ng-container *ngFor="let p of pageNumbers()">
-                <button
-                  *ngIf="p !== '...'"
-                  type="button"
-                  class="page-number-btn"
-                  [class.active]="currentPage() === p"
-                  (click)="setPage(p)"
-                >
-                  {{ p }}
-                </button>
-                <span *ngIf="p === '...'" class="page-ellipsis">...</span>
-              </ng-container>
-            </div>
-          </div>
+          <app-pagination [total]="filteredApplicants().length" [page]="currentPage()" [pageSize]="pageSize()" (pageChange)="setPage($event)"></app-pagination>
         </div>
       </div>
 
@@ -307,6 +386,16 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
+      <!-- Batch -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Batch *</label>
+          <select formControlName="batchId" class="form-input" id="add-batch">
+            <option *ngFor="let b of batches()" [value]="b.id">{{ b.name }}</option>
+          </select>
+        </div>
+      </div>
+
       <!-- Row 1 -->
       <div class="form-row two-cols">
         <div class="form-field">
@@ -343,7 +432,7 @@
         </div>
         <div class="form-field">
           <label>Date Applied</label>
-          <input type="text" formControlName="dateApplied" placeholder="Sept. 10, 2026" class="form-input" id="add-date" />
+          <input type="date" formControlName="dateApplied" class="form-input" id="add-date" />
         </div>
       </div>
 
@@ -423,6 +512,16 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
+      <!-- Batch -->
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label>Batch *</label>
+          <select formControlName="batchId" class="form-input" id="edit-batch">
+            <option *ngFor="let b of batches()" [value]="b.id">{{ b.name }}</option>
+          </select>
+        </div>
+      </div>
+
       <div class="form-row two-cols">
         <div class="form-field">
           <label>Full Name *</label>
@@ -564,5 +663,134 @@
     <button type="button" class="btn-danger" (click)="confirmDelete()" id="delete-confirm-btn">
       Yes, Delete Record
     </button>
+  </div>
+</app-modal>
+
+<!-- ==================== MODAL: VIEW APPLICANT ==================== -->
+<app-modal
+  [isOpen]="isViewApplicantModalOpen()"
+  [title]="selectedViewApplicant()?.name || 'Applicant Details'"
+  subtitle="Review applicant submission details and evaluate eligibility"
+  maxWidth="720px"
+  (closed)="closeViewApplicant()"
+>
+  <div modal-body *ngIf="selectedViewApplicant() as a">
+    <div class="modal-form-grid">
+      <div class="form-section-title">Basic Information</div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <span class="view-label">Ref. No.</span>
+          <span class="view-value">{{ a.refNo }}</span>
+        </div>
+        <div class="form-field">
+          <span class="view-label">Date Applied</span>
+          <span class="view-value">{{ a.dateApplied }}</span>
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <span class="view-label">Full Name</span>
+          <span class="view-value">{{ a.name }}</span>
+        </div>
+        <div class="form-field">
+          <span class="view-label">Barangay</span>
+          <span class="view-value">{{ a.barangay }}</span>
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <span class="view-label">School</span>
+          <span class="view-value">{{ a.school }}</span>
+        </div>
+        <div class="form-field">
+          <span class="view-label">Course</span>
+          <span class="view-value">{{ a.course }}</span>
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <span class="view-label">Year Level</span>
+          <span class="view-value">{{ a.yearLevel }}</span>
+        </div>
+        <div class="form-field">
+          <span class="view-label">Status</span>
+          <span class="view-value"><app-badge [label]="a.status"></app-badge></span>
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <span class="view-label">Contact Number</span>
+          <span class="view-value">{{ a.contactNumber }}</span>
+        </div>
+        <div class="form-field">
+          <span class="view-label">Email Address</span>
+          <span class="view-value">{{ a.email }}</span>
+        </div>
+      </div>
+
+      <div class="form-section-title mt-4">Required Documents</div>
+      <div class="upload-grid">
+        <div class="doc-card" [class.checked]="a.documents.reportOfGrade">
+          <div class="doc-icon">📄</div>
+          <div class="doc-title">Report of Grade</div>
+          <div class="doc-hint">{{ a.documents.reportOfGrade ? 'Submitted ✓' : 'Not Submitted' }}</div>
+        </div>
+        <div class="doc-card" [class.checked]="a.documents.grade12Id">
+          <div class="doc-icon">🪪</div>
+          <div class="doc-title">Grade 12 I.D.</div>
+          <div class="doc-hint">{{ a.documents.grade12Id ? 'Submitted ✓' : 'Not Submitted' }}</div>
+        </div>
+        <div class="doc-card" [class.checked]="a.documents.goodMoral">
+          <div class="doc-icon">📑</div>
+          <div class="doc-title">Certificate of Good Moral</div>
+          <div class="doc-hint">{{ a.documents.goodMoral ? 'Submitted ✓' : 'Not Submitted' }}</div>
+        </div>
+        <div class="doc-card" [class.checked]="a.documents.indigency">
+          <div class="doc-icon">📑</div>
+          <div class="doc-title">Certificate of Indigency</div>
+          <div class="doc-hint">{{ a.documents.indigency ? 'Submitted ✓' : 'Not Submitted' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div modal-footer class="modal-footer-split" *ngIf="selectedViewApplicant() as a">
+    <div class="footer-left">
+      <button type="button" class="btn-secondary" (click)="closeViewApplicant()">Close</button>
+      <button type="button" class="btn-danger" (click)="reviewApplicant(a.id, 'Rejected')">Reject</button>
+    </div>
+    <button type="button" class="btn-primary" (click)="reviewApplicant(a.id, 'Eligible for Examination')">Eligible for Exam</button>
+  </div>
+</app-modal>
+
+<!-- ==================== NEW BATCH MODAL ==================== -->
+<app-modal
+  [isOpen]="isBatchModalOpen()"
+  title="New Batch"
+  subtitle="Applicants are encoded into a batch, so a whole batch can be assigned to an exam at once"
+  maxWidth="460px"
+  (closed)="isBatchModalOpen.set(false)"
+>
+  <div modal-body>
+    <div class="form-field">
+      <label>Batch name *</label>
+      <input
+        type="text"
+        class="form-input"
+        id="new-batch-name"
+        placeholder="e.g. Batch 1"
+        [value]="batchNameInput()"
+        (input)="batchNameInput.set($any($event.target).value)"
+        (keyup.enter)="submitBatch()"
+      />
+    </div>
+  </div>
+  <div modal-footer>
+    <button type="button" class="btn-secondary" (click)="isBatchModalOpen.set(false)">Cancel</button>
+    <button type="button" class="btn-primary" (click)="submitBatch()" id="create-batch-btn">Create Batch</button>
   </div>
 </app-modal>

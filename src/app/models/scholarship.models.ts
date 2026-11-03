@@ -1,6 +1,21 @@
+/** An intake batch (e.g. "Batch 1"). Applicants are encoded into a batch, and whole batches can be assigned to exams. */
+export interface ApplicantBatch {
+  id: string;
+  name: string;
+  createdAt: string;
+  applicantCount: number;
+  pendingCount: number;
+  eligibleCount: number;
+  rejectedCount: number;
+  /** Pending Review applicants whose documents are complete (can be approved in one click). */
+  readyToApproveCount: number;
+}
+
 export interface Applicant {
   id: string;
   refNo: string;
+  batchId: string;
+  batchName?: string;
   name: string;
   school: string;
   course: string;
@@ -18,6 +33,10 @@ export interface Applicant {
   };
   status: 'Pending Review' | 'Eligible for Examination' | 'Rejected';
   notes?: string;
+  /** Set after exam results are saved. */
+  examResult?: 'Passed' | 'Failed';
+  /** Set when the applicant passed and became a scholar. */
+  scholarId?: string;
 }
 
 export interface ExamSchedule {
@@ -29,6 +48,8 @@ export interface ExamSchedule {
   assignedApplicants: number;
   presentAttendance: number;
   passingScore: number;
+  passedCount: number;
+  failedCount: number;
   resultsStatus: 'Uploaded' | 'Pending' | 'Completed';
   status: 'Upcoming' | 'In Progress' | 'Completed';
 }
@@ -47,7 +68,10 @@ export interface ExamBatch {
 
 export interface ExamAttendee {
   id: string;
+  batchId: string;
   applicantId: string;
+  /** Application batch the applicant came from (display only). */
+  applicantBatchName?: string;
   applicantName: string;
   school: string;
   barangay: string;
@@ -66,6 +90,10 @@ export interface ScholarTimelineSemester {
 
 export interface Scholar {
   id: string;
+  applicantId?: string;
+  batchId?: string;
+  batchName?: string;
+  examName?: string;
   name: string;
   school: string;
   course: string;
@@ -95,7 +123,8 @@ export interface PayoutSchedule {
   noOfBatches: number;
   assignedCount: number;
   claimedCount: number;
-  status: 'Completed' | 'Pending' | 'On Hold';
+  onHoldCount: number;
+  status: 'Upcoming' | 'In Progress' | 'Completed';
 }
 
 export interface PayoutBatch {
@@ -122,7 +151,9 @@ export interface PayoutClaim {
   reportOfGradePassed: boolean;
   corVerified: boolean;
   eligibilityStatus: 'Eligible' | 'Not Eligible' | 'Pending Review';
-  claimStatus: 'Claimed' | 'Not Claimed';
+  claimStatus: 'Claimed' | 'Not Claimed' | 'On Hold';
+  /** Application batch the scholar came from (display only). */
+  scholarBatchName?: string;
 }
 
 export interface BarangayStat {

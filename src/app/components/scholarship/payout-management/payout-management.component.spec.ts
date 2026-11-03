@@ -15,6 +15,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
       noOfBatches: 2,
       assignedCount: 200,
       claimedCount: 180,
+      onHoldCount: 0,
       status: 'Completed'
     },
     {
@@ -24,8 +25,9 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
       venue: 'Bulwagan ng Victoria',
       noOfBatches: 3,
       assignedCount: 250,
-      claimedCount: 220,
-      status: 'Pending'
+      claimedCount: 100,
+      onHoldCount: 0,
+      status: 'In Progress'
     }
   ];
 

@@ -5,8 +5,8 @@ export type UserRole = 'admin' | 'staff';
 export interface User {
   id: string;
   name: string;
-  username: string;
   email: string;
+  phone?: string;
   role: UserRole;
   status: UserAccountStatus;
   office?: string;
@@ -17,7 +17,7 @@ export interface User {
 }
 
 export interface LoginRequest {
-  usernameOrEmail: string;
+  email: string;
   password: string;
   role?: UserRole;
 }
@@ -25,13 +25,9 @@ export interface LoginRequest {
 export interface RegisterRequest {
   fullName: string;
   email: string;
-  username: string;
+  phone: string;
   password: string;
-  birthdate: string;
-  gender: string;
-  address: string;
-  role?: UserRole;
-  requestedOffice?: string;
+  confirmPassword: string;
 }
 
 export interface AuthResponse {

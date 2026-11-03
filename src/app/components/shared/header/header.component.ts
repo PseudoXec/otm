@@ -1,7 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../services/auth.service';
-import { UserRole } from '../../../models/auth.models';
 
 @Component({
   selector: 'app-header',
@@ -16,29 +15,6 @@ import { UserRole } from '../../../models/auth.models';
       </div>
 
       <div class="header-actions">
-        <!-- Role switching toolbar (demo / verification helper) -->
-        <div class="role-switcher" *ngIf="showRoleSwitcher" role="group" aria-label="View as role">
-          <span class="switcher-label">View as</span>
-          <button
-            type="button"
-            class="role-btn"
-            [class.active]="currentRole === 'admin'"
-            [attr.aria-pressed]="currentRole === 'admin'"
-            (click)="switchRole('admin')"
-          >
-            Admin
-          </button>
-          <button
-            type="button"
-            class="role-btn"
-            [class.active]="currentRole === 'staff'"
-            [attr.aria-pressed]="currentRole === 'staff'"
-            (click)="switchRole('staff')"
-          >
-            Staff
-          </button>
-        </div>
-
         <!-- Account block: shown on phones only (desktop/tablet keep it in the sidebar footer) -->
         <div class="user-profile-menu" *ngIf="authService.currentUser() as user">
           <div class="user-info">
@@ -119,45 +95,6 @@ import { UserRole } from '../../../models/auth.models';
       gap: 1rem;
     }
 
-    .role-switcher {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.25rem;
-      border-radius: var(--radius-full);
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-xs);
-
-      .switcher-label {
-        padding: 0 0.6rem 0 0.75rem;
-        font-size: var(--font-size-2xs);
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--text-light);
-      }
-
-      .role-btn {
-        min-height: 32px;
-        padding: 0.3rem 0.95rem;
-        border-radius: var(--radius-full);
-        font-size: var(--font-size-xs);
-        font-weight: 700;
-        color: var(--text-slate-muted);
-        transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-
-        &:hover:not(.active) { color: var(--color-primary-dark); background: var(--color-primary-subtle); }
-        &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-
-        &.active {
-          background: var(--color-primary);
-          color: #ffffff;
-          box-shadow: var(--shadow-btn);
-        }
-      }
-    }
-
     .user-profile-menu {
       display: none;
       align-items: center;
@@ -201,7 +138,6 @@ import { UserRole } from '../../../models/auth.models';
       .app-header { margin-bottom: 1.25rem; padding-bottom: 1rem; align-items: flex-start; }
       .header-actions { width: 100%; justify-content: space-between; }
       .user-profile-menu { display: flex; }
-      .role-switcher .switcher-label { display: none; }
     }
   `]
 })
@@ -210,19 +146,7 @@ export class HeaderComponent {
 
   @Input({ required: true }) title: string = '';
   @Input() subtitle?: string;
-  @Input() showRoleSwitcher: boolean = true;
   @Output() logout = new EventEmitter<void>();
-
-  get currentRole(): UserRole {
-    return this.authService.userRole() || 'admin';
-  }
-
-  switchRole(role: UserRole): void {
-    // Quick login switch helper for pair-programming & verification
-    this.authService.login({ usernameOrEmail: role, password: 'password', role }).subscribe(() => {
-      this.authService.navigateToRoleDashboard(role);
-    });
-  }
 
   onLogout(): void {
     this.authService.logout().subscribe();

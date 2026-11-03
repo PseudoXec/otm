@@ -12,7 +12,6 @@ describe('roleGuard (RBAC)', () => {
   const adminUser: User = {
     id: 'usr-admin',
     name: 'Admin User',
-    username: 'admin',
     email: 'admin@victoria.gov.ph',
     role: 'admin',
     status: 'active',
@@ -22,7 +21,6 @@ describe('roleGuard (RBAC)', () => {
   const staffUser: User = {
     id: 'usr-staff',
     name: 'Staff User',
-    username: 'staff',
     email: 'staff@victoria.gov.ph',
     role: 'staff',
     status: 'active',
@@ -32,7 +30,6 @@ describe('roleGuard (RBAC)', () => {
   const pendingUser: User = {
     id: 'usr-pending',
     name: 'Pending User',
-    username: 'pending',
     email: 'pending@victoria.gov.ph',
     role: 'staff',
     status: 'pending',
@@ -60,19 +57,6 @@ describe('roleGuard (RBAC)', () => {
   };
 
   describe('Scenario 1: Scholarship Feature', () => {
-    it('allows admin to access /dashboard-admin', () => {
-      mockAuthService.currentUser.set(adminUser);
-      const result = runGuard({ expectedRoles: ['admin'] }, '/dashboard-admin');
-      expect(result).toBe(true);
-    });
-
-    it('blocks staff from accessing /dashboard-admin and redirects to /pending-access', () => {
-      mockAuthService.currentUser.set(staffUser);
-      const result = runGuard({ expectedRoles: ['admin'] }, '/dashboard-admin');
-      expect(result instanceof UrlTree).toBe(true);
-      expect((result as UrlTree).toString()).toBe('/pending-access');
-    });
-
     it('allows staff to access /dashboard-staff', () => {
       mockAuthService.currentUser.set(staffUser);
       const result = runGuard({ expectedRoles: ['staff', 'admin'] }, '/dashboard-staff');
@@ -117,7 +101,7 @@ describe('roleGuard (RBAC)', () => {
   describe('Status and Authentication checks', () => {
     it('redirects unauthenticated users to /login with returnUrl', () => {
       mockAuthService.currentUser.set(null);
-      const result = runGuard({ expectedRoles: ['admin'] }, '/dashboard-admin');
+      const result = runGuard({ expectedRoles: ['staff', 'admin'] }, '/dashboard-staff');
       expect(result instanceof UrlTree).toBe(true);
       expect((result as UrlTree).toString()).toContain('/login');
     });

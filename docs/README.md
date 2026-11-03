@@ -51,7 +51,7 @@ Welcome to the technical documentation for the **Victoria MEAP Multi-Dashboard P
            ▼                            ▼                            ▼
 ┌───────────────────────┐   ┌───────────────────────┐   ┌───────────────────────┐
 │ Scholarship Dashboard │   │ Travel Order Dashboard│   │ Scheduling Dashboard  │
-│ /dashboard-admin      │   │ /travel-order         │   │ /scheduling           │
-│ /dashboard-staff      │   │ (Figma Ready)         │   │ (Figma Ready)         │
+│ /dashboard-staff      │   │ /travel-order         │   │ /scheduling           │
+│                       │   │ (Figma Ready)         │   │ (Figma Ready)         │
 └───────────────────────┘   └───────────────────────┘   └───────────────────────┘
 ```

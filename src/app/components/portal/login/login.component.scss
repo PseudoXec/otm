@@ -538,3 +538,25 @@
 @media (max-width: 959px), (hover: none) {
   .masthead-mark, .masthead-title, .masthead-tagline, .auth-card { translate: none; }
 }
+
+/* Inputs with a trailing icon */
+.input-wrap {
+  position: relative;
+  width: 100%;
+
+  .form-control { padding-right: 2.9rem; }
+
+  .input-icon {
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: color 0.15s ease;
+  }
+
+  &:focus-within .input-icon { color: var(--color-primary); }
+}

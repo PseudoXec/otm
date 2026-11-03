@@ -12,7 +12,7 @@ describe('ScholarsComponent', () => {
     school: 'Tarlac Agricultural University',
     course: 'BS Information Technology',
     yearLevel: '4th Year',
-    barangay: 'Poblacion',
+    barangay: 'San Gavino',
     dateStarted: 'Sept. 01, 2026',
     email: 'juandelacruz@gmail.com',
     contactNumber: '+639123456789',
@@ -39,7 +39,8 @@ describe('ScholarsComponent', () => {
   };
 
   const mockAdminDataService = {
-    getScholars: vi.fn().mockReturnValue(of([mockScholar]))
+    getScholars: vi.fn().mockReturnValue(of([mockScholar])),
+    getApplicantBatches: vi.fn().mockReturnValue(of([]))
   };
 
   beforeEach(async () => {

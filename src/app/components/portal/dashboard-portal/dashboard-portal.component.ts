@@ -26,12 +26,7 @@ export class DashboardPortalComponent {
 
   launchDashboard(dash: Dashboard): void {
     if (dash.id === 'scholarship') {
-      const user = this.currentUser();
-      if (user?.role === 'admin') {
-        this.router.navigate(['/dashboard-admin']);
-      } else {
-        this.router.navigate(['/dashboard-staff']);
-      }
+      this.router.navigate(['/dashboard-staff']);
       return;
     }
 

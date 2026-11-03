@@ -24,11 +24,9 @@ export class AuthService {
     admin: {
       id: 'usr-admin-01',
       name: 'Maria Santos',
-      username: 'admin',
       email: 'admin@victoria.gov.ph',
       role: 'admin',
       status: 'active',
-      office: 'Bulacan Office',
       designation: 'MEAP Executive Administrator',
       createdAt: 'Jul 15, 2026',
       dashboards: ['scholarship', 'travel_order', 'scheduling'],
@@ -37,11 +35,9 @@ export class AuthService {
     staff: {
       id: 'usr-stf-01',
       name: 'Elena Ramos',
-      username: 'staff',
       email: 'staff@victoria.gov.ph',
       role: 'staff',
       status: 'active',
-      office: 'Bulacan Office',
       designation: 'Intake & Verification Officer',
       createdAt: 'Jul 20, 2026',
       dashboards: ['scholarship'],
@@ -52,17 +48,17 @@ export class AuthService {
   constructor() {}
 
   /**
-   * Mock authentication — matches username/email against mock users.
+   * Mock authentication — matches the email against mock users.
    * In production this calls the real backend which enforces RBAC.
    */
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    const trimmedInput = (credentials.usernameOrEmail || '').trim().toLowerCase();
+    const trimmedInput = (credentials.email || '').trim().toLowerCase();
 
     if (credentials.password && credentials.password.length < 3) {
       return throwError(() => new Error('Password must be at least 4 characters long.'));
     }
 
-    // Match by explicit role shortcut or username/email lookup
+    // Match by explicit role shortcut or email lookup
     let matchedUser: User | undefined;
 
     if (credentials.role === 'admin') {
@@ -70,11 +66,9 @@ export class AuthService {
     } else if (credentials.role === 'staff') {
       matchedUser = this.mockUsers['staff'];
     } else {
-      // Look up by username or email across all mock users
+      // Look up by email across all mock users
       matchedUser = Object.values(this.mockUsers).find(
-        (u) =>
-          u.username.toLowerCase() === trimmedInput ||
-          u.email.toLowerCase() === trimmedInput
+        (u) => u.email.toLowerCase() === trimmedInput
       );
       // Fallback: any input containing 'admin' → admin mock
       if (!matchedUser) {
@@ -107,11 +101,10 @@ export class AuthService {
     const newUser: User = {
       id: `usr-custom-${Date.now()}`,
       name: payload.fullName,
-      username: payload.username,
       email: payload.email,
-      role: payload.role || 'staff',
+      phone: payload.phone,
+      role: 'staff',
       status: 'pending',
-      office: payload.requestedOffice || payload.address || 'Bulacan Office',
       designation: 'Staff Applicant',
       createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       dashboards: []
@@ -163,9 +156,7 @@ export class AuthService {
    */
   navigateToRoleDashboard(target?: User | UserRole): void {
     if (typeof target === 'string') {
-      if (target === 'admin') {
-        this.router.navigate(['/dashboard-admin']);
-      } else if (target === 'staff') {
+      if (target === 'admin' || target === 'staff') {
         this.router.navigate(['/dashboard-staff']);
       } else {
         this.router.navigate(['/login']);
@@ -192,11 +183,8 @@ export class AuthService {
       return;
     }
 
-    if (targetUser.role === 'admin') {
-      this.router.navigate(['/dashboard-admin']);
-    } else {
-      this.router.navigate(['/dashboard-staff']);
-    }
+    // Every account lands on the single scholarship dashboard
+    this.router.navigate(['/dashboard-staff']);
   }
 
   private setSession(user: User, token: string): void {

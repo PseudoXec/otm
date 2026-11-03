@@ -1,3 +1,4 @@
+<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="scholars-container animate-fade-in">
   <!-- Counter Cards Grid -->
   <div class="counter-cards-grid">
@@ -33,6 +34,16 @@
       </select>
 
       <select
+        [value]="scholarFilterBatch()"
+        (change)="scholarFilterBatch.set($any($event.target).value); refreshScholars()"
+        class="filter-select"
+        id="scholar-filter-batch"
+      >
+        <option value="">All Batches</option>
+        <option *ngFor="let b of batches()" [value]="b.id">{{ b.name }}</option>
+      </select>
+
+      <select
         [value]="scholarFilterStatus()"
         (change)="scholarFilterStatus.set($any($event.target).value); refreshScholars()"
         class="filter-select"
@@ -53,6 +64,7 @@
         <tr>
           <th>Scholar Name</th>
           <th>School / Course</th>
+          <th>Batch</th>
           <th>Barangay</th>
           <th>Date Started</th>
           <th>Documents</th>
@@ -62,7 +74,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let s of scholars()">
+        <tr *ngFor="let s of pagedScholars()">
           <td class="font-semibold">{{ s.name }}</td>
           <td>
             <div class="cell-name-box">
@@ -70,6 +82,7 @@
               <span class="cell-sub-text">{{ s.course }}</span>
             </div>
           </td>
+          <td>{{ s.batchName }}</td>
           <td>{{ s.barangay }}</td>
           <td>{{ s.dateStarted }}</td>
           <td>
@@ -93,8 +106,8 @@
         </tr>
 
         <!-- Empty State -->
-        <tr *ngIf="scholars().length === 0">
-          <td colspan="8" class="empty-state-cell">
+        <tr *ngIf="visibleScholars().length === 0">
+          <td colspan="9" class="empty-state-cell">
             <div class="empty-state">
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -102,13 +115,16 @@
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                 <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
               </svg>
-              <p>No scholars found matching your filters.</p>
+              <p *ngIf="scholars().length === 0">No scholars yet. Applicants who pass an exam appear here automatically.</p>
+              <p *ngIf="scholars().length > 0">No scholars found matching your filters.</p>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
+
+  <app-pagination [total]="visibleScholars().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
 </div>
 
 <!-- ==================== SCHOLAR DETAILED PROFILE MODAL ==================== -->
@@ -133,24 +149,41 @@
           <div class="info-row"><span class="label">Contact:</span> <span class="val">{{ scholar.contactNumber }}</span></div>
           <div class="info-row"><span class="label">Email:</span> <span class="val">{{ scholar.email }}</span></div>
           <div class="info-row"><span class="label">Current GWA:</span> <span class="val font-bold text-teal">{{ scholar.currentGwa }} ({{ scholar.gradeRequirement }})</span></div>
-          <div class="info-row"><span class="label">Status:</span> <app-badge [label]="scholar.status"></app-badge></div>
+          <div class="info-row"><span class="label">Batch:</span> <span class="val">{{ scholar.batchName }}</span></div>
+          <div class="info-row"><span class="label">Qualified via:</span> <span class="val">{{ scholar.examName }}</span></div>
+          <div class="info-row">
+            <span class="label">Status:</span>
+            <select class="filter-select" id="scholar-status-select" [value]="scholar.status" (change)="updateStatus($any($event.target).value)">
+              <option value="Active">Active</option>
+              <option value="Disqualified">Disqualified</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div class="info-row">
+            <span class="label">Grade requirement:</span>
+            <select class="filter-select" id="scholar-grade-select" [value]="scholar.gradeRequirement" (change)="updateGradeRequirement($any($event.target).value)">
+              <option value="Under Review">Under Review</option>
+              <option value="Passed">Passed</option>
+              <option value="Failed">Failed</option>
+            </select>
+          </div>
         </div>
 
-        <h4 class="card-subtitle mt-4">Documents Complied</h4>
+        <h4 class="card-subtitle mt-4">Documents Complied <span class="hint-text">(click to update)</span></h4>
         <div class="compliance-checklist">
-          <div class="check-item" [class.complied]="scholar.documentsComplied?.applicationRequirements">
+          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('applicationRequirements')" [class.complied]="scholar.documentsComplied?.applicationRequirements">
             <span class="check-mark">{{ scholar.documentsComplied?.applicationRequirements ? '✓' : '✗' }}</span> Application Requirements
           </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied?.reportOfGrade">
+          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('reportOfGrade')" [class.complied]="scholar.documentsComplied?.reportOfGrade">
             <span class="check-mark">{{ scholar.documentsComplied?.reportOfGrade ? '✓' : '✗' }}</span> Report of Grade (Passed)
           </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied?.identificationCard">
+          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('identificationCard')" [class.complied]="scholar.documentsComplied?.identificationCard">
             <span class="check-mark">{{ scholar.documentsComplied?.identificationCard ? '✓' : '✗' }}</span> Identification Card
           </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied?.goodMoral">
+          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('goodMoral')" [class.complied]="scholar.documentsComplied?.goodMoral">
             <span class="check-mark">{{ scholar.documentsComplied?.goodMoral ? '✓' : '✗' }}</span> Certificate of Good Moral
           </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied?.certificateOfIndigency">
+          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('certificateOfIndigency')" [class.complied]="scholar.documentsComplied?.certificateOfIndigency">
             <span class="check-mark">{{ scholar.documentsComplied?.certificateOfIndigency ? '✓' : '✗' }}</span> Certificate of Indigency
           </div>
         </div>

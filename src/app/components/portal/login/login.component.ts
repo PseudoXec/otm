@@ -19,14 +19,8 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly offices = signal([
-    { id: 'bulacan', name: 'Bulacan Office' },
-    { id: 'nueva_ecija', name: 'Nueva Ecija Office' },
-    { id: 'tarlac', name: 'Tarlac Office' }
-  ]);
-
   // View state
-  readonly activeView = signal<'login' | 'signup-1' | 'signup-2' | 'forgot'>('login');
+  readonly activeView = signal<'login' | 'signup' | 'forgot'>('login');
   readonly showPassword = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
@@ -34,22 +28,17 @@ export class LoginComponent {
 
   // Login Form matching login.png
   readonly loginForm = this.fb.group({
-    username: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(3)]]
   });
 
-  // Sign up Form matching login.png multi-step with Requested Office
+  // Sign up Form: full name, email, phone number, password, confirm password
   readonly signupForm = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-    username: ['', [Validators.required, Validators.minLength(3)]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    confirmPassword: ['', [Validators.required]],
     fullName: ['', [Validators.required]],
-    birthdate: ['2004-05-15', [Validators.required]],
-    gender: ['Female', [Validators.required]],
-    address: ['Victoria, Tarlac', [Validators.required]],
-    requestedOffice: ['Bulacan Office', [Validators.required]],
-    role: ['staff' as UserRole, [Validators.required]]
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', [Validators.required, Validators.pattern(/^[0-9+\-\s()]{7,15}$/)]],
+    password: ['', [Validators.required, Validators.minLength(6)]],
+    confirmPassword: ['', [Validators.required]]
   });
 
   readonly forgotEmail = signal<string>('');
@@ -60,16 +49,16 @@ export class LoginComponent {
 
   // Quick Demo Autofill & Login for seamless reviewer testing
   quickLoginAs(type: DemoUserType): void {
-    const creds: Record<DemoUserType, { u: string; p: string; role?: UserRole }> = {
-      admin: { u: 'admin', p: 'password123', role: 'admin' },
-      staff: { u: 'staff', p: 'password123', role: 'staff' },
-      multi: { u: 'markvillanueva', p: 'password123' },
-      pending: { u: 'anabautista', p: 'password123' }
+    const creds: Record<DemoUserType, { e: string; p: string; role?: UserRole }> = {
+      admin: { e: 'admin@victoria.gov.ph', p: 'password123', role: 'admin' },
+      staff: { e: 'staff@victoria.gov.ph', p: 'password123', role: 'staff' },
+      multi: { e: 'markvillanueva@victoria.gov.ph', p: 'password123' },
+      pending: { e: 'anabautista@victoria.gov.ph', p: 'password123' }
     };
 
     const target = creds[type];
     this.loginForm.patchValue({
-      username: target.u,
+      email: target.e,
       password: target.p
     });
 
@@ -78,18 +67,18 @@ export class LoginComponent {
 
   submitLogin(explicitRole?: UserRole): void {
     if (this.loginForm.invalid && !explicitRole) {
-      this.errorMessage.set('Please enter both your username and password.');
+      this.errorMessage.set('Please enter a valid email and password.');
       return;
     }
 
     this.errorMessage.set(null);
     this.isLoading.set(true);
 
-    const { username, password } = this.loginForm.getRawValue();
+    const { email, password } = this.loginForm.getRawValue();
 
     this.authService
       .login({
-        usernameOrEmail: username || '',
+        email: email || '',
         password: password || '',
         role: explicitRole
       })
@@ -100,28 +89,20 @@ export class LoginComponent {
         },
         error: (err) => {
           this.isLoading.set(false);
-          this.errorMessage.set(err.message || 'Invalid username or password.');
+          this.errorMessage.set(err.message || 'Invalid email or password.');
         }
       });
   }
 
-  goToSignupStep2(): void {
-    const { email, username, password, confirmPassword } = this.signupForm.value;
-    if (!email || !username || !password) {
-      this.errorMessage.set('Please fill out all required fields.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      this.errorMessage.set('Passwords do not match.');
-      return;
-    }
-    this.errorMessage.set(null);
-    this.activeView.set('signup-2');
-  }
-
   submitSignup(): void {
     if (this.signupForm.invalid) {
-      this.errorMessage.set('Please complete all registration fields.');
+      this.errorMessage.set('Please complete all registration fields with a valid email and phone number.');
+      return;
+    }
+
+    const { password, confirmPassword } = this.signupForm.getRawValue();
+    if (password !== confirmPassword) {
+      this.errorMessage.set('Passwords do not match.');
       return;
     }
 
@@ -134,13 +115,9 @@ export class LoginComponent {
       .register({
         fullName: val.fullName || '',
         email: val.email || '',
-        username: val.username || '',
+        phone: val.phone || '',
         password: val.password || '',
-        birthdate: val.birthdate || '',
-        gender: val.gender || '',
-        address: val.address || '',
-        requestedOffice: val.requestedOffice || 'Bulacan Office',
-        role: (val.role as UserRole) || 'staff'
+        confirmPassword: val.confirmPassword || ''
       })
       .subscribe({
         next: (res) => {

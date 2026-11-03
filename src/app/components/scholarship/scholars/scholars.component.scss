@@ -354,3 +354,5 @@
   .toolbar-container .filters-group { width: 100%; }
   .toolbar-container .filters-group .filter-select { flex: 1 1 140px; min-width: 0; }
 }
+.check-item.clickable { cursor: pointer; }
+.hint-text { font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }

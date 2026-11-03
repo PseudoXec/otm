@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, defer, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import {
   Applicant,
+  ApplicantBatch,
   DashboardStats,
   ExamAttendee,
   ExamBatch,
@@ -14,504 +15,673 @@ import {
 } from '../models/scholarship.models';
 import { environment } from '../../environments/environment';
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * In-memory stand-in for the scholarship backend.
+ *
+ * The whole scholarship chain lives here so every screen sees the same data:
+ *   Application batch → applicants → exam batches (who sits which exam)
+ *   → results (score vs passing score) → scholars → payout batches → claims.
+ *
+ * Every method returns an Observable and validates like a real API would
+ * (errors are thrown as `Error` with a readable message), so swapping this file
+ * for HTTP calls later should not require changing the screens.
+ */
+
+interface ExamBatchRaw { id: string; examId: string; batchName: string; dateScheduled: string; timeOfExam: string; venue: string; completed: boolean; }
+interface PayoutBatchRaw { id: string; payoutId: string; batchName: string; dateScheduled: string; timeOfPayout: string; venue: string; }
+interface ApplicantBatchRaw { id: string; name: string; createdAt: string; }
+interface ExamRaw { id: string; examName: string; dateScheduled: string; venue: string; passingScore: number; }
+interface PayoutRaw { id: string; payoutName: string; dateStarted: string; venue: string; }
+
+export type ApplicantFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
+export type ScholarFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
+
+const PAYOUT_AMOUNT = 6000;
+const PALETTE = ['#0f766e', '#14b8a6', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
+
+@Injectable({ providedIn: 'root' })
 export class AdminDataService {
-  // In-memory mock data stores simulating a database
-
-  // TODO(backend): replace with GET /api/v1/admin/dashboard-stats (see BACKEND_NOTES.md §4.1)
-  // Model: DashboardStats
-  private dashboardStats: DashboardStats = {
-    totalApplicants: 0,
-    totalActiveScholars: 0,
-    examPassRates: 0,
-    needsAction: {
-      applicationsAwaitingReview: 0,
-      enrollmentDocsPending: 0,
-      scholarsFlagged: 0,
-      payoutsOnHold: 0
-    },
-    barangayDistribution: [],
-    upcomingExams: []
-  };
-
-  // TODO(backend): replace with GET /api/v1/applicants (see BACKEND_NOTES.md §4.2)
-  // Model: Applicant[]
+  private applicantBatches: ApplicantBatchRaw[] = [];
   private applicants: Applicant[] = [];
-
-  // TODO(backend): replace with GET /api/v1/exams (see BACKEND_NOTES.md §4.6)
-  // Model: ExamSchedule[]
-  private examSchedules: ExamSchedule[] = [];
-
-  // TODO(backend): replace with GET /api/v1/exams/:examId/batches (see BACKEND_NOTES.md §4.6)
-  // Model: Record<string, ExamBatch[]>
-  private examBatches: Record<string, ExamBatch[]> = {};
-
-  // TODO(backend): replace with GET /api/v1/exams/batches/:batchId/attendees (see BACKEND_NOTES.md §4.6)
-  // Model: Record<string, ExamAttendee[]>
-  private examAttendees: Record<string, ExamAttendee[]> = {};
-
-  // TODO(backend): replace with GET /api/v1/scholars (see BACKEND_NOTES.md §4.7)
-  // Model: Scholar[]
+  private exams: ExamRaw[] = [];
+  private examBatches: ExamBatchRaw[] = [];
+  private attendees: ExamAttendee[] = [];
   private scholars: Scholar[] = [];
+  private payouts: PayoutRaw[] = [];
+  private payoutBatches: PayoutBatchRaw[] = [];
+  private claims: PayoutClaim[] = [];
 
-  // TODO(backend): replace with GET /api/v1/payouts (see BACKEND_NOTES.md §4.8)
-  // Model: PayoutSchedule[]
-  private payoutSchedules: PayoutSchedule[] = [];
+  private idSeq = 0;
+  private refSeq = 0;
 
-  // TODO(backend): replace with GET /api/v1/payouts/:payoutId/batches (see BACKEND_NOTES.md §4.8)
-  // Model: Record<string, PayoutBatch[]>
-  private payoutBatches: Record<string, PayoutBatch[]> = {};
+  // ───────────────────────────── helpers ─────────────────────────────
+  private uid(prefix: string): string { return `${prefix}-${Date.now()}-${++this.idSeq}`; }
 
-  // TODO(backend): replace with GET /api/v1/payouts/batches/:batchId/claims (see BACKEND_NOTES.md §4.8)
-  // Model: Record<string, PayoutClaim[]>
-  private payoutClaims: Record<string, PayoutClaim[]> = {};
-
-  constructor() {}
-
-  /**
-   * Fetch primary dashboard metrics and aggregations
-   */
-  // TODO(backend): GET /api/v1/admin/dashboard-stats
-  // Request: QueryParams { academicYear?: string, semester?: string }
-  // Response: { totalApplicants: number, totalActiveScholars: number, examPassRates: number, needsAction: object, barangayDistribution: array, upcomingExams: array }
-  // Validation needed: ensure user role is 'admin', validate date filters
-  getDashboardStats(): Observable<DashboardStats> {
-    return of(this.dashboardStats).pipe(delay(environment.mockDelayMs));
+  /** Runs `fn` when subscribed and returns a defensive copy, like a real response. */
+  private run<T>(fn: () => T): Observable<T> {
+    return defer(() => of(structuredClone(fn())).pipe(delay(environment.mockDelayMs)));
   }
 
-  /**
-   * Fetch applicants list with optional query filters
-   */
-  // TODO(backend): GET /api/v1/applicants
-  // Request: QueryParams { barangay?: string, status?: string, search?: string, page?: number, limit?: number }
-  // Response: { data: Applicant[], totalCount: number, page: number, totalPages: number }
-  // Validation needed: sanitize search strings, validate enum values for status and barangay
-  getApplicants(filters?: { barangay?: string; status?: string; search?: string }): Observable<Applicant[]> {
-    let result = [...this.applicants];
-
-    if (filters?.barangay && filters.barangay !== 'All Barangay') {
-      result = result.filter((a) => a.barangay.toLowerCase() === filters.barangay?.toLowerCase());
-    }
-
-    if (filters?.status && filters.status !== 'All Status') {
-      result = result.filter((a) => a.status.toLowerCase() === filters.status?.toLowerCase());
-    }
-
-    if (filters?.search && filters.search.trim()) {
-      const q = filters.search.trim().toLowerCase();
-      result = result.filter(
-        (a) =>
-          a.name.toLowerCase().includes(q) ||
-          a.refNo.toLowerCase().includes(q) ||
-          a.school.toLowerCase().includes(q)
-      );
-    }
-
-    return of(result).pipe(delay(environment.mockDelayMs));
+  private label(d: Date): string {
+    return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  }
+  private parseLabel(s: string): Date | null {
+    const d = new Date((s || '').replace(/Sept\./i, 'Sep').replace(/\./g, ''));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  private batchName(id?: string): string { return this.applicantBatches.find((b) => b.id === id)?.name ?? ''; }
+  private withBatch(a: Applicant): Applicant { return { ...a, batchName: this.batchName(a.batchId) }; }
+  private examOfBatch(batchId: string): ExamRaw | undefined {
+    const b = this.examBatches.find((x) => x.id === batchId);
+    return b ? this.exams.find((e) => e.id === b.examId) : undefined;
   }
 
-  /**
-   * Submit new applicant application
-   */
-  // TODO(backend): POST /api/v1/applicants
-  // Request: { name: string, school: string, course: string, yearLevel: string, barangay: string, contactNumber: string, email: string, documents: object, status?: string }
-  // Response: { id: string, refNo: string, applicant: Applicant }
-  // Validation needed: required fields, unique email/phone check, file uploads verification (max 5MB, PDF/JPEG)
-  createApplicant(payload: Omit<Applicant, 'id' | 'refNo'>): Observable<Applicant> {
-    const newRefNo = `APP-00${this.applicants.length + 126}`;
-    const newApplicant: Applicant = {
-      ...payload,
-      id: `app-gen-${Date.now()}`,
-      refNo: newRefNo
-    };
-
-    this.applicants.unshift(newApplicant);
-    this.dashboardStats.totalApplicants++;
-    if (newApplicant.status === 'Pending Review') {
-      this.dashboardStats.needsAction.applicationsAwaitingReview++;
-    }
-
-    return of(newApplicant).pipe(delay(environment.mockDelayMs));
+  // ─────────────────────── application batches ───────────────────────
+  getApplicantBatches(): Observable<ApplicantBatch[]> {
+    return this.run(() =>
+      this.applicantBatches.map((b) => {
+        const list = this.applicants.filter((a) => a.batchId === b.id);
+        return {
+          id: b.id,
+          name: b.name,
+          createdAt: b.createdAt,
+          applicantCount: list.length,
+          pendingCount: list.filter((a) => a.status === 'Pending Review').length,
+          eligibleCount: list.filter((a) => a.status === 'Eligible for Examination').length,
+          rejectedCount: list.filter((a) => a.status === 'Rejected').length,
+          readyToApproveCount: list.filter((a) => a.status === 'Pending Review' && a.documentsStatus === 'Complete').length
+        };
+      })
+    );
   }
 
-  /**
-   * Update applicant review status (e.g. Eligible for Exam or Rejected)
-   */
-  // TODO(backend): PATCH /api/v1/applicants/:id/status
-  // Request: { status: 'Pending Review' | 'Eligible for Examination' | 'Rejected', notes?: string }
-  // Response: { success: boolean, applicant: Applicant }
-  // Validation needed: check current status transition rules, trigger automated applicant notification email/SMS
+  createApplicantBatch(name?: string): Observable<ApplicantBatch> {
+    return this.run(() => {
+      const clean = (name ?? '').trim() || `Batch ${this.applicantBatches.length + 1}`;
+      if (this.applicantBatches.some((b) => b.name.toLowerCase() === clean.toLowerCase())) {
+        throw new Error(`A batch named "${clean}" already exists.`);
+      }
+      const raw: ApplicantBatchRaw = { id: this.uid('abatch'), name: clean, createdAt: this.label(new Date()) };
+      this.applicantBatches.push(raw);
+      return { ...raw, applicantCount: 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 };
+    });
+  }
+
+  deleteApplicantBatch(id: string): Observable<boolean> {
+    return this.run(() => {
+      const b = this.applicantBatches.find((x) => x.id === id);
+      if (!b) throw new Error('Batch not found.');
+      if (this.applicants.some((a) => a.batchId === id)) {
+        throw new Error(`"${b.name}" still has applicants. Move or delete them first.`);
+      }
+      this.applicantBatches = this.applicantBatches.filter((x) => x.id !== id);
+      return true;
+    });
+  }
+
+  // ───────────────────────────── applicants ─────────────────────────────
+  getApplicants(filters?: ApplicantFilters): Observable<Applicant[]> {
+    return this.run(() => {
+      let result = [...this.applicants];
+      if (filters?.batchId) result = result.filter((a) => a.batchId === filters.batchId);
+      if (filters?.barangay && filters.barangay !== 'All Barangay') {
+        result = result.filter((a) => a.barangay.toLowerCase() === filters.barangay!.toLowerCase());
+      }
+      if (filters?.status && filters.status !== 'All Status') {
+        result = result.filter((a) => a.status.toLowerCase() === filters.status!.toLowerCase());
+      }
+      if (filters?.search?.trim()) {
+        const q = filters.search.trim().toLowerCase();
+        result = result.filter((a) => a.name.toLowerCase().includes(q) || a.refNo.toLowerCase().includes(q) || a.school.toLowerCase().includes(q));
+      }
+      return result.map((a) => this.withBatch(a));
+    });
+  }
+
+  createApplicant(payload: Omit<Applicant, 'id' | 'refNo' | 'batchName' | 'examResult' | 'scholarId'>): Observable<Applicant> {
+    return this.run(() => {
+      if (!this.applicantBatches.some((b) => b.id === payload.batchId)) throw new Error('Please choose a batch for this applicant.');
+      const applicant: Applicant = { ...payload, id: this.uid('app'), refNo: `APP-${String(++this.refSeq).padStart(4, '0')}` };
+      this.applicants.unshift(applicant);
+      return this.withBatch(applicant);
+    });
+  }
+
   updateApplicantStatus(id: string, status: Applicant['status']): Observable<Applicant> {
-    const item = this.applicants.find((a) => a.id === id);
-    if (!item) {
-      return throwError(() => new Error(`Applicant ${id} not found`));
-    }
-
-    item.status = status;
-    return of(item).pipe(delay(environment.mockDelayMs));
+    return this.run(() => {
+      const item = this.findApplicant(id);
+      this.assertNotLocked(item, 'change the status of');
+      item.status = status;
+      return this.withBatch(item);
+    });
   }
 
-  /**
-   * Delete an applicant submission
-   */
-  // TODO(backend): DELETE /api/v1/applicants/:id
-  // Request: Headers { Authorization: 'Bearer <token>' }
-  // Response: { success: boolean, message: string }
-  // Validation needed: restrict to 'admin' role only, write audit log entry, soft-delete record
-  deleteApplicant(id: string): Observable<boolean> {
-    const initialLen = this.applicants.length;
-    this.applicants = this.applicants.filter((a) => a.id !== id);
-    return of(this.applicants.length < initialLen).pipe(delay(environment.mockDelayMs));
+  /** Approves every Pending Review applicant of a batch whose documents are complete. */
+  approveCompleteInBatch(batchId: string): Observable<number> {
+    return this.run(() => {
+      let n = 0;
+      for (const a of this.applicants) {
+        if (a.batchId === batchId && a.status === 'Pending Review' && a.documentsStatus === 'Complete') {
+          a.status = 'Eligible for Examination';
+          n++;
+        }
+      }
+      return n;
+    });
   }
 
-  /**
-   * Update applicant basic info fields (name, school, course, contacts, docs)
-   */
-  // TODO(backend): PUT /api/v1/applicants/:id
-  // Request: Partial<Applicant> payload (name, school, course, yearLevel, barangay, contactNumber, email, documents)
-  // Response: { success: boolean, applicant: Applicant }
-  // Validation needed: same as create — unique email/phone, required fields
   updateApplicant(id: string, payload: Partial<Omit<Applicant, 'id' | 'refNo' | 'status'>>): Observable<Applicant> {
-    const item = this.applicants.find((a) => a.id === id);
-    if (!item) {
-      return throwError(() => new Error(`Applicant ${id} not found`));
+    return this.run(() => {
+      const item = this.findApplicant(id);
+      if (payload.batchId && payload.batchId !== item.batchId) {
+        if (!this.applicantBatches.some((b) => b.id === payload.batchId)) throw new Error('Batch not found.');
+      }
+      Object.assign(item, payload);
+      return this.withBatch(item);
+    });
+  }
+
+  deleteApplicant(id: string): Observable<boolean> {
+    return this.run(() => {
+      const item = this.findApplicant(id);
+      this.assertNotLocked(item, 'delete');
+      this.applicants = this.applicants.filter((a) => a.id !== id);
+      return true;
+    });
+  }
+
+  private findApplicant(id: string): Applicant {
+    const a = this.applicants.find((x) => x.id === id);
+    if (!a) throw new Error('Applicant not found.');
+    return a;
+  }
+  private assertNotLocked(a: Applicant, verb: string): void {
+    if (a.scholarId) throw new Error(`Can't ${verb} ${a.name}: already a scholar.`);
+    if (this.attendees.some((t) => t.applicantId === a.id)) {
+      throw new Error(`Can't ${verb} ${a.name}: assigned to an exam batch. Remove them from the exam first.`);
     }
-    Object.assign(item, payload);
-    return of(item).pipe(delay(environment.mockDelayMs));
   }
 
-  /**
-   * Fetch exam management schedules
-   */
-  // TODO(backend): GET /api/v1/exams
-  // Request: QueryParams { academicYear?: string, status?: string }
-  // Response: { data: ExamSchedule[] }
-  // Validation needed: check permissions
-  getExamSchedules(): Observable<ExamSchedule[]> {
-    return of(this.examSchedules).pipe(delay(environment.mockDelayMs));
-  }
-
-  /**
-   * Schedule a new qualifying exam
-   */
-  // TODO(backend): POST /api/v1/exams
-  // Request: { examName: string, dateScheduled: string, venue: string, passingScore: number }
-  // Response: { id: string, exam: ExamSchedule }
-  // Validation needed: exam date cannot be in the past, passing score between 50 and 100
-  createExamSchedule(payload: { examName: string; dateScheduled: string; venue: string; passingScore: number }): Observable<ExamSchedule> {
-    const newExam: ExamSchedule = {
-      id: `exam-${Date.now()}`,
-      examName: payload.examName,
-      dateScheduled: payload.dateScheduled,
-      venue: payload.venue,
-      passingScore: payload.passingScore,
-      batchesCount: 1,
-      assignedApplicants: 0,
-      presentAttendance: 0,
-      resultsStatus: 'Pending',
-      status: 'Upcoming'
+  // ───────────────────────────── exams ─────────────────────────────
+  private examView(e: ExamRaw): ExamSchedule {
+    const batches = this.examBatches.filter((b) => b.examId === e.id);
+    const ids = new Set(batches.map((b) => b.id));
+    const att = this.attendees.filter((a) => ids.has(a.batchId));
+    const done = batches.filter((b) => b.completed).length;
+    return {
+      id: e.id,
+      examName: e.examName,
+      dateScheduled: e.dateScheduled,
+      venue: e.venue,
+      passingScore: e.passingScore,
+      batchesCount: batches.length,
+      assignedApplicants: att.length,
+      presentAttendance: att.filter((a) => a.status === 'Present').length,
+      passedCount: att.filter((a) => a.remarks === 'Passed').length,
+      failedCount: att.filter((a) => a.remarks === 'Failed').length,
+      resultsStatus: done === 0 ? 'Pending' : done === batches.length ? 'Completed' : 'Uploaded',
+      status: batches.length > 0 && done === batches.length ? 'Completed' : done > 0 ? 'In Progress' : 'Upcoming'
     };
-
-    this.examSchedules.unshift(newExam);
-    return of(newExam).pipe(delay(environment.mockDelayMs));
+  }
+  private examBatchView(b: ExamBatchRaw): ExamBatch {
+    const att = this.attendees.filter((a) => a.batchId === b.id);
+    return {
+      id: b.id,
+      examId: b.examId,
+      batchName: b.batchName,
+      dateScheduled: b.dateScheduled,
+      timeOfExam: b.timeOfExam,
+      venue: b.venue,
+      assignedCount: att.length,
+      presentCount: att.filter((a) => a.status === 'Present').length,
+      status: b.completed ? 'Completed' : 'Assigned'
+    };
   }
 
-  /**
-   * Fetch batches for a given exam
-   */
-  // TODO(backend): GET /api/v1/exams/:examId/batches
-  // Request: PathParam examId
-  // Response: { batches: ExamBatch[] }
-  // Validation needed: check exam exists
+  getExamSchedules(): Observable<ExamSchedule[]> {
+    return this.run(() => this.exams.map((e) => this.examView(e)).reverse());
+  }
+
+  createExamSchedule(payload: { examName: string; dateScheduled: string; venue: string; passingScore: number }): Observable<ExamSchedule> {
+    return this.run(() => {
+      if (!payload.examName.trim()) throw new Error('Please enter the exam name.');
+      const score = Number(payload.passingScore);
+      if (!Number.isFinite(score) || score < 1 || score > 100) throw new Error('Passing score must be between 1 and 100.');
+      const raw: ExamRaw = { id: this.uid('exam'), examName: payload.examName.trim(), dateScheduled: payload.dateScheduled, venue: payload.venue.trim(), passingScore: score };
+      this.exams.push(raw);
+      return this.examView(raw);
+    });
+  }
+
+  deleteExamSchedule(examId: string): Observable<boolean> {
+    return this.run(() => {
+      const batches = this.examBatches.filter((b) => b.examId === examId);
+      if (batches.some((b) => b.completed)) throw new Error('This exam already has saved results and can\'t be deleted.');
+      const ids = new Set(batches.map((b) => b.id));
+      this.attendees = this.attendees.filter((a) => !ids.has(a.batchId));
+      this.examBatches = this.examBatches.filter((b) => b.examId !== examId);
+      this.exams = this.exams.filter((e) => e.id !== examId);
+      return true;
+    });
+  }
+
   getExamBatches(examId: string): Observable<ExamBatch[]> {
-    const batches = this.examBatches[examId] || [];
-    return of(batches).pipe(delay(environment.mockDelayMs));
+    return this.run(() => this.examBatches.filter((b) => b.examId === examId).map((b) => this.examBatchView(b)));
   }
 
-  /**
-   * Fetch attendance & results list for an exam batch
-   */
-  // TODO(backend): GET /api/v1/exams/batches/:batchId/attendees
-  // Request: PathParam batchId
-  // Response: { attendees: ExamAttendee[] }
-  // Validation needed: check batch exists
-  getExamAttendees(batchId: string): Observable<ExamAttendee[]> {
-    const list = this.examAttendees[batchId] || [];
-    return of(list).pipe(delay(environment.mockDelayMs));
-  }
-
-  /**
-   * Record attendance and test results for batch applicants
-   */
-  // TODO(backend): PUT /api/v1/exams/batches/:batchId/results
-  // Request: { attendees: Array<{ applicantId: string, score: number, status: 'Present' | 'Absent', remarks: 'Passed' | 'Failed' }> }
-  // Response: { success: boolean, updatedCount: number }
-  // Validation needed: validate score range, automatically promote 'Passed' candidates to Scholar status
-  saveExamResults(batchId: string, attendees: ExamAttendee[]): Observable<boolean> {
-    this.examAttendees[batchId] = attendees;
-    return of(true).pipe(delay(environment.mockDelayMs));
-  }
-
-  /**
-   * Create a new batch under an exam, with optional assigned applicant IDs
-   */
-  // TODO(backend): POST /api/v1/exams/:examId/batches
-  // Request: { batchName: string, dateScheduled: string, timeOfExam: string, venue: string, applicantIds?: string[] }
-  // Response: { id: string, batch: ExamBatch }
-  // Validation needed: exam must exist and be 'Upcoming', no duplicate batch names
   createExamBatch(
     examId: string,
     payload: { batchName: string; dateScheduled: string; timeOfExam: string; venue: string },
     assignedApplicantIds: string[] = []
   ): Observable<ExamBatch> {
-    if (!this.examBatches[examId]) this.examBatches[examId] = [];
-    const newBatch: ExamBatch = {
-      id: `batch-${examId}-${Date.now()}`,
-      examId,
-      batchName: payload.batchName,
-      dateScheduled: payload.dateScheduled,
-      timeOfExam: payload.timeOfExam,
-      venue: payload.venue,
-      assignedCount: assignedApplicantIds.length,
-      presentCount: 0,
-      status: 'Assigned'
-    };
-    this.examBatches[examId].push(newBatch);
-    // Update parent exam's batchesCount and assignedApplicants
-    const exam = this.examSchedules.find((e) => e.id === examId);
-    if (exam) {
-      exam.batchesCount = this.examBatches[examId].length;
-      exam.assignedApplicants += assignedApplicantIds.length;
+    return this.run(() => {
+      if (!this.exams.some((e) => e.id === examId)) throw new Error('Exam not found.');
+      if (!payload.batchName.trim()) throw new Error('Please enter a batch name.');
+      const raw: ExamBatchRaw = { id: this.uid('ebatch'), examId, ...payload, batchName: payload.batchName.trim(), completed: false };
+      this.examBatches.push(raw);
+      if (assignedApplicantIds.length) this.assignToExamBatch(raw, assignedApplicantIds);
+      return this.examBatchView(raw);
+    });
+  }
+
+  /** Applicants who can still be put into a batch of this exam. */
+  getEligibleForExam(examId: string): Observable<Applicant[]> {
+    return this.run(() => this.eligibleFor(examId).map((a) => this.withBatch(a)));
+  }
+  private eligibleFor(examId: string): Applicant[] {
+    const examBatchIds = new Set(this.examBatches.filter((b) => b.examId === examId).map((b) => b.id));
+    const openBatchIds = new Set(this.examBatches.filter((b) => !b.completed).map((b) => b.id));
+    const blocked = new Set(
+      this.attendees.filter((t) => examBatchIds.has(t.batchId) || openBatchIds.has(t.batchId)).map((t) => t.applicantId)
+    );
+    return this.applicants.filter((a) => a.status === 'Eligible for Examination' && a.examResult !== 'Passed' && !blocked.has(a.id));
+  }
+
+  /** Adds applicants to an exam batch. Returns how many were added and how many were skipped. */
+  assignApplicantsToExamBatch(batchId: string, applicantIds: string[]): Observable<{ added: number; skipped: number }> {
+    return this.run(() => {
+      const batch = this.examBatches.find((b) => b.id === batchId);
+      if (!batch) throw new Error('Batch not found.');
+      return this.assignToExamBatch(batch, applicantIds);
+    });
+  }
+  private assignToExamBatch(batch: ExamBatchRaw, applicantIds: string[]): { added: number; skipped: number } {
+    if (batch.completed) throw new Error('This batch already has saved results. Add a new batch instead.');
+    const allowed = new Map(this.eligibleFor(batch.examId).map((a) => [a.id, a]));
+    let added = 0;
+    for (const id of new Set(applicantIds)) {
+      const a = allowed.get(id);
+      if (!a) continue;
+      this.attendees.push({
+        id: this.uid('att'),
+        batchId: batch.id,
+        applicantId: a.id,
+        applicantName: a.name,
+        applicantBatchName: this.batchName(a.batchId),
+        school: a.school,
+        barangay: a.barangay,
+        status: 'Pending',
+        remarks: 'Pending'
+      });
+      allowed.delete(id);
+      added++;
     }
-    return of(newBatch).pipe(delay(environment.mockDelayMs));
+    return { added, skipped: new Set(applicantIds).size - added };
   }
 
-  /**
-   * Delete an exam schedule
-   */
-  // TODO(backend): DELETE /api/v1/exams/:examId
-  // Request: Headers { Authorization: 'Bearer <token>' }
-  // Response: { success: boolean }
-  // Validation needed: admin only, cascade-delete batches, write audit log
-  deleteExamSchedule(examId: string): Observable<boolean> {
-    this.examSchedules = this.examSchedules.filter((e) => e.id !== examId);
-    delete this.examBatches[examId];
-    return of(true).pipe(delay(environment.mockDelayMs));
-  }
-
-  /**
-   * Delete a single exam batch
-   */
-  // TODO(backend): DELETE /api/v1/exams/batches/:batchId
-  // Request: Headers { Authorization: 'Bearer <token>' }
-  // Response: { success: boolean }
-  // Validation needed: cascade-delete attendee records
   deleteExamBatch(examId: string, batchId: string): Observable<boolean> {
-    if (this.examBatches[examId]) {
-      this.examBatches[examId] = this.examBatches[examId].filter((b) => b.id !== batchId);
-    }
-    return of(true).pipe(delay(environment.mockDelayMs));
+    return this.run(() => {
+      const batch = this.examBatches.find((b) => b.id === batchId && b.examId === examId);
+      if (!batch) throw new Error('Batch not found.');
+      if (batch.completed) throw new Error('This batch already has saved results and can\'t be deleted.');
+      this.attendees = this.attendees.filter((a) => a.batchId !== batchId);
+      this.examBatches = this.examBatches.filter((b) => b.id !== batchId);
+      return true;
+    });
+  }
+
+  getExamAttendees(batchId: string): Observable<ExamAttendee[]> {
+    return this.run(() => this.attendees.filter((a) => a.batchId === batchId));
   }
 
   /**
-   * Fetch scholars directory
+   * Saves attendance and scores for a batch. Remarks come from the exam's passing score.
+   * Applicants who passed become scholars automatically.
    */
-  // TODO(backend): GET /api/v1/scholars
-  // Request: QueryParams { barangay?: string, status?: string, search?: string }
-  // Response: { data: Scholar[], totalCount: number }
-  // Validation needed: permissions check
-  getScholars(filters?: { barangay?: string; status?: string; search?: string }): Observable<Scholar[]> {
-    let result = [...this.scholars];
+  saveExamResults(batchId: string, incoming: ExamAttendee[]): Observable<boolean> {
+    return this.run(() => {
+      const batch = this.examBatches.find((b) => b.id === batchId);
+      const exam = this.examOfBatch(batchId);
+      if (!batch || !exam) throw new Error('Batch not found.');
 
-    if (filters?.barangay && filters.barangay !== 'All Barangay') {
-      result = result.filter((s) => s.barangay.toLowerCase() === filters.barangay?.toLowerCase());
-    }
+      const current = this.attendees.filter((a) => a.batchId === batchId);
+      const next = current.map((existing) => {
+        const sent = incoming.find((i) => i.id === existing.id) ?? existing;
+        return this.normalizeAttendee({ ...existing, status: sent.status, score: sent.score }, exam.passingScore);
+      });
 
-    if (filters?.status && filters.status !== 'All Status') {
-      result = result.filter((s) => s.status.toLowerCase() === filters.status?.toLowerCase());
-    }
+      // A result can't be taken back once the scholar is already in a payout.
+      for (const n of next) {
+        const app = this.applicants.find((a) => a.id === n.applicantId);
+        if (app?.scholarId && n.remarks !== 'Passed' && this.claims.some((c) => c.scholarId === app.scholarId)) {
+          throw new Error(`${n.applicantName} is already in a payout, so this result can't be changed.`);
+        }
+      }
 
-    if (filters?.search && filters.search.trim()) {
-      const q = filters.search.trim().toLowerCase();
-      result = result.filter((s) => s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q));
-    }
-
-    return of(result).pipe(delay(environment.mockDelayMs));
+      this.attendees = this.attendees.filter((a) => a.batchId !== batchId).concat(next);
+      for (const n of next) this.applyOutcome(n, exam);
+      batch.completed = next.length > 0 && next.every((n) => n.status === 'Absent' || (n.status === 'Present' && n.score !== undefined));
+      return true;
+    });
   }
 
-  /**
-   * Fetch detailed scholar profile with timeline and compliance history
-   */
-  // TODO(backend): GET /api/v1/scholars/:id
-  // Request: PathParam id
-  // Response: { scholar: Scholar }
-  // Validation needed: check scholar exists, format complete grade transcripts
-  getScholarDetail(id: string): Observable<Scholar> {
-    const scholar = this.scholars.find((s) => s.id === id);
-    if (!scholar) {
-      return of({} as Scholar).pipe(delay(environment.mockDelayMs));
+  private normalizeAttendee(a: ExamAttendee, passing: number): ExamAttendee {
+    const status = a.status;
+    let score = typeof a.score === 'number' && Number.isFinite(a.score) ? Math.min(100, Math.max(0, a.score)) : undefined;
+    let remarks: ExamAttendee['remarks'] = 'Pending';
+    if (status === 'Present' && score !== undefined) remarks = score >= passing ? 'Passed' : 'Failed';
+    if (status !== 'Present') score = undefined;
+    return { ...a, score, remarks };
+  }
+
+  private applyOutcome(att: ExamAttendee, exam: ExamRaw): void {
+    const app = this.applicants.find((a) => a.id === att.applicantId);
+    if (!app) return;
+    if (att.remarks === 'Passed') {
+      app.examResult = 'Passed';
+      if (!app.scholarId) {
+        const scholar = this.promote(app, exam);
+        app.scholarId = scholar.id;
+        this.scholars.unshift(scholar);
+      }
+      return;
     }
-    return of(scholar).pipe(delay(environment.mockDelayMs));
+    // not passed (failed / absent / still pending): make sure there is no scholar from an earlier save
+    if (app.scholarId) {
+      this.scholars = this.scholars.filter((s) => s.id !== app.scholarId);
+      app.scholarId = undefined;
+    }
+    app.examResult = att.remarks === 'Failed' ? 'Failed' : undefined;
   }
 
-  /**
-   * Fetch payout cycles
-   */
-  // TODO(backend): GET /api/v1/payouts
-  // Request: QueryParams { status?: string, academicYear?: string }
-  // Response: { data: PayoutSchedule[] }
-  // Validation needed: admin role
-  getPayoutSchedules(): Observable<PayoutSchedule[]> {
-    return of(this.payoutSchedules).pipe(delay(environment.mockDelayMs));
-  }
-
-  /**
-   * Schedule a new semester fund payout release
-   */
-  // TODO(backend): POST /api/v1/payouts
-  // Request: { payoutName: string, dateStarted: string, venue: string }
-  // Response: { id: string, payout: PayoutSchedule }
-  // Validation needed: verify municipal budget allotment, validate schedule dates
-  createPayoutSchedule(payload: { payoutName: string; dateStarted: string; venue: string }): Observable<PayoutSchedule> {
-    const newPayout: PayoutSchedule = {
-      id: `payout-${Date.now()}`,
-      payoutName: payload.payoutName,
-      dateStarted: payload.dateStarted,
-      venue: payload.venue,
-      noOfBatches: 1,
-      assignedCount: 0,
-      claimedCount: 0,
-      status: 'Pending'
+  private promote(app: Applicant, exam: ExamRaw): Scholar {
+    return {
+      id: this.uid('sch'),
+      applicantId: app.id,
+      batchId: app.batchId,
+      batchName: this.batchName(app.batchId),
+      examName: exam.examName,
+      name: app.name,
+      school: app.school,
+      course: app.course,
+      yearLevel: app.yearLevel,
+      barangay: app.barangay,
+      dateStarted: this.label(new Date()),
+      email: app.email,
+      contactNumber: app.contactNumber,
+      status: 'Active',
+      gradeRequirement: 'Under Review',
+      currentGwa: 0,
+      documentsComplied: {
+        applicationRequirements: app.documentsStatus === 'Complete',
+        reportOfGrade: !!app.documents.reportOfGrade,
+        identificationCard: !!app.documents.grade12Id,
+        goodMoral: !!app.documents.goodMoral,
+        certificateOfIndigency: !!app.documents.indigency
+      },
+      timeline: []
     };
-
-    this.payoutSchedules.unshift(newPayout);
-    return of(newPayout).pipe(delay(environment.mockDelayMs));
   }
 
-  /**
-   * Fetch batches under a payout schedule
-   */
-  // TODO(backend): GET /api/v1/payouts/:payoutId/batches
-  // Request: PathParam payoutId
-  // Response: { batches: PayoutBatch[] }
-  // Validation needed: check payoutId exists
-  getPayoutBatches(payoutId: string): Observable<PayoutBatch[]> {
-    const batches = this.payoutBatches[payoutId] || [];
-    return of(batches).pipe(delay(environment.mockDelayMs));
+  // ───────────────────────────── scholars ─────────────────────────────
+  getScholars(filters?: ScholarFilters): Observable<Scholar[]> {
+    return this.run(() => {
+      let result = [...this.scholars];
+      if (filters?.batchId) result = result.filter((s) => s.batchId === filters.batchId);
+      if (filters?.barangay && filters.barangay !== 'All Barangay') result = result.filter((s) => s.barangay.toLowerCase() === filters.barangay!.toLowerCase());
+      if (filters?.status && filters.status !== 'All Status') result = result.filter((s) => s.status.toLowerCase() === filters.status!.toLowerCase());
+      if (filters?.search?.trim()) {
+        const q = filters.search.trim().toLowerCase();
+        result = result.filter((s) => s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q));
+      }
+      return result;
+    });
   }
 
-  /**
-   * Fetch claims list for a specific payout batch
-   */
-  // TODO(backend): GET /api/v1/payouts/batches/:batchId/claims
-  // Request: PathParam batchId
-  // Response: { claims: PayoutClaim[] }
-  // Validation needed: check batchId exists
-  getPayoutClaims(batchId: string): Observable<PayoutClaim[]> {
-    const claims = this.payoutClaims[batchId] || [];
-    return of(claims).pipe(delay(environment.mockDelayMs));
+  getScholarDetail(id: string): Observable<Scholar> {
+    return this.run(() => {
+      const s = this.scholars.find((x) => x.id === id);
+      if (!s) throw new Error('Scholar not found.');
+      return s;
+    });
   }
 
-  /**
-   * Verify scholar eligibility before releasing funds
-   */
-  // TODO(backend): POST /api/v1/payouts/claims/:claimId/verify-eligibility
-  // Request: { reportOfGradePassed: boolean, corVerified: boolean, notes?: string }
-  // Response: { claim: PayoutClaim, eligible: boolean }
-  // Validation needed: enforce municipal scholarship policy (both grade report >= 85% and active COR required)
-  verifyPayoutEligibility(claimId: string, reportOfGradePassed: boolean, corVerified: boolean): Observable<PayoutClaim> {
-    const allClaims = Object.values(this.payoutClaims).flat();
-    const claim = allClaims.find((c) => c.id === claimId);
-    if (!claim) {
-      return throwError(() => new Error(`Claim ${claimId} not found`));
-    }
-
-    claim.reportOfGradePassed = reportOfGradePassed;
-    claim.corVerified = corVerified;
-    claim.eligibilityStatus = reportOfGradePassed && corVerified ? 'Eligible' : 'Not Eligible';
-
-    return of(claim).pipe(delay(environment.mockDelayMs));
+  updateScholar(id: string, patch: Partial<Pick<Scholar, 'status' | 'gradeRequirement' | 'documentsComplied'>>): Observable<Scholar> {
+    return this.run(() => {
+      const s = this.scholars.find((x) => x.id === id);
+      if (!s) throw new Error('Scholar not found.');
+      Object.assign(s, patch);
+      return s;
+    });
   }
 
-  /**
-   * Mark fund release as Claimed by scholar at venue
-   */
-  // TODO(backend): POST /api/v1/payouts/claims/:claimId/disburse
-  // Request: { verifiedByStaffId: string, claimMethod: 'Cash' | 'GCash' | 'Cheque', signatureProofUrl?: string }
-  // Response: { claim: PayoutClaim, receiptNumber: string, disbursedAt: string }
-  // Validation needed: claim must be in 'Eligible' status, scholar must present valid government/school ID
-  markPayoutClaimed(claimId: string): Observable<PayoutClaim> {
-    const allClaims = Object.values(this.payoutClaims).flat();
-    const claim = allClaims.find((c) => c.id === claimId);
-    if (!claim) {
-      return throwError(() => new Error(`Claim ${claimId} not found`));
-    }
-
-    claim.claimStatus = 'Claimed';
-    return of(claim).pipe(delay(environment.mockDelayMs));
+  // ───────────────────────────── payouts ─────────────────────────────
+  private payoutView(p: PayoutRaw): PayoutSchedule {
+    const batchIds = new Set(this.payoutBatches.filter((b) => b.payoutId === p.id).map((b) => b.id));
+    const claims = this.claims.filter((c) => batchIds.has(c.payoutBatchId));
+    const claimed = claims.filter((c) => c.claimStatus === 'Claimed').length;
+    return {
+      id: p.id,
+      payoutName: p.payoutName,
+      dateStarted: p.dateStarted,
+      venue: p.venue,
+      noOfBatches: batchIds.size,
+      assignedCount: claims.length,
+      claimedCount: claimed,
+      onHoldCount: claims.filter((c) => c.claimStatus === 'On Hold').length,
+      status: claims.length > 0 && claimed === claims.length ? 'Completed' : claimed > 0 ? 'In Progress' : 'Upcoming'
+    };
+  }
+  private payoutBatchView(b: PayoutBatchRaw): PayoutBatch {
+    const claims = this.claims.filter((c) => c.payoutBatchId === b.id);
+    const claimed = claims.filter((c) => c.claimStatus === 'Claimed').length;
+    return {
+      id: b.id,
+      payoutId: b.payoutId,
+      batchName: b.batchName,
+      dateScheduled: b.dateScheduled,
+      timeOfPayout: b.timeOfPayout,
+      venue: b.venue,
+      assignedCount: claims.length,
+      claimedCount: claimed,
+      status: claims.length > 0 && claimed === claims.length ? 'Completed' : 'Incomplete'
+    };
   }
 
-  /**
-   * Delete a payout schedule
-   */
+  getPayoutSchedules(): Observable<PayoutSchedule[]> {
+    return this.run(() => this.payouts.map((p) => this.payoutView(p)).reverse());
+  }
+
+  createPayoutSchedule(payload: { payoutName: string; dateStarted: string; venue: string }): Observable<PayoutSchedule> {
+    return this.run(() => {
+      if (!payload.payoutName.trim()) throw new Error('Please enter the payout name.');
+      const raw: PayoutRaw = { id: this.uid('payout'), payoutName: payload.payoutName.trim(), dateStarted: payload.dateStarted, venue: payload.venue.trim() };
+      this.payouts.push(raw);
+      return this.payoutView(raw);
+    });
+  }
+
   deletePayoutSchedule(payoutId: string): Observable<boolean> {
-    this.payoutSchedules = this.payoutSchedules.filter((p) => p.id !== payoutId);
-    delete this.payoutBatches[payoutId];
-    return of(true).pipe(delay(environment.mockDelayMs));
+    return this.run(() => {
+      const batchIds = new Set(this.payoutBatches.filter((b) => b.payoutId === payoutId).map((b) => b.id));
+      if (this.claims.some((c) => batchIds.has(c.payoutBatchId) && c.claimStatus === 'Claimed')) {
+        throw new Error('Funds were already released in this payout, so it can\'t be deleted.');
+      }
+      this.claims = this.claims.filter((c) => !batchIds.has(c.payoutBatchId));
+      this.payoutBatches = this.payoutBatches.filter((b) => b.payoutId !== payoutId);
+      this.payouts = this.payouts.filter((p) => p.id !== payoutId);
+      return true;
+    });
   }
 
-  /**
-   * Create a new batch under a payout
-   */
+  getPayoutBatches(payoutId: string): Observable<PayoutBatch[]> {
+    return this.run(() => this.payoutBatches.filter((b) => b.payoutId === payoutId).map((b) => this.payoutBatchView(b)));
+  }
+
   createPayoutBatch(
     payoutId: string,
     payload: { batchName: string; dateScheduled: string; timeOfPayout: string; venue: string },
     assignedScholarIds: string[] = []
   ): Observable<PayoutBatch> {
-    if (!this.payoutBatches[payoutId]) this.payoutBatches[payoutId] = [];
-    const newBatch: PayoutBatch = {
-      id: `pbatch-${payoutId}-${Date.now()}`,
-      payoutId,
-      batchName: payload.batchName,
-      dateScheduled: payload.dateScheduled,
-      timeOfPayout: payload.timeOfPayout,
-      venue: payload.venue,
-      assignedCount: assignedScholarIds.length || 50,
-      claimedCount: 0,
-      status: 'Incomplete'
-    };
-    this.payoutBatches[payoutId].push(newBatch);
-
-    const payout = this.payoutSchedules.find((p) => p.id === payoutId);
-    if (payout) {
-      payout.noOfBatches = this.payoutBatches[payoutId].length;
-      payout.assignedCount += newBatch.assignedCount;
-    }
-    return of(newBatch).pipe(delay(environment.mockDelayMs));
+    return this.run(() => {
+      if (!this.payouts.some((p) => p.id === payoutId)) throw new Error('Payout not found.');
+      if (!payload.batchName.trim()) throw new Error('Please enter a batch name.');
+      const raw: PayoutBatchRaw = { id: this.uid('pbatch'), payoutId, ...payload, batchName: payload.batchName.trim() };
+      this.payoutBatches.push(raw);
+      if (assignedScholarIds.length) this.assignToPayoutBatch(raw, assignedScholarIds);
+      return this.payoutBatchView(raw);
+    });
   }
 
-  /**
-   * Delete a batch under a payout
-   */
   deletePayoutBatch(payoutId: string, batchId: string): Observable<boolean> {
-    if (this.payoutBatches[payoutId]) {
-      this.payoutBatches[payoutId] = this.payoutBatches[payoutId].filter((b) => b.id !== batchId);
-      const payout = this.payoutSchedules.find((p) => p.id === payoutId);
-      if (payout) {
-        payout.noOfBatches = this.payoutBatches[payoutId].length;
+    return this.run(() => {
+      const batch = this.payoutBatches.find((b) => b.id === batchId && b.payoutId === payoutId);
+      if (!batch) throw new Error('Batch not found.');
+      if (this.claims.some((c) => c.payoutBatchId === batchId && c.claimStatus === 'Claimed')) {
+        throw new Error('Funds were already released in this batch, so it can\'t be deleted.');
       }
-    }
-    delete this.payoutClaims[batchId];
-    return of(true).pipe(delay(environment.mockDelayMs));
+      this.claims = this.claims.filter((c) => c.payoutBatchId !== batchId);
+      this.payoutBatches = this.payoutBatches.filter((b) => b.id !== batchId);
+      return true;
+    });
   }
 
-  /**
-   * Save and update claims for a batch
-   */
-  savePayoutBatchClaims(batchId: string, claims: PayoutClaim[]): Observable<boolean> {
-    this.payoutClaims[batchId] = claims;
-    return of(true).pipe(delay(environment.mockDelayMs));
+  /** Active scholars who are not yet in any batch of this payout. */
+  getEligibleScholarsForPayout(payoutId: string): Observable<Scholar[]> {
+    return this.run(() => this.eligibleScholars(payoutId));
+  }
+  private eligibleScholars(payoutId: string): Scholar[] {
+    const batchIds = new Set(this.payoutBatches.filter((b) => b.payoutId === payoutId).map((b) => b.id));
+    const taken = new Set(this.claims.filter((c) => batchIds.has(c.payoutBatchId)).map((c) => c.scholarId));
+    return this.scholars.filter((s) => s.status === 'Active' && !taken.has(s.id));
+  }
+
+  assignScholarsToPayoutBatch(batchId: string, scholarIds: string[]): Observable<{ added: number; skipped: number }> {
+    return this.run(() => {
+      const batch = this.payoutBatches.find((b) => b.id === batchId);
+      if (!batch) throw new Error('Batch not found.');
+      return this.assignToPayoutBatch(batch, scholarIds);
+    });
+  }
+  private assignToPayoutBatch(batch: PayoutBatchRaw, scholarIds: string[]): { added: number; skipped: number } {
+    const allowed = new Map(this.eligibleScholars(batch.payoutId).map((s) => [s.id, s]));
+    let added = 0;
+    for (const id of new Set(scholarIds)) {
+      const s = allowed.get(id);
+      if (!s) continue;
+      this.claims.push({
+        id: this.uid('clm'),
+        payoutBatchId: batch.id,
+        scholarId: s.id,
+        scholarName: s.name,
+        scholarBatchName: s.batchName,
+        school: s.school,
+        yearLevel: s.yearLevel,
+        barangay: s.barangay,
+        amount: PAYOUT_AMOUNT,
+        reportOfGradePassed: false,
+        corVerified: false,
+        eligibilityStatus: 'Pending Review',
+        claimStatus: 'Not Claimed'
+      });
+      allowed.delete(id);
+      added++;
+    }
+    return { added, skipped: new Set(scholarIds).size - added };
+  }
+
+  getPayoutClaims(batchId: string): Observable<PayoutClaim[]> {
+    return this.run(() => this.claims.filter((c) => c.payoutBatchId === batchId));
+  }
+
+  /** Saves the verification and claim state of every claim in a batch. */
+  savePayoutBatchClaims(batchId: string, incoming: PayoutClaim[]): Observable<boolean> {
+    return this.run(() => {
+      const batch = this.payoutBatches.find((b) => b.id === batchId);
+      const payout = batch ? this.payouts.find((p) => p.id === batch.payoutId) : undefined;
+      if (!batch || !payout) throw new Error('Batch not found.');
+      for (const c of incoming) {
+        if (c.claimStatus === 'Claimed' && !(c.reportOfGradePassed && c.corVerified)) {
+          throw new Error(`${c.scholarName} can't be marked Claimed until the report of grade and COR are both verified.`);
+        }
+      }
+      for (const c of incoming) {
+        const stored = this.claims.find((x) => x.id === c.id && x.payoutBatchId === batchId);
+        if (!stored) continue;
+        stored.reportOfGradePassed = c.reportOfGradePassed;
+        stored.corVerified = c.corVerified;
+        stored.eligibilityStatus = c.reportOfGradePassed && c.corVerified ? 'Eligible' : c.eligibilityStatus === 'Pending Review' ? 'Pending Review' : 'Not Eligible';
+        stored.claimStatus = c.claimStatus;
+        const scholar = this.scholars.find((s) => s.id === stored.scholarId);
+        if (scholar) {
+          const payoutStatus = stored.claimStatus === 'Claimed' ? 'Released' : stored.claimStatus === 'On Hold' ? 'On Hold' : 'Pending';
+          const row = scholar.timeline.find((t) => t.semester === payout.payoutName);
+          if (row) row.payoutStatus = payoutStatus;
+          else scholar.timeline.push({ semester: payout.payoutName, enrollmentStatus: 'Pending', gwa: 0, gwaStatus: 'Pending', payoutStatus });
+        }
+      }
+      return true;
+    });
+  }
+
+  // ───────────────────────────── dashboard ─────────────────────────────
+  getDashboardStats(): Observable<DashboardStats> {
+    return this.run(() => {
+      const active = this.scholars.filter((s) => s.status === 'Active');
+      const decided = this.attendees.filter((a) => a.remarks === 'Passed' || a.remarks === 'Failed');
+      const passed = decided.filter((a) => a.remarks === 'Passed').length;
+
+      const byBarangay = new Map<string, number>();
+      for (const s of active) byBarangay.set(s.barangay, (byBarangay.get(s.barangay) ?? 0) + 1);
+      const barangayDistribution = [...byBarangay.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([barangay, count], i) => ({
+          barangay,
+          count,
+          percentage: Math.round((count / active.length) * 100),
+          color: PALETTE[i % PALETTE.length]
+        }));
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const upcomingExams = this.examBatches
+        .filter((b) => !b.completed)
+        .map((b) => ({ b, d: this.parseLabel(b.dateScheduled), exam: this.exams.find((e) => e.id === b.examId) }))
+        .filter((x) => x.d && x.d >= today)
+        .sort((x, y) => x.d!.getTime() - y.d!.getTime())
+        .slice(0, 5)
+        .map(({ b, d, exam }) => ({
+          id: b.id,
+          month: d!.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+          day: String(d!.getDate()).padStart(2, '0'),
+          venue: b.venue,
+          batch: `${exam?.examName ?? ''} · ${b.batchName}`,
+          assignedCount: this.attendees.filter((a) => a.batchId === b.id).length
+        }));
+
+      return {
+        totalApplicants: this.applicants.length,
+        totalActiveScholars: active.length,
+        examPassRates: decided.length ? Math.round((passed / decided.length) * 100) : 0,
+        needsAction: {
+          applicationsAwaitingReview: this.applicants.filter((a) => a.status === 'Pending Review').length,
+          enrollmentDocsPending: active.filter((s) => Object.values(s.documentsComplied).some((v) => !v)).length,
+          scholarsFlagged: this.scholars.filter((s) => s.status === 'Disqualified' || s.gradeRequirement === 'Failed').length,
+          payoutsOnHold: this.claims.filter((c) => c.claimStatus === 'On Hold').length
+        },
+        barangayDistribution,
+        upcomingExams
+      };
+    });
   }
 }

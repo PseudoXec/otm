@@ -1,3 +1,4 @@
+<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="exam-management-container animate-fade-in">
 
   <!-- ============================================================ -->
@@ -109,7 +110,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let exam of filteredExams()" (click)="openExamDetail(exam)" class="clickable-row">
+            <tr *ngFor="let exam of pagedExams()" (click)="openExamDetail(exam)" class="clickable-row">
               <td class="font-bold cell-dark">{{ exam.examName }}</td>
               <td>{{ exam.dateScheduled }}</td>
               <td>{{ exam.venue }}</td>
@@ -117,7 +118,7 @@
               <td>{{ exam.assignedApplicants }}</td>
               <td>{{ exam.presentAttendance }} Present</td>
               <td>
-                <span class="results-text">{{ exam.resultsStatus || 'Uploaded' }}</span>
+                <span class="results-text">{{ exam.resultsStatus }}</span>
               </td>
               <td class="text-center" (click)="$event.stopPropagation()">
                 <div class="action-btn-group">
@@ -162,43 +163,7 @@
       </div>
 
       <!-- Pagination Footer -->
-      <div class="table-pagination">
-        <div class="pagination-controls">
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 1"
-            (click)="setPage(1)"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 2"
-            (click)="setPage(2)"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 3"
-            (click)="setPage(3)"
-          >
-            3
-          </button>
-          <span class="page-ellipsis">...</span>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 15"
-            (click)="setPage(15)"
-          >
-            15
-          </button>
-        </div>
-      </div>
+      <app-pagination [total]="filteredExams().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
   </ng-container>
 
@@ -232,7 +197,11 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">Total Assigned</span>
-            <span class="meta-value">{{ selectedExam()?.assignedApplicants || 100 }} Applicants</span>
+            <span class="meta-value">{{ selectedExam()?.assignedApplicants }} Applicants</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Passing Score</span>
+            <span class="meta-value">{{ selectedExam()?.passingScore }}</span>
           </div>
         </div>
       </div>
@@ -260,7 +229,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let batch of examBatches()">
+            <tr *ngFor="let batch of pagedBatches()">
               <td class="font-bold cell-dark">{{ batch.batchName }}</td>
               <td>{{ batch.dateScheduled }}</td>
               <td>{{ batch.timeOfExam }}</td>
@@ -304,43 +273,7 @@
       </div>
 
       <!-- Pagination Footer -->
-      <div class="table-pagination">
-        <div class="pagination-controls">
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 1"
-            (click)="setPage(1)"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 2"
-            (click)="setPage(2)"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 3"
-            (click)="setPage(3)"
-          >
-            3
-          </button>
-          <span class="page-ellipsis">...</span>
-          <button
-            type="button"
-            class="page-number-btn"
-            [class.active]="currentPage() === 15"
-            (click)="setPage(15)"
-          >
-            15
-          </button>
-        </div>
-      </div>
+      <app-pagination [total]="examBatches().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
   </ng-container>
 
@@ -395,12 +328,8 @@
             </div>
 
             <div class="form-group">
-              <label class="input-label">Status</label>
-              <select formControlName="status" class="rounded-input custom-select">
-                <option value="Upcoming">Upcoming</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-              </select>
+              <label class="input-label">Passing score</label>
+              <input type="number" formControlName="passingScore" min="1" max="100" class="rounded-input" placeholder="75" />
             </div>
           </div>
         </div>
@@ -521,6 +450,21 @@
         </div>
 
         <!-- Select All row -->
+        <!-- Pick a whole application batch instead of ticking applicants one by one -->
+        <div class="assign-batch-row">
+          <label class="assign-batch-label" for="assign-batch-filter">Application batch</label>
+          <select
+            class="filter-select"
+            id="assign-batch-filter"
+            [value]="assignApplicationBatch()"
+            (change)="assignApplicationBatch.set($any($event.target).value)"
+          >
+            <option value="">All batches ({{ eligibleApplicants().length }})</option>
+            <option *ngFor="let b of eligibleBatchOptions()" [value]="b.id">{{ b.name }} ({{ b.count }})</option>
+          </select>
+        </div>
+        <p class="assign-hint">Choose a batch, then press <strong>Toggle All</strong> to select everyone in it at once.</p>
+
         <div class="select-all-row" (click)="toggleSelectAllApplicants()">
           <span class="selected-count-badge">
             {{ selectedApplicantIds().size }} selected of {{ filteredEligibleApplicants().length }}
@@ -544,12 +488,12 @@
 
             <div class="applicant-meta-text">
               <span class="applicant-primary-name">{{ applicant.name }}</span>
-              <span class="applicant-secondary-info">{{ applicant.school }} | Barangay {{ applicant.barangay }}</span>
+              <span class="applicant-secondary-info">{{ applicant.school }} | Barangay {{ applicant.barangay }} | {{ applicant.batchName }}</span>
             </div>
           </div>
 
           <div *ngIf="filteredEligibleApplicants().length === 0" class="no-applicants-found">
-            No eligible applicants found.
+            No eligible applicants left. Approve applicants in the Application tab first.
           </div>
         </div>
       </div>
@@ -566,7 +510,7 @@
           [disabled]="selectedApplicantIds().size === 0"
           (click)="submitAssignApplicants()"
         >
-          Add Batch
+          Assign {{ selectedApplicantIds().size }} Applicants
         </button>
       </div>
     </div>
@@ -587,6 +531,25 @@
       <div class="modal-divider"></div>
 
       <div class="modal-form-body">
+        <div class="results-toolbar">
+          <div class="results-summary">
+            Passing score <strong>{{ selectedExam()?.passingScore }}</strong> ·
+            {{ resultsSummary().present }} of {{ resultsSummary().total }} present ·
+            <span class="pass">{{ resultsSummary().passed }} passed</span> ·
+            <span class="fail">{{ resultsSummary().failed }} failed</span>
+          </div>
+          <div class="results-tools">
+            <input
+              type="text"
+              class="assign-search-input results-search"
+              placeholder="Search name or school ..."
+              [value]="attendeeSearch()"
+              (input)="attendeeSearch.set($any($event.target).value)"
+            />
+            <button type="button" class="btn-pill-gray" (click)="markAllPresent()">Mark all present</button>
+          </div>
+        </div>
+
         <div class="results-table-container">
           <table class="meap-table">
             <thead>
@@ -599,9 +562,9 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let att of selectedBatchAttendees()">
+              <tr *ngFor="let att of filteredAttendees()">
                 <td class="font-bold cell-dark">{{ att.applicantName }}</td>
-                <td>{{ att.school }} ({{ att.barangay }})</td>
+                <td>{{ att.school }} ({{ att.barangay }}) · {{ att.applicantBatchName }}</td>
                 <td>
                   <app-toggle-group
                     [options]="attendanceToggleOptions"
@@ -612,7 +575,9 @@
                 <td>
                   <input
                     type="number"
-                    [(ngModel)]="att.score"
+                    [ngModel]="att.score"
+                    (ngModelChange)="onScoreChange(att, $event)"
+                    [disabled]="att.status !== 'Present'"
                     min="0"
                     max="100"
                     class="score-number-input"

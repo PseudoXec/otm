@@ -43,7 +43,7 @@ export interface UserDashboardAccess {
             ▼
 [ User Logs In / Re-checks ]
             │
-  Has 1 dashboard? ───────► Directly routed to that dashboard (e.g. /dashboard-admin)
+  Has 1 dashboard? ───────► Directly routed to that dashboard (e.g. /dashboard-staff)
   Has multiple dashboards? ─► Routed to /portal (Unified Hub with switcher)
 ```
 
@@ -68,7 +68,7 @@ In prior versions, navigating directly to a dashboard could cause an infinite lo
 
 This has been permanently addressed:
 1. **`dashboardAccessGuard`** intercepts unauthorized requests before the component instantiates.
-2. Both `DashboardAdminComponent` and `DashboardStaffComponent` implement a resilient 4-state state machine:
+2. `DashboardStaffComponent` (the single scholarship dashboard) implements a resilient 4-state state machine:
    - `'checking'`: Verifies permissions via `superAdminService.hasDashboardAccess(user.id, 'scholarship')`.
    - `'authorized'`: Renders dashboard controls and fetches administrative data.
    - `'unauthorized'`: Displays an immediate feedback card with a direct link back to `/portal`.

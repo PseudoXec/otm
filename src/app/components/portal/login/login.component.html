@@ -48,23 +48,29 @@
 
       <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" class="auth-form">
         <div class="form-group">
-          <input
-            type="text"
-            formControlName="username"
-            placeholder="enter username"
-            class="form-control"
-            autocomplete="username"
-          />
+          <div class="input-wrap">
+            <input
+              type="email"
+              formControlName="email"
+              placeholder="Email"
+              class="form-control"
+              autocomplete="email"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+          </div>
         </div>
 
         <div class="form-group">
-          <input
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            placeholder="enter password"
-            class="form-control"
-            autocomplete="current-password"
-          />
+          <div class="input-wrap">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Password"
+              class="form-control"
+              autocomplete="current-password"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          </div>
         </div>
 
         <div class="form-options">
@@ -127,7 +133,7 @@
           <button
             type="button"
             class="link-action"
-            (click)="activeView.set('signup-1')"
+            (click)="activeView.set('signup')"
           >
             Sign up
           </button>
@@ -144,45 +150,74 @@
       </form>
     </ng-container>
 
-    <!-- ==================== 2. SIGN UP VIEW - STEP 1 ==================== -->
-    <ng-container *ngIf="activeView() === 'signup-1'">
+    <!-- ==================== 2. SIGN UP VIEW ==================== -->
+    <ng-container *ngIf="activeView() === 'signup'">
       <h1 class="auth-title">Sign Up</h1>
 
-      <form [formGroup]="signupForm" class="auth-form">
+      <form [formGroup]="signupForm" (ngSubmit)="submitSignup()" class="auth-form">
         <div class="form-group">
-          <input
-            type="email"
-            formControlName="email"
-            placeholder="enter email"
-            class="form-control"
-          />
+          <div class="input-wrap">
+            <input
+              type="text"
+              formControlName="fullName"
+              placeholder="Full name"
+              class="form-control"
+              autocomplete="name"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+          </div>
         </div>
 
         <div class="form-group">
-          <input
-            type="text"
-            formControlName="username"
-            placeholder="enter username"
-            class="form-control"
-          />
+          <div class="input-wrap">
+            <input
+              type="email"
+              formControlName="email"
+              placeholder="Email"
+              class="form-control"
+              autocomplete="email"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+          </div>
         </div>
 
         <div class="form-group">
-          <input
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            placeholder="enter password"
-            class="form-control"
-          />
+          <div class="input-wrap">
+            <input
+              type="tel"
+              formControlName="phone"
+              placeholder="Phone number"
+              class="form-control"
+              autocomplete="tel"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg>
+          </div>
         </div>
 
         <div class="form-group">
-          <input
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="confirmPassword"
-            placeholder="confirm password"
-            class="form-control"
-          />
+          <div class="input-wrap">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Password"
+              class="form-control"
+              autocomplete="new-password"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="input-wrap">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="Confirm password"
+              class="form-control"
+              autocomplete="new-password"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          </div>
         </div>
 
         <div class="form-options">
@@ -196,95 +231,12 @@
           </label>
         </div>
 
-        <button type="button" class="btn-submit" (click)="goToSignupStep2()">
-          Next
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          Sign Up
         </button>
 
         <div class="divider">
           <span>or</span>
-        </div>
-
-        <div class="auth-footer-links">
-          <span class="muted-text">Already have an account? </span>
-          <button
-            type="button"
-            class="link-action"
-            (click)="activeView.set('login')"
-          >
-            Sign in
-          </button>
-        </div>
-      </form>
-    </ng-container>
-
-    <!-- ==================== 3. SIGN UP VIEW - STEP 2 ==================== -->
-    <ng-container *ngIf="activeView() === 'signup-2'">
-      <h1 class="auth-title">Sign Up</h1>
-
-      <form [formGroup]="signupForm" (ngSubmit)="submitSignup()" class="auth-form">
-        <div class="form-group">
-          <input
-            type="text"
-            formControlName="fullName"
-            placeholder="enter fullname"
-            class="form-control"
-          />
-        </div>
-
-        <div class="form-group">
-          <input
-            type="date"
-            formControlName="birthdate"
-            placeholder="enter birthdate"
-            class="form-control"
-          />
-        </div>
-
-        <div class="form-group">
-          <select formControlName="gender" class="form-control">
-            <option value="" disabled>select gender</option>
-            <option value="Female">Female</option>
-            <option value="Male">Male</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <input
-            type="text"
-            formControlName="address"
-            placeholder="enter address"
-            class="form-control"
-          />
-        </div>
-
-        <div class="form-group">
-          <select formControlName="requestedOffice" class="form-control">
-            <option value="" disabled>select requested office</option>
-            <option *ngFor="let off of offices()" [value]="off.name">
-              {{ off.name }}
-            </option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <select formControlName="role" class="form-control role-select">
-            <option value="admin">Administrator (Admin)</option>
-            <option value="staff">Intake Staff</option>
-          </select>
-        </div>
-
-        <div class="btn-double-row">
-          <button
-            type="button"
-            class="btn-back"
-            (click)="activeView.set('signup-1')"
-          >
-            Back
-          </button>
-          <button type="submit" class="btn-submit" [disabled]="isLoading()">
-            Sign Up
-          </button>
         </div>
 
         <div class="auth-footer-links">
@@ -307,13 +259,16 @@
 
       <div class="auth-form">
         <div class="form-group">
-          <input
-            type="email"
-            [value]="forgotEmail()"
-            (input)="forgotEmail.set($any($event.target).value)"
-            placeholder="enter email address"
-            class="form-control"
-          />
+          <div class="input-wrap">
+            <input
+              type="email"
+              [value]="forgotEmail()"
+              (input)="forgotEmail.set($any($event.target).value)"
+              placeholder="Email"
+              class="form-control"
+            />
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+          </div>
         </div>
 
         <button

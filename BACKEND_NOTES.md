@@ -17,9 +17,7 @@ This document serves as the implementation specification for the future backend 
 
 ---
 
-## 2. Role-Based Access Control (RBAC) Matrix
-
-| Endpoint Group | Admin | Staff | Unauthenticated |
+\1| Endpoint Group | Admin | Staff | Unauthenticated |
 | :--- | :---: | :---: | :---: |
 | Auth (`/login`, `/register`, `/reset-password`) | Allowed | Allowed | Allowed |
 | Auth Verification (`/auth/me`) | Allowed | Allowed | Denied |
@@ -33,7 +31,7 @@ This document serves as the implementation specification for the future backend 
 | Payout Cycles & Batches (`/payouts`) | Full | Station Desk | Denied |
 | Payout Eligibility Verification | Full | Station Check | Denied |
 | Payout Disbursement Release (`/claims/:id/disburse`) | Full | Full (Disbursing) | Denied |
-| Staff Shift Summary & Task Tracking (`/staff/tasks`) | Read Only | Full | Denied |
+| Staff Shift Summary (`/staff/shift-summary`) | Read Only | Full | Denied |
 
 ---
 
@@ -45,9 +43,8 @@ This document serves as the implementation specification for the future backend 
 - **Request Body**:
   ```json
   {
-    "usernameOrEmail": "admin",
-    "password": "password123",
-    "role": "admin"
+    "email": "admin@victoria.gov.ph",
+    "password": "password123"
   }
   ```
 - **Response Body (`200 OK`)**:
@@ -57,7 +54,6 @@ This document serves as the implementation specification for the future backend 
     "user": {
       "id": "usr-admin-01",
       "name": "Maria Santos",
-      "username": "admin",
       "email": "admin@victoria.gov.ph",
       "role": "admin",
       "designation": "MEAP Executive Administrator",
@@ -66,10 +62,10 @@ This document serves as the implementation specification for the future backend 
   }
   ```
 - **Validation & Backend Rules**:
-  - `usernameOrEmail` and `password` are required.
+  - `email` and `password` are required.
   - Password minimum length: 6 characters.
   - Rate limiting recommended: max 5 failed attempts per 15 minutes before temporary IP/account lockout.
-  - Return `401 Unauthorized` for invalid credentials (`{ "error": "Invalid username or password" }`).
+  - Return `401 Unauthorized` for invalid credentials (`{ "error": "Invalid email or password" }`).
 
 ### 3.2. `POST /api/auth/register`
 - **Method in Client**: `AuthService.register(payload: RegisterRequest)` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
@@ -79,12 +75,9 @@ This document serves as the implementation specification for the future backend 
   {
     "fullName": "Juan Dela Cruz",
     "email": "applicant@victoria.gov.ph",
-    "username": "jdelacruz",
+    "phone": "+639171234567",
     "password": "SecurePassword123!",
-    "birthdate": "2004-05-15",
-    "gender": "Female",
-    "address": "San Gavino, Victoria, Tarlac",
-    "role": "staff"
+    "confirmPassword": "SecurePassword123!"
   }
   ```
 - **Response Body (`201 Created`)**:
@@ -94,7 +87,6 @@ This document serves as the implementation specification for the future backend 
     "user": {
       "id": "usr-stf-99",
       "name": "Juan Dela Cruz",
-      "username": "jdelacruz",
       "email": "applicant@victoria.gov.ph",
       "role": "staff",
       "designation": "Intake Staff"
@@ -102,6 +94,7 @@ This document serves as the implementation specification for the future backend 
   }
   ```
 - **Validation**:
+  - New accounts are always created as `role: staff`, `status: pending`; `password` must equal `confirmPassword`.
   - Email uniqueness verification (`409 Conflict` if existing).
   - Password strength validation (min 8 chars, 1 number, 1 special character recommended).
 
@@ -114,7 +107,6 @@ This document serves as the implementation specification for the future backend 
     "user": {
       "id": "usr-admin-01",
       "name": "Maria Santos",
-      "username": "admin",
       "email": "admin@victoria.gov.ph",
       "role": "admin",
       "designation": "MEAP Executive Administrator"
@@ -152,11 +144,11 @@ This document serves as the implementation specification for the future backend 
       "payoutsOnHold": 2
     },
     "barangayDistribution": [
-      { "barangay": "Poblacion", "count": 307, "percentage": 30, "color": "#f97316" },
+      { "barangay": "Bantog", "count": 307, "percentage": 30, "color": "#f97316" },
       { "barangay": "San Gavino", "count": 256, "percentage": 25, "color": "#60a5fa" },
-      { "barangay": "San Isidro", "count": 174, "percentage": 17, "color": "#c084fc" },
-      { "barangay": "Bagong Silang", "count": 153, "percentage": 15, "color": "#4ade80" },
-      { "barangay": "Malinis", "count": 133, "percentage": 13, "color": "#f87171" }
+      { "barangay": "San Vicente", "count": 174, "percentage": 17, "color": "#c084fc" },
+      { "barangay": "Santa Lucia", "count": 153, "percentage": 15, "color": "#4ade80" },
+      { "barangay": "Maluid", "count": 133, "percentage": 13, "color": "#f87171" }
     ],
     "upcomingExams": [
       { "id": "ue-1", "month": "Sept", "day": "07", "venue": "Bulwagan ng Victoria", "batch": "Batch 1", "assignedCount": 100 },
@@ -169,7 +161,7 @@ This document serves as the implementation specification for the future backend 
 ### 4.2. Applicants Listing: `GET /api/v1/applicants`
 - **Method in Client**: `AdminDataService.getApplicants(filters)` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
 - **Query Parameters**:
-  - `barangay`: string (e.g. `Poblacion`, `San Gavino`)
+  - `barangay`: string (one of the 25 barangays in `src/app/models/barangays.ts`, e.g. `Baculong`, `San Gavino`)
   - `status`: string (e.g. `Pending Review`, `Eligible for Examination`, `Rejected`)
   - `search`: string (filters by applicant name, reference number, or school)
   - `page`: number (pagination support)
@@ -291,12 +283,6 @@ This document serves as the implementation specification for the future backend 
   }
   ```
 
-### 5.2. `GET /api/v1/staff/tasks`
-- **Response Body (`200 OK`)**: Daily intake checklist items.
-
-### 5.3. `PATCH /api/v1/staff/tasks/:id/toggle`
-- **Request Body**: `{ "completed": true }`
-
 ---
 
 ## 6. Recommended Relational Database Schema (PostgreSQL / MySQL)
@@ -306,8 +292,8 @@ This document serves as the implementation specification for the future backend 
 CREATE TABLE users (
   id VARCHAR(64) PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
-  username VARCHAR(100) UNIQUE NOT NULL,
   email VARCHAR(255) UNIQUE NOT NULL,
+  phone VARCHAR(30),
   password_hash VARCHAR(255) NOT NULL,
   role VARCHAR(20) NOT NULL CHECK (role IN ('admin', 'staff')),
   designation VARCHAR(150),
@@ -453,3 +439,21 @@ When you are ready to switch from mock mode to your live server:
 
 3. **HTTP Interceptor**:
    [`auth.interceptor.ts`](file:///c:/otm/src/app/core/interceptors/auth.interceptor.ts) is already registered in `app.config.ts`. It will automatically attach the `Authorization: Bearer <token>` header to all outgoing requests.
+
+---
+
+## 10. Update: Application Batches and the Exam → Scholar → Payout chain
+
+The frontend (`AdminDataService`) now implements the whole chain in memory, with validation, as the reference for the real API.
+
+- **Application batch**: name (unique). An applicant always belongs to one batch. A batch can only be deleted when empty.
+- **Bulk approve**: approve all *Pending Review* applicants of a batch whose four documents are complete.
+- **Exam schedule**: exam name, date, venue, **passing score** (1-100). Status and results status are derived by the server from its batches.
+- **Exam batch**: batch name, date, time, venue. **Assign** takes a list of applicant ids (the UI fills it from a whole application batch). Only *Eligible for Examination* applicants who are not already in that exam, are not in another open exam batch, and have not already passed can be assigned.
+- **Results** (per attendee): status (Present / Absent) and score. The server sets the remark: score >= passing score = Passed, below = Failed, no score = Pending. A batch is Completed when everyone is Absent or has a score. Applicants who passed become scholars automatically; a result can't be changed once that scholar is in a payout.
+- **Scholar**: created from the applicant (name, school, course, year level, barangay, contact, email, application batch, exam name, the four document flags) with status Active. Editable: status (Active / Disqualified / Completed), grade requirement (Passed / Failed / Under Review), five document flags.
+- **Payout schedule**: name, date, venue. Status is derived (Upcoming / In Progress / Completed).
+- **Payout batch**: batch name, date, time, venue. **Assign** takes a list of scholar ids (Active scholars not already in that payout). Each assignment creates a claim (amount 6000).
+- **Claim**: report of grade verified (yes/no), COR verified (yes/no), claim status (Claimed / Not Claimed / On Hold). *Claimed* is only accepted when both documents are verified.
+- **Dashboard numbers** are all computed from the data above (no placeholders): totals, pass rate, needs-action counts, scholars per barangay, upcoming exam batches.
+

@@ -1,0 +1,28 @@
+/** Barangays of the municipality. Single source of truth for every barangay dropdown. */
+export const BARANGAYS: readonly string[] = [
+  'Baculong',
+  'Balayang',
+  'Balbaloto',
+  'Bangar',
+  'Bantog',
+  'Batang-batang',
+  'Bulo',
+  'Calibungan',
+  'Canarem',
+  'Cruz',
+  'Lalapac',
+  'Maluid',
+  'Mangolago',
+  'Masalasa',
+  'Palac-palac',
+  'San Agustin',
+  'San Andres',
+  'San Fernando',
+  'San Francisco',
+  'San Gavino',
+  'San Jacinto',
+  'San Nicolas',
+  'San Vicente',
+  'Santa Barbara',
+  'Santa Lucia'
+];

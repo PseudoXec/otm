@@ -40,13 +40,7 @@ c:/otm/
 │   │   │   │   └── super-admin.component.spec.ts
 │   │   │   │
 │   │   │   ├── scholarship/            # Scholarship Management Dashboard
-│   │   │   │   ├── admin/              # Scholarship Admin View (/dashboard-admin)
-│   │   │   │   │   ├── dashboard-admin.component.ts
-│   │   │   │   │   ├── dashboard-admin.component.html
-│   │   │   │   │   ├── dashboard-admin.component.scss
-│   │   │   │   │   └── dashboard-admin.component.spec.ts
-│   │   │   │   │
-│   │   │   │   ├── staff/              # Scholarship Staff View (/dashboard-staff)
+│   │   │   │   ├── staff/              # Scholarship Dashboard, one view for all accounts (/dashboard-staff)
 │   │   │   │   │   ├── dashboard-staff.component.ts
 │   │   │   │   │   ├── dashboard-staff.component.html
 │   │   │   │   │   └── dashboard-staff.component.scss
@@ -98,8 +92,7 @@ c:/otm/
 | **Delegation data, users & permissions** | `src/app/core/delegation/super-admin.service.ts` |
 | **Delegation types (`user_dashboard_access`)** | `src/app/core/delegation/delegation.models.ts` |
 | **Route guards (`dashboardAccessGuard`, `roleGuard`)** | `src/app/core/auth/` |
-| **Scholarship Admin dashboard** | `src/app/dashboards/scholarship/admin/dashboard-admin.component.ts` |
-| **Scholarship Staff dashboard** | `src/app/dashboards/scholarship/staff/dashboard-staff.component.ts` |
+| **Scholarship dashboard** | `src/app/dashboards/scholarship/staff/dashboard-staff.component.ts` |
 | **Scholarship sub-features (Exams, Payouts, Scholars)** | `src/app/dashboards/scholarship/modules/` |
 | **Scholarship data stores & mock seed data** | `src/app/dashboards/scholarship/services/` |
 | **Login and Signup screen** | `src/app/dashboards/portal/login/login.component.ts` |

@@ -108,10 +108,6 @@ C. StaffDataService (src/app/services/staff-data.service.ts)
    
    - getDailyShift():
      Target: GET /api/v1/staff/shift-summary (BACKEND_NOTES.md §5.1)
-   - getDailyTasks():
-     Target: GET /api/v1/staff/tasks (BACKEND_NOTES.md §5.2)
-   - toggleTask(id):
-     Target: PATCH /api/v1/staff/tasks/:id/toggle (BACKEND_NOTES.md §5.3)
 
 
 D. [NEW] TravelOrderDataService (DOES NOT EXIST YET)
@@ -221,7 +217,6 @@ A. Models WITH matching backend specification in BACKEND_NOTES.md:
      * DashboardStats, BarangayStat, UpcomingExam -> Spec'd in §4.1
    - src/app/services/staff-data.service.ts:
      * StaffDailyShift -> Spec'd in §5.1
-     * IntakeTask -> Spec'd in §5.2
    - src/app/models/auth.models.ts:
      * User, UserRole, LoginRequest, RegisterRequest -> Spec'd in §3, §6 (users table)
 
@@ -278,4 +273,4 @@ B. Models WITHOUT matching backend specification in BACKEND_NOTES.md:
 
 - Should Travel Order and Scheduling have any role restriction at all, or are they
   intentionally open to both admin and staff?
-- Does an admin need to see both /dashboard-admin and /dashboard-staff, or just /dashboard-admin?
+- RESOLVED: /dashboard-admin was removed. Every account uses the single /dashboard-staff scholarship dashboard (the admin overview was merged into it).
