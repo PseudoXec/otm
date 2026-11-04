@@ -4,6 +4,8 @@ import { Observable, of, throwError } from 'rxjs';
 import { delay, tap } from 'rxjs/operators';
 import { AuthResponse, LoginRequest, RegisterRequest, User, UserRole } from '../models/auth.models';
 import { environment } from '../../environments/environment';
+import { ConfirmService } from './confirm.service';
+import { ToastService } from './toast.service';
 
 const STORAGE_KEY_USER = 'victoria_meap_user';
 const STORAGE_KEY_TOKEN = 'victoria_meap_token';
@@ -13,80 +15,48 @@ const STORAGE_KEY_TOKEN = 'victoria_meap_token';
 })
 export class AuthService {
   private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
 
   // Core auth state powered by Angular Signals
   readonly currentUser = signal<User | null>(this.getInitialUser());
   readonly isAuthenticated = computed(() => !!this.currentUser());
   readonly userRole = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
 
-  // Mock users for development — access control is enforced by the real backend
-  private readonly mockUsers: Record<string, User> = {
-    admin: {
-      id: 'usr-admin-01',
-      name: 'Maria Santos',
-      email: 'admin@victoria.gov.ph',
-      role: 'admin',
-      status: 'active',
-      designation: 'MEAP Executive Administrator',
-      createdAt: 'Jul 15, 2026',
-      dashboards: ['scholarship', 'travel_order', 'scheduling'],
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
-    },
-    staff: {
-      id: 'usr-stf-01',
-      name: 'Elena Ramos',
-      email: 'staff@victoria.gov.ph',
-      role: 'staff',
-      status: 'active',
-      designation: 'Intake & Verification Officer',
-      createdAt: 'Jul 20, 2026',
-      dashboards: ['scholarship'],
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-    }
+  // Hardcoded testing account for development — access control is enforced by the real backend
+  private readonly testAccount = {
+    email: 'test@victoria.gov.ph',
+    password: 'test1234'
+  };
+
+  private readonly testUser: User = {
+    id: 'usr-test-01',
+    name: 'Test Account',
+    email: this.testAccount.email,
+    role: 'admin',
+    status: 'active',
+    designation: 'Test User',
+    createdAt: 'Nov 4, 2026',
+    dashboards: ['scholarship', 'travel_order', 'scheduling']
   };
 
   constructor() {}
 
   /**
-   * Mock authentication — matches the email against mock users.
-   * In production this calls the real backend which enforces RBAC.
+   * Mock authentication — only the hardcoded testing account is accepted.
+   * In production this calls the real backend which enforces access control.
    */
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    const trimmedInput = (credentials.email || '').trim().toLowerCase();
+    const email = (credentials.email || '').trim().toLowerCase();
 
-    if (credentials.password && credentials.password.length < 3) {
-      return throwError(() => new Error('Password must be at least 4 characters long.'));
+    if (email !== this.testAccount.email || credentials.password !== this.testAccount.password) {
+      return throwError(() => new Error('Invalid email or password.'));
     }
 
-    // Match by explicit role shortcut or email lookup
-    let matchedUser: User | undefined;
-
-    if (credentials.role === 'admin') {
-      matchedUser = this.mockUsers['admin'];
-    } else if (credentials.role === 'staff') {
-      matchedUser = this.mockUsers['staff'];
-    } else {
-      // Look up by email across all mock users
-      matchedUser = Object.values(this.mockUsers).find(
-        (u) => u.email.toLowerCase() === trimmedInput
-      );
-      // Fallback: any input containing 'admin' → admin mock
-      if (!matchedUser) {
-        matchedUser = trimmedInput.includes('admin')
-          ? this.mockUsers['admin']
-          : this.mockUsers['staff'];
-      }
-    }
-
-    if (matchedUser.status === 'suspended') {
-      return throwError(() => new Error('Your account access has been suspended. Please contact your administrator.'));
-    }
-    if (matchedUser.status === 'rejected') {
-      return throwError(() => new Error('Your account registration was not approved. Please contact your administrator.'));
-    }
-
-    const mockToken = `mock-jwt-token-meap-${matchedUser.role}-${Date.now()}`;
-    const response: AuthResponse = { token: mockToken, user: matchedUser };
+    const response: AuthResponse = {
+      token: `mock-jwt-token-test-${Date.now()}`,
+      user: this.testUser
+    };
 
     return of(response).pipe(
       delay(environment.mockDelayMs),
@@ -148,6 +118,33 @@ export class AuthService {
         this.router.navigate(['/login']);
       })
     );
+  }
+
+  /**
+   * What the Log out buttons call: asks first, shows a spinner while signing out,
+   * then confirms with a toast on the login page.
+   */
+  async signOut(): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Log out?',
+      message: 'You will be signed out of your account on this device.',
+      confirmText: 'Log out',
+      action: () => this.logout()
+    });
+    if (ok) this.toast.success('You have been signed out.');
+  }
+
+  /**
+   * Update profile fields and persist to localStorage
+   */
+  updateProfile(patch: Partial<Pick<User, 'name' | 'phone' | 'office' | 'avatar'>>): void {
+    const current = this.currentUser();
+    if (!current) return;
+    const updated = { ...current, ...patch };
+    this.currentUser.set(updated);
+    try {
+      localStorage.setItem('victoria_meap_user', JSON.stringify(updated));
+    } catch {}
   }
 
   /**

@@ -11,6 +11,8 @@ export interface ApplicantBatch {
   readyToApproveCount: number;
 }
 
+export type ApplicantDocKey = 'reportOfGrade' | 'grade12Id' | 'goodMoral' | 'indigency';
+
 export interface Applicant {
   id: string;
   refNo: string;
@@ -31,6 +33,8 @@ export interface Applicant {
     goodMoral: boolean;
     indigency: boolean;
   };
+  /** Names of the uploaded files, one per document. A document counts as submitted once it has a file. */
+  documentFiles?: Partial<Record<ApplicantDocKey, string>>;
   status: 'Pending Review' | 'Eligible for Examination' | 'Rejected';
   notes?: string;
   /** Set after exam results are saved. */
@@ -94,7 +98,10 @@ export interface Scholar {
   dateStarted: string;
   email: string;
   contactNumber: string;
+  /** Disqualified is set by hand (see disqualification); Completed and Active are worked out. */
   status: 'Active' | 'Disqualified' | 'Completed';
+  /** Present only while the scholar is tagged as disqualified. */
+  disqualification?: { reason: string; date: string };
   /** Worked out from the latest payout's report of grade. */
   gradeRequirement: 'Passed' | 'Failed' | 'Under Review';
   /** Exam score that qualified the applicant. */
@@ -111,23 +118,19 @@ export interface Scholar {
   timeline: ScholarTimelineEntry[];
 }
 
-/** Review state of a document that was uploaded at a payout. */
-export type DocReview = 'Not uploaded' | 'Pending' | 'Passed' | 'Rejected';
+/** A payout requirement is either uploaded or not; there is no accept / reject step. */
+export type DocStatus = 'Not uploaded' | 'Uploaded';
 
 export interface ScholarTimelineEntry {
   id: string;
   kind: 'application' | 'semester';
   /** "Application" or e.g. "1st Year - 1st Sem" */
   label: string;
-  status: 'Passed' | 'Rejected' | 'Pending' | 'Upcoming';
+  status: 'Passed' | 'Pending' | 'Upcoming';
   note?: string;
-  /** Application documents (application row only). */
-  docs?: { label: string; ok: boolean }[];
+  /** Submitted documents, shown with a check. `file` is the uploaded file name (opened from the link). */
+  docs?: { label: string; ok: boolean; file?: string }[];
   payoutName?: string;
-  rog?: DocReview;
-  rogFile?: string;
-  cor?: DocReview;
-  corFile?: string;
   payoutStatus?: 'Released' | 'On Hold' | 'Pending';
 }
 
@@ -164,13 +167,12 @@ export interface PayoutClaim {
   yearLevel: string;
   barangay: string;
   amount: number;
-  /** Uploaded file name and the review result for each requirement. */
+  /** Uploaded file names. A requirement is met once its file is uploaded. */
   reportOfGradeFile?: string;
-  reportOfGradeStatus: DocReview;
   corFile?: string;
-  corStatus: DocReview;
-  /** Derived: both Passed = Eligible, any Rejected = Not Eligible, otherwise Pending Review. */
-  eligibilityStatus: 'Eligible' | 'Not Eligible' | 'Pending Review';
+  /** Derived: both files uploaded = Eligible, otherwise Pending Review. */
+  eligibilityStatus: 'Eligible' | 'Pending Review';
+  /** Claimed and On Hold can only be set once both files are uploaded. */
   claimStatus: 'Claimed' | 'Not Claimed' | 'On Hold';
   /** Application batch the scholar came from (display only). */
   scholarBatchName?: string;

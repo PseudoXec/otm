@@ -3,14 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { UserRole } from '../../../models/auth.models';
-
-type DemoUserType = 'admin' | 'staff' | 'multi' | 'pending';
+import { ToastService } from '../../../services/toast.service';
+import { BusyDirective } from '../../shared/feedback/busy.directive';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, BusyDirective],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
@@ -18,6 +17,7 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   // View state
   readonly activeView = signal<'login' | 'signup' | 'forgot'>('login');
@@ -47,26 +47,8 @@ export class LoginComponent {
     this.showPassword.update((val) => !val);
   }
 
-  // Quick Demo Autofill & Login for seamless reviewer testing
-  quickLoginAs(type: DemoUserType): void {
-    const creds: Record<DemoUserType, { e: string; p: string; role?: UserRole }> = {
-      admin: { e: 'admin@victoria.gov.ph', p: 'password123', role: 'admin' },
-      staff: { e: 'staff@victoria.gov.ph', p: 'password123', role: 'staff' },
-      multi: { e: 'markvillanueva@victoria.gov.ph', p: 'password123' },
-      pending: { e: 'anabautista@victoria.gov.ph', p: 'password123' }
-    };
-
-    const target = creds[type];
-    this.loginForm.patchValue({
-      email: target.e,
-      password: target.p
-    });
-
-    this.submitLogin(target.role);
-  }
-
-  submitLogin(explicitRole?: UserRole): void {
-    if (this.loginForm.invalid && !explicitRole) {
+  submitLogin(): void {
+    if (this.loginForm.invalid) {
       this.errorMessage.set('Please enter a valid email and password.');
       return;
     }
@@ -79,12 +61,12 @@ export class LoginComponent {
     this.authService
       .login({
         email: email || '',
-        password: password || '',
-        role: explicitRole
+        password: password || ''
       })
       .subscribe({
         next: (res) => {
           this.isLoading.set(false);
+          this.toast.success(`Welcome back, ${res.user.name}.`);
           this.authService.navigateToRoleDashboard(res.user);
         },
         error: (err) => {
@@ -122,6 +104,7 @@ export class LoginComponent {
       .subscribe({
         next: (res) => {
           this.isLoading.set(false);
+          this.toast.success('Your account was created.');
           // Directly routes to pending-access or role dashboard
           this.authService.navigateToRoleDashboard(res.user);
         },
@@ -146,6 +129,7 @@ export class LoginComponent {
       next: (res) => {
         this.isLoading.set(false);
         this.successMessage.set(res.message);
+        this.toast.success(res.message);
       },
       error: (err) => {
         this.isLoading.set(false);

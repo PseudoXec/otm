@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ScholarsComponent } from './scholars.component';
 import { AdminDataService } from '../../../services/admin-data.service';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Scholar } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
 
@@ -27,14 +27,14 @@ describe('ScholarsComponent', () => {
     },
     timeline: [
       { id: 't-app', kind: 'application', label: 'Application', status: 'Passed' },
-      { id: 't0', kind: 'semester', label: '1st Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't1', kind: 'semester', label: '1st Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't2', kind: 'semester', label: '2nd Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't3', kind: 'semester', label: '2nd Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't4', kind: 'semester', label: '3rd Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't5', kind: 'semester', label: '3rd Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't6', kind: 'semester', label: '4th Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
-      { id: 't7', kind: 'semester', label: '4th Year - 2nd Sem', status: 'Pending', rog: 'Pending', cor: 'Pending', payoutStatus: 'Pending' }
+      { id: 't0', kind: 'semester', label: '1st Year - 1st Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't1', kind: 'semester', label: '1st Year - 2nd Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't2', kind: 'semester', label: '2nd Year - 1st Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't3', kind: 'semester', label: '2nd Year - 2nd Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't4', kind: 'semester', label: '3rd Year - 1st Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't5', kind: 'semester', label: '3rd Year - 2nd Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't6', kind: 'semester', label: '4th Year - 1st Sem', status: 'Passed', docs: [{ label: 'Report of Grade', ok: true, file: 'rog.pdf' }, { label: 'COR', ok: true, file: 'cor.pdf' }], payoutStatus: 'Released' },
+      { id: 't7', kind: 'semester', label: '4th Year - 2nd Sem', status: 'Pending', docs: [{ label: 'Report of Grade', ok: false, file: undefined }, { label: 'COR', ok: false, file: undefined }], payoutStatus: 'Pending' }
     ]
   };
 
@@ -85,5 +85,38 @@ describe('ScholarsComponent', () => {
     component.closeProfileModal();
     expect(component.isScholarProfileModalOpen()).toBe(false);
     expect(component.selectedScholar()).toBeNull();
+  });
+
+  it('shows an error state with Retry when loading fails, then recovers', () => {
+    mockAdminDataService.getScholars.mockReturnValueOnce(throwError(() => new Error('Server down.')));
+    const fixture = TestBed.createComponent(ScholarsComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.loadError()).toBe('Server down.');
+    expect(component.loading()).toBe(false);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-error-state')).toBeTruthy();
+
+    component.refreshScholars();
+    fixture.detectChanges();
+    expect(component.loadError()).toBeNull();
+    expect(el.querySelector('app-error-state')).toBeNull();
+  });
+
+  it('distinguishes "no scholars yet" from "no match for filters"', () => {
+    mockAdminDataService.getScholars.mockReturnValueOnce(of([]));
+    const fixture = TestBed.createComponent(ScholarsComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-empty-state')?.textContent).toContain('No scholars yet');
+
+    fixture.componentInstance.scholars.set([mockScholar]);
+    fixture.componentInstance.scholarSearch.set('zzz');
+    fixture.detectChanges();
+    expect(el.querySelector('app-empty-state')?.textContent).toContain('No scholars match your filters');
+    fixture.componentInstance.clearFilters();
+    fixture.detectChanges();
+    expect(el.querySelector('app-empty-state')).toBeNull();
   });
 });

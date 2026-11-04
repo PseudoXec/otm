@@ -13,10 +13,10 @@
 /* ─── Top Header ───────────────────────────────────────────── */
 
 /* ─── 4 KPI Stat Cards ─────────────────────────────────────── */
-.kpi-cards-grid {
+.counter-cards-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
+  gap: 1.5rem;
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
@@ -347,6 +347,7 @@
 .results-summary { font-size: 0.8125rem; color: var(--text-muted); font-weight: 600; .pass { color: var(--color-primary); } .fail { color: #b91c1c; } }
 .results-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .results-search { min-width: 14rem; }
+.results-progress { flex: 1 1 100%; order: 3; }
 
 /* Results modal: fit the table inside the modal, style the search box */
 .results-table-container {
@@ -372,3 +373,15 @@
   &:hover { border-color: var(--color-primary); }
   &:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-ring); }
 }
+
+/* ─── Already assigned (undo a misclick) ────────────────────── */
+.assigned-section { margin-top: 1rem; }
+.assigned-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); color: var(--text-gray-900); margin-bottom: 0.5rem; }
+.assigned-box { border: 1px solid var(--border-medium); border-radius: var(--radius-xl); max-height: 200px; overflow-y: auto; background: var(--bg-card); }
+.assigned-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 1.15rem; border-bottom: 1px solid var(--border-color); &:last-child { border-bottom: none; } }
+.assigned-meta { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.assigned-name { font-size: var(--font-size-base); font-weight: var(--font-weight-bold); color: var(--text-gray-900); }
+.assigned-info { font-size: var(--font-size-label-sm); color: var(--text-gray-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assigned-locked { flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); background: var(--bg-muted); padding: 0.15rem 0.6rem; border-radius: 999px; }
+.btn-remove-assigned { flex-shrink: 0; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--color-danger); background: var(--bg-card); color: var(--color-danger); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); cursor: pointer; transition: var(--transition-ui); &:hover { background: var(--color-danger); color: var(--bg-card); } &:disabled { opacity: 0.6; cursor: not-allowed; } }
+.assigned-empty { padding: 1.25rem; text-align: center; color: var(--text-light); font-size: var(--font-size-sm); font-style: italic; }

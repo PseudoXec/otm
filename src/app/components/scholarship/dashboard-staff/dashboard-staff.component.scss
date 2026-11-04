@@ -7,10 +7,7 @@
   height: 100vh;
   max-height: 100vh;
   overflow: hidden;
-  background-color: var(--bg-app);
-  background-image:
-    radial-gradient(900px 420px at 100% -10%, var(--color-primary-soft), transparent 70%),
-    radial-gradient(700px 360px at 30% 110%, var(--color-primary-ice), transparent 70%);
+  background: var(--bg-page-brand);
 }
 
 .main-content {
@@ -558,11 +555,12 @@
 /* Document checklist cards */
 .doc-check-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .doc-check-item {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -587,6 +585,7 @@
 
   .doc-check-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 
@@ -608,6 +607,23 @@
 }
 
 .hidden-checkbox { display: none; }
+
+/* Upload button inside each document card */
+.doc-upload-pill {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-primary);
+  color: var(--color-primary-dark);
+  background: var(--bg-card);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+.doc-check-item .doc-check-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-check-item .doc-check-name { white-space: nowrap; }
+.doc-check-item .doc-upload-pill, .doc-check-item .doc-check-mark { flex-shrink: 0; }
+.doc-upload-error { margin: 0.5rem 0 0; font-size: var(--font-size-xs); color: var(--color-danger); }
+.doc-file-link { color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
 
 /* Read-only status notice in edit modal */
 .status-notice-box {
@@ -986,15 +1002,6 @@
   .btn-primary { flex-shrink: 0; white-space: nowrap; }
 }
 
-/* Application batches */
-.batch-panel { padding: 1.25rem 1.5rem; }
-.batch-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-bottom: 0.9rem; }
-.batch-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--bg-secondary); }
-.batch-summary { font-size: 0.8125rem; color: var(--text-muted); font-weight: 600; }
-.batch-action-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.batch-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
-.batch-select-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.batch-select-label { font-size: 0.8125rem; font-weight: 700; color: var(--text-muted); }
 
 /* Two-line table cells (name + ref, school + course) */
 .cell-name-box,
@@ -1002,3 +1009,30 @@
 .cell-primary-text { font-weight: 600; color: var(--text-main); }
 .cell-sub-text { font-size: 0.75rem; color: var(--text-muted); }
 .nowrap { white-space: nowrap; }
+
+/* Application batches panel */
+.batch-panel {
+  display: flex; flex-direction: column; gap: 1.1rem; padding: 1.4rem 1.6rem;
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--shadow-soft);
+}
+.batch-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 1.5rem; }
+.batch-panel-title { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+.batch-panel-icon {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px;
+  background: var(--color-primary-subtle); color: var(--color-primary);
+}
+.batch-panel-heading { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+.batch-panel-sub { margin: 0.15rem 0 0; font-size: 0.8125rem; color: var(--text-muted); }
+.batch-panel-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.batch-empty {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 1.4rem;
+  border: 1.5px dashed var(--border-color); border-radius: 16px; background: var(--bg-muted);
+}
+.batch-empty-icon {
+  width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px;
+  background: var(--color-primary-subtle); color: var(--color-primary);
+}
+.batch-empty-text { display: flex; flex-direction: column; gap: 0.15rem; flex: 1 1 16rem; min-width: 0; strong { color: var(--text-main); } span { font-size: 0.8125rem; color: var(--text-muted); } }
+.batch-hint { margin: 0; font-size: 0.8125rem; color: var(--text-muted); }
+.batch-action-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.batch-action-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }

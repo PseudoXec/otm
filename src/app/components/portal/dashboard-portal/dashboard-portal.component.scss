@@ -25,12 +25,14 @@
     gap: 0.875rem;
 
     .brand-emblem {
-      width: 36px;
-      height: 36px;
+      width: 48px;
+      height: 48px;
 
-      .diamond-icon {
-        width: 32px;
-        height: 32px;
+      .brand-logo {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.2));
       }
     }
 
@@ -306,8 +308,8 @@
 /* ==========================================================================
    Premium layer - hero on the left, dashboards as a numbered ledger
    ========================================================================== */
-.portal-layout { background: transparent; min-height: 100vh; }
-.portal-header { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: var(--hairline); position: sticky; top: 0; z-index: 20; }
+.portal-layout { background: var(--bg-page-brand); min-height: 100vh; }
+.portal-header { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 3px solid var(--brand-yellow); position: sticky; top: 0; z-index: 20; }
 
 .portal-main {
   display: grid;
@@ -430,7 +432,7 @@
   right: -12vw;
   top: -18vh;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(14, 169, 155, 0.16), transparent 72%);
+  background: radial-gradient(closest-side, rgba(255, 241, 0, 0.3), transparent 72%);
   translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
 }
 .backdrop-mark {
@@ -438,10 +440,134 @@
   width: clamp(280px, 46vw, 640px);
   right: clamp(-6rem, -4vw, -1rem);
   bottom: -6vh;
-  color: var(--color-primary);
-  opacity: 0.032;
+  opacity: 0.07;
   translate: calc(var(--px) * -22px) calc(var(--py) * -16px);
 }
 @media (max-width: 959px), (hover: none) {
   .backdrop-glow, .backdrop-mark { translate: none; }
+}
+
+/* Portal user bar */
+.portal-user-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.portal-avatar-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 2px solid var(--color-primary-ring, #a7f3d0);
+  overflow: hidden; cursor: pointer; padding: 0;
+  background: var(--color-primary-subtle, #e8f5f2);
+  flex-shrink: 0; transition: border-color 0.15s ease;
+  &:hover { border-color: var(--color-primary, #00796b); }
+}
+.portal-avatar-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.portal-avatar-initials {
+  width: 100%; height: 100%; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 800;
+  color: var(--color-primary, #00796b);
+}
+.portal-user-info {
+  display: flex; flex-direction: column; gap: 0.1rem;
+}
+.portal-user-name {
+  font-size: 0.875rem; font-weight: 700;
+  color: var(--text-main, #1f2937);
+}
+.portal-user-role {
+  font-size: 0.72rem; color: var(--color-primary, #00796b); font-weight: 600;
+}
+.portal-signout-btn {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 7px; background: transparent;
+  font-size: 0.775rem; font-weight: 600;
+  color: var(--text-secondary, #6b7280);
+  cursor: pointer; transition: background 0.15s ease;
+  &:hover { background: var(--bg-hover, #f3f4f6); }
+}
+
+/* Profile modal */
+.profile-modal-backdrop {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(15,23,42,0.5); backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+}
+.profile-modal-panel {
+  background: var(--bg-card, #fff); border-radius: 16px;
+  width: 100%; max-width: 440px; padding: 1.75rem;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+  max-height: 90vh; overflow-y: auto;
+}
+.profile-modal-title {
+  font-size: 1.1rem; font-weight: 800;
+  color: var(--text-main, #1f2937); margin: 0 0 1.25rem;
+}
+.profile-avatar-section {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.5rem; margin-bottom: 1.25rem;
+}
+.profile-avatar-wrap { position: relative; width: 80px; height: 80px; }
+.profile-avatar-img {
+  width: 80px; height: 80px; border-radius: 50%;
+  object-fit: cover; border: 3px solid var(--color-primary-ring, #a7f3d0);
+}
+.profile-avatar-placeholder {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--color-primary-subtle, #e8f5f2);
+  border: 3px solid var(--color-primary-ring, #a7f3d0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; font-weight: 800; color: var(--color-primary, #00796b);
+}
+.profile-avatar-upload {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(0,0,0,0.42); display: flex;
+  align-items: center; justify-content: center;
+  color: #fff; opacity: 0; cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.profile-avatar-wrap:hover .profile-avatar-upload { opacity: 1; }
+.profile-avatar-hint { font-size: 0.72rem; color: var(--text-muted, #9ca3af); }
+.profile-field { margin-bottom: 0.9rem; }
+.profile-label {
+  display: block; font-size: 0.8rem; font-weight: 600;
+  color: #374151; margin-bottom: 0.3rem;
+}
+.profile-readonly {
+  font-size: 0.8125rem; color: #6b7280;
+  background: #f9fafb; border: 1px solid #e5e7eb;
+  border-radius: 8px; padding: 0.5rem 0.75rem;
+}
+.profile-input {
+  width: 100%; border: 1px solid #e5e7eb; border-radius: 8px;
+  padding: 0.55rem 0.75rem; font-size: 0.8125rem;
+  color: #1f2937; background: #fff; outline: none;
+  font-family: inherit; box-sizing: border-box;
+  transition: border-color 0.15s ease;
+  &:focus { border-color: #00796b; box-shadow: 0 0 0 2px rgba(0,121,107,0.15); }
+}
+.profile-error {
+  font-size: 0.8rem; color: #b91c1c;
+  font-weight: 600; margin: 0 0 0.75rem;
+}
+.profile-modal-footer {
+  display: flex; justify-content: flex-end; gap: 0.65rem;
+  margin-top: 1.25rem; padding-top: 1rem;
+  border-top: 1px solid #f3f4f6;
+}
+.profile-btn-cancel {
+  padding: 0.55rem 1.1rem; background: transparent;
+  color: #6b7280; border: 1px solid #e5e7eb;
+  border-radius: 7px; font-size: 0.775rem;
+  font-weight: 700; cursor: pointer;
+  &:hover { background: #f3f4f6; }
+}
+.profile-btn-save {
+  padding: 0.55rem 1.25rem; background: #00796b;
+  color: #fff; border: none; border-radius: 7px;
+  font-size: 0.775rem; font-weight: 700; cursor: pointer;
+  &:hover { background: #00695c; }
 }

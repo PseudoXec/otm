@@ -1,19 +1,28 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
+import { BatchMeta } from '../../shared/batch-card/batch-card.component';
+import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AdminDataService } from '../../../services/admin-data.service';
+import { ToastService } from '../../../services/toast.service';
+import { ConfirmService } from '../../../services/confirm.service';
 import { ExamSchedule, ExamBatch, ExamAttendee, Applicant, ApplicantBatch } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { ToggleGroupComponent, ToggleOption } from '../../shared/toggle-group/toggle-group.component';
+import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
+import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
+import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
+import { BusyDirective } from '../../shared/feedback/busy.directive';
+import { ProgressComponent } from '../../shared/feedback/progress.component';
 
 @Component({
   selector: 'app-exam-management',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent],
+  imports: [StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent],
   templateUrl: './exam-management.component.html',
   styleUrls: ['./exam-management.component.scss']
 })
@@ -51,12 +60,13 @@ export class ExamManagementComponent implements OnInit {
   readonly totalPassed = computed(() => this.examSchedules().reduce((sum, e) => sum + (e.passedCount || 0), 0));
   readonly totalFailed = computed(() => this.examSchedules().reduce((sum, e) => sum + (e.failedCount || 0), 0));
 
-  readonly notice = signal<{ text: string; error: boolean } | null>(null);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private flash(text: string, error = false): void {
-    this.notice.set({ text, error });
-    setTimeout(() => this.notice.set(null), 4500);
+    if (error) this.toast.error(text);
+    else this.toast.success(text);
   }
-  private readonly fail = (e: unknown) => this.flash(e instanceof Error ? e.message : 'Something went wrong.', true);
+  private readonly fail = (e: unknown) => this.toast.error(e);
   private localIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -144,11 +154,20 @@ export class ExamManagementComponent implements OnInit {
     const list = this.selectedBatchAttendees();
     return q ? list.filter((a) => a.applicantName.toLowerCase().includes(q) || a.school.toLowerCase().includes(q)) : list;
   });
+  /** True while the exam list is being fetched. */
+  readonly loadingExams = signal<boolean>(true);
+  readonly examsError = signal<string | null>(null);
+  readonly loadingBatches = signal<boolean>(false);
+  readonly batchesError = signal<string | null>(null);
+  /** True while a create / assign / save request is running. */
+  readonly saving = signal<boolean>(false);
+
   readonly resultsSummary = computed(() => {
     const l = this.selectedBatchAttendees();
     return {
       total: l.length,
       present: l.filter((a) => a.status === 'Present').length,
+      recorded: l.filter((a) => a.status === 'Present' && a.score !== undefined && a.score !== null).length,
       passed: l.filter((a) => a.remarks === 'Passed').length,
       failed: l.filter((a) => a.remarks === 'Failed').length
     };
@@ -174,14 +193,35 @@ export class ExamManagementComponent implements OnInit {
   readonly pageSize = 10;
   readonly pagedExams = computed(() => paginate(this.filteredExams(), this.currentPage(), this.pageSize));
   readonly pagedBatches = computed(() => paginate(this.examBatches(), this.currentPage(), this.pageSize));
+  /** Batch cards: the batch plus its (memoised) detail rows. */
+  readonly pagedBatchCards = computed(() =>
+    this.pagedBatches().map((batch) => ({
+      batch,
+      meta: [
+        { icon: 'calendar', label: 'Date', value: batch.dateScheduled },
+        { icon: 'clock', label: 'Time', value: batch.timeOfExam },
+        { icon: 'pin', label: 'Venue', value: batch.venue },
+        { icon: 'users', label: 'Assigned', value: `${batch.assignedCount} applicant${batch.assignedCount === 1 ? '' : 's'}` }
+      ] as BatchMeta[]
+    }))
+  );
+  readonly trackBatch = (_: number, c: { batch: ExamBatch }) => c.batch.id;
 
   ngOnInit(): void {
     this.loadExams();
   }
 
   loadExams(): void {
-    this.adminDataService.getExamSchedules().subscribe((schedules) => {
-      this.examSchedules.set(schedules);
+    this.examsError.set(null);
+    this.adminDataService.getExamSchedules().subscribe({
+      next: (schedules) => {
+        this.examSchedules.set(schedules);
+        this.loadingExams.set(false);
+      },
+      error: (e) => {
+        this.loadingExams.set(false);
+        this.examsError.set(this.toast.messageOf(e));
+      }
     });
   }
 
@@ -219,6 +259,8 @@ export class ExamManagementComponent implements OnInit {
       }
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.adminDataService
       .createExamSchedule({
         examName: val.examName!,
@@ -228,21 +270,30 @@ export class ExamManagementComponent implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.saving.set(false);
           this.isScheduleModalOpen.set(false);
+          this.flash(`${val.examName} was scheduled.`);
           this.loadExams();
         },
-        error: this.fail
+        error: (e) => {
+          this.saving.set(false);
+          this.fail(e);
+        }
       });
   }
 
-  deleteExam(exam: ExamSchedule, event: Event): void {
+  async deleteExam(exam: ExamSchedule, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!confirm(`Are you sure you want to delete "${exam.examName}"?`)) return;
-
-    this.adminDataService.deleteExamSchedule(exam.id).subscribe({
-      next: () => this.loadExams(),
-      error: this.fail
+    const ok = await this.confirm.danger({
+      title: 'Delete exam schedule?',
+      message: `Delete "${exam.examName}" and everything scheduled under it?`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete exam',
+      action: () => this.adminDataService.deleteExamSchedule(exam.id)
     });
+    if (!ok) return;
+    this.flash(`"${exam.examName}" was deleted.`);
+    this.loadExams();
   }
 
   // ==========================================
@@ -263,9 +314,25 @@ export class ExamManagementComponent implements OnInit {
   }
 
   loadBatches(examId: string): void {
-    this.adminDataService.getExamBatches(examId).subscribe((batches) => {
-      this.examBatches.set(batches);
+    this.loadingBatches.set(true);
+    this.batchesError.set(null);
+    this.adminDataService.getExamBatches(examId).subscribe({
+      next: (batches) => {
+        this.examBatches.set(batches);
+        this.loadingBatches.set(false);
+      },
+      error: (e) => {
+        this.loadingBatches.set(false);
+        this.batchesError.set(this.toast.messageOf(e));
+      }
     });
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.filterExam.set('All Exams');
+    this.filterDate.set('');
+    this.filterStatus.set('All Status');
   }
 
   /** Re-reads the open exam, its batches and the exam list so every number stays in sync. */
@@ -328,6 +395,8 @@ export class ExamManagementComponent implements OnInit {
       formattedTime = `${h12}:${mStr} ${ampm}`;
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.adminDataService
       .createExamBatch(
         exam.id,
@@ -341,23 +410,32 @@ export class ExamManagementComponent implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.saving.set(false);
           this.isAddBatchModalOpen.set(false);
+          this.flash(`${val.batchName} was added.`);
           this.refreshDetail();
         },
-        error: this.fail
+        error: (e) => {
+          this.saving.set(false);
+          this.fail(e);
+        }
       });
   }
 
-  deleteBatch(batch: ExamBatch, event: Event): void {
+  async deleteBatch(batch: ExamBatch, event: Event): Promise<void> {
     event.stopPropagation();
     const exam = this.selectedExam();
     if (!exam) return;
-    if (!confirm(`Are you sure you want to delete "${batch.batchName}"?`)) return;
-
-    this.adminDataService.deleteExamBatch(exam.id, batch.id).subscribe({
-      next: () => this.refreshDetail(),
-      error: this.fail
+    const ok = await this.confirm.danger({
+      title: 'Delete batch?',
+      message: `Delete "${batch.batchName}"? Its assigned applicants will go back to the eligible list.`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete batch',
+      action: () => this.adminDataService.deleteExamBatch(exam.id, batch.id)
     });
+    if (!ok) return;
+    this.flash(`"${batch.batchName}" was deleted.`);
+    this.refreshDetail();
   }
 
   // ==========================================
@@ -370,10 +448,40 @@ export class ExamManagementComponent implements OnInit {
     this.assignSearchQuery.set('');
     this.assignApplicationBatch.set('');
     this.selectedApplicantIds.set(new Set());
+    this.assignedAttendees.set([]);
     // Only approved (Eligible for Examination) applicants who are not already in this exam.
     this.adminDataService.getEligibleForExam(exam.id).subscribe((eligible) => {
       this.eligibleApplicants.set(eligible);
       this.isAssignModalOpen.set(true);
+    });
+    this.adminDataService.getExamAttendees(batch.id).subscribe((a) => this.assignedAttendees.set(a));
+  }
+
+  /** Who is already in the batch being assigned to, so a misclick can be undone. */
+  readonly assignedAttendees = signal<ExamAttendee[]>([]);
+
+  /** Results already saved for this person, so they can't be taken out any more. */
+  isAttendeeLocked(a: ExamAttendee): boolean {
+    return a.status !== 'Pending' || a.score !== undefined || this.selectedBatch()?.status === 'Completed';
+  }
+
+  removeAssigned(a: ExamAttendee): void {
+    const batch = this.selectedBatch();
+    const exam = this.selectedExam();
+    if (!batch || !exam || this.saving()) return;
+    this.saving.set(true);
+    this.adminDataService.unassignApplicantFromExamBatch(batch.id, a.applicantId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.flash(`${a.applicantName} was removed from ${batch.batchName}.`, false);
+        this.adminDataService.getExamAttendees(batch.id).subscribe((list) => this.assignedAttendees.set(list));
+        this.adminDataService.getEligibleForExam(exam.id).subscribe((list) => this.eligibleApplicants.set(list));
+        this.refreshDetail();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
 
@@ -415,9 +523,12 @@ export class ExamManagementComponent implements OnInit {
   submitAssignApplicants(): void {
     const batch = this.selectedBatch();
     if (!batch) return;
+    if (this.saving()) return;
     const ids = [...this.selectedApplicantIds()];
+    this.saving.set(true);
     this.adminDataService.assignApplicantsToExamBatch(batch.id, ids).subscribe({
       next: ({ added, skipped }) => {
+        this.saving.set(false);
         this.isAssignModalOpen.set(false);
         this.selectedBatch.set(null);
         this.flash(
@@ -428,6 +539,7 @@ export class ExamManagementComponent implements OnInit {
         this.refreshDetail();
       },
       error: (e) => {
+        this.saving.set(false);
         this.isAssignModalOpen.set(false);
         this.selectedBatch.set(null);
         this.fail(e);
@@ -488,17 +600,32 @@ export class ExamManagementComponent implements OnInit {
     }
     this.bump();
   }
-  saveBatchResults(): void {
+  async saveBatchResults(): Promise<void> {
     const batch = this.selectedBatch();
-    if (!batch) return;
+    if (!batch || this.saving()) return;
+    const missing = this.resultsSummary().present - this.resultsSummary().recorded;
+    if (missing > 0) {
+      const ok = await this.confirm.ask({
+        title: 'Some scores are missing',
+        message: `${missing} present attendee${missing === 1 ? ' has' : 's have'} no score yet and will stay Pending.`,
+        detail: 'You can come back and record them later.',
+        confirmText: 'Save anyway'
+      });
+      if (!ok) return;
+    }
+    this.saving.set(true);
     this.adminDataService.saveExamResults(batch.id, this.selectedBatchAttendees()).subscribe({
       next: () => {
         const s = this.resultsSummary();
+        this.saving.set(false);
         this.closeBatchResults();
         this.flash(`Results saved: ${s.passed} passed, ${s.failed} failed. Passed applicants are now scholars.`);
         this.refreshDetail();
       },
-      error: this.fail
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
   setPage(page: number): void {

@@ -18,8 +18,20 @@
   --color-primary-ring: #a7f3d0;
   --color-primary-accent: #059669;
 
+  /* ---------------- Brand Yellow (from the Victoria municipal seal) ---------------- */
+  --brand-yellow: #fff100;
+  --brand-yellow-deep: #f2c400;
+  --brand-yellow-soft: #fff9b8;
+  --brand-yellow-wash: #fffbe3;
+  --brand-yellow-glow: rgba(255, 241, 0, 0.38);
+  --bg-page-brand:
+    radial-gradient(900px 420px at 100% -10%, var(--brand-yellow-glow), transparent 70%),
+    radial-gradient(700px 360px at 0% 110%, rgba(255, 241, 0, 0.2), transparent 70%),
+    radial-gradient(800px 400px at 45% 125%, var(--color-primary-soft), transparent 70%),
+    var(--bg-app);
+
   /* ---------------- Neutrals & Backgrounds ---------------- */
-  --bg-app: #f4f6f8;
+  --bg-app: #f7f6ee;
   --bg-card: #ffffff;
   --bg-muted: #f8fafc;
   --bg-secondary: #f1f5f9;

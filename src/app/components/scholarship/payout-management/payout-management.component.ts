@@ -1,19 +1,27 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
+import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
+import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AdminDataService } from '../../../services/admin-data.service';
-import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar, DocReview } from '../../../models/scholarship.models';
+import { ToastService } from '../../../services/toast.service';
+import { ConfirmService } from '../../../services/confirm.service';
+import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
+import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
+import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
+import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
+import { BusyDirective } from '../../shared/feedback/busy.directive';
 
 @Component({
   selector: 'app-payout-management',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent],
+  imports: [BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective],
   templateUrl: './payout-management.component.html',
   styleUrls: ['./payout-management.component.scss']
 })
@@ -50,12 +58,13 @@ export class PayoutManagementComponent implements OnInit {
     return Math.max(0, assigned - this.scholarsPaid() - this.scholarsOnHold());
   });
 
-  readonly notice = signal<{ text: string; error: boolean } | null>(null);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private flash(text: string, error = false): void {
-    this.notice.set({ text, error });
-    setTimeout(() => this.notice.set(null), 4500);
+    if (error) this.toast.error(text);
+    else this.toast.success(text);
   }
-  private readonly fail = (e: unknown) => this.flash(e instanceof Error ? e.message : 'Something went wrong.', true);
+  private readonly fail = (e: unknown) => this.toast.error(e);
   private localIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -162,8 +171,8 @@ export class PayoutManagementComponent implements OnInit {
   // Verify Eligibility Form
   readonly verifyRogFile = signal<string>('');
   readonly verifyCorFile = signal<string>('');
-  readonly verifyRogStatus = signal<DocReview>('Not uploaded');
-  readonly verifyCorStatus = signal<DocReview>('Not uploaded');
+  /** Claimed / Not Claimed / On Hold can only be chosen once both files are uploaded. */
+  readonly verifyBothUploaded = computed(() => !!this.verifyRogFile() && !!this.verifyCorFile());
   readonly verifyClaimStatus = signal<'Claimed' | 'Not Claimed' | 'On Hold'>('Claimed');
   readonly verifyError = signal<string>('');
 
@@ -172,6 +181,40 @@ export class PayoutManagementComponent implements OnInit {
   readonly pageSize = 10;
   readonly pagedPayouts = computed(() => paginate(this.filteredPayouts(), this.currentPage(), this.pageSize));
   readonly pagedBatches = computed(() => paginate(this.payoutBatches(), this.currentPage(), this.pageSize));
+  readonly pagedBatchCards = computed(() =>
+    this.pagedBatches().map((batch) => ({
+      batch,
+      meta: [
+        { icon: 'calendar', label: 'Date', value: batch.dateScheduled },
+        { icon: 'clock', label: 'Time', value: batch.timeOfPayout },
+        { icon: 'pin', label: 'Venue', value: batch.venue },
+        { icon: 'users', label: 'Assigned', value: `${batch.assignedCount} scholar${batch.assignedCount === 1 ? '' : 's'}` }
+      ] as BatchMeta[]
+    }))
+  );
+  readonly trackBatch = (_: number, c: { batch: PayoutBatch }) => c.batch.id;
+
+  /** Header of the claims screen, always in step with the claims shown below it. */
+  readonly claimsSummary = computed(() => {
+    const claims = this.payoutClaims();
+    const claimed = claims.filter((c) => c.claimStatus === 'Claimed').length;
+    return {
+      total: claims.length,
+      claimed,
+      status: claims.length > 0 && claimed === claims.length ? 'Completed' : 'Incomplete'
+    };
+  });
+  readonly claimsHeaderMeta = computed<BatchMeta[]>(() => {
+    const b = this.selectedBatch();
+    if (!b) return [];
+    const total = this.claimsSummary().total;
+    return [
+      { icon: 'calendar', label: 'Date', value: b.dateScheduled },
+      { icon: 'clock', label: 'Time', value: b.timeOfPayout },
+      { icon: 'pin', label: 'Venue', value: b.venue },
+      { icon: 'users', label: 'Assigned', value: `${total} scholar${total === 1 ? '' : 's'}` }
+    ];
+  });
   readonly pagedClaims = computed(() => paginate(this.payoutClaims(), this.currentPage(), this.pageSize));
 
   ngOnInit(): void {
@@ -179,9 +222,25 @@ export class PayoutManagementComponent implements OnInit {
     this.loadScholars();
   }
 
+  /** True while the payout list is being fetched. */
+  readonly loadingPayouts = signal<boolean>(true);
+  readonly payoutsError = signal<string | null>(null);
+  readonly loadingBatches = signal<boolean>(false);
+  readonly batchesError = signal<string | null>(null);
+  /** True while a create / assign / save request is running. */
+  readonly saving = signal<boolean>(false);
+
   loadPayouts(): void {
-    this.adminDataService.getPayoutSchedules().subscribe((schedules) => {
-      this.payoutSchedules.set(schedules);
+    this.payoutsError.set(null);
+    this.adminDataService.getPayoutSchedules().subscribe({
+      next: (schedules) => {
+        this.payoutSchedules.set(schedules);
+        this.loadingPayouts.set(false);
+      },
+      error: (e) => {
+        this.loadingPayouts.set(false);
+        this.payoutsError.set(this.toast.messageOf(e));
+      }
     });
   }
 
@@ -223,6 +282,8 @@ export class PayoutManagementComponent implements OnInit {
       }
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.adminDataService
       .createPayoutSchedule({
         payoutName: val.payoutName!,
@@ -231,21 +292,30 @@ export class PayoutManagementComponent implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.saving.set(false);
           this.isScheduleModalOpen.set(false);
+          this.flash(`${val.payoutName} was scheduled.`);
           this.loadPayouts();
         },
-        error: this.fail
+        error: (e) => {
+          this.saving.set(false);
+          this.fail(e);
+        }
       });
   }
 
-  deletePayout(payout: PayoutSchedule, event: Event): void {
+  async deletePayout(payout: PayoutSchedule, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!confirm(`Are you sure you want to delete "${payout.payoutName}"?`)) return;
-
-    this.adminDataService.deletePayoutSchedule(payout.id).subscribe({
-      next: () => this.loadPayouts(),
-      error: this.fail
+    const ok = await this.confirm.danger({
+      title: 'Delete payout schedule?',
+      message: `Delete "${payout.payoutName}" and everything scheduled under it?`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete payout',
+      action: () => this.adminDataService.deletePayoutSchedule(payout.id)
     });
+    if (!ok) return;
+    this.flash(`"${payout.payoutName}" was deleted.`);
+    this.loadPayouts();
   }
 
   // ==========================================
@@ -266,9 +336,22 @@ export class PayoutManagementComponent implements OnInit {
   }
 
   loadBatches(payoutId: string): void {
-    this.adminDataService.getPayoutBatches(payoutId).subscribe((batches) => {
-      this.payoutBatches.set(batches);
+    this.loadingBatches.set(true);
+    this.batchesError.set(null);
+    this.adminDataService.getPayoutBatches(payoutId).subscribe({
+      next: (batches) => {
+        this.payoutBatches.set(batches);
+        this.loadingBatches.set(false);
+      },
+      error: (e) => {
+        this.loadingBatches.set(false);
+        this.batchesError.set(this.toast.messageOf(e));
+      }
     });
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
   }
 
   /** Re-reads the open payout, its batches and the payout list so every number stays in sync. */
@@ -330,6 +413,8 @@ export class PayoutManagementComponent implements OnInit {
       formattedTime = `${h12}:${mStr} ${ampm}`;
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.adminDataService
       .createPayoutBatch(
         payout.id,
@@ -343,23 +428,32 @@ export class PayoutManagementComponent implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.saving.set(false);
           this.isAddBatchModalOpen.set(false);
+          this.flash(`${val.batchName} was added.`);
           this.refreshDetail();
         },
-        error: this.fail
+        error: (e) => {
+          this.saving.set(false);
+          this.fail(e);
+        }
       });
   }
 
-  deleteBatch(batch: PayoutBatch, event: Event): void {
+  async deleteBatch(batch: PayoutBatch, event: Event): Promise<void> {
     event.stopPropagation();
     const payout = this.selectedPayout();
     if (!payout) return;
-    if (!confirm(`Are you sure you want to delete "${batch.batchName}"?`)) return;
-
-    this.adminDataService.deletePayoutBatch(payout.id, batch.id).subscribe({
-      next: () => this.refreshDetail(),
-      error: this.fail
+    const ok = await this.confirm.danger({
+      title: 'Delete batch?',
+      message: `Delete "${batch.batchName}"? Its assigned scholars will go back to the unassigned list.`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete batch',
+      action: () => this.adminDataService.deletePayoutBatch(payout.id, batch.id)
     });
+    if (!ok) return;
+    this.flash(`"${batch.batchName}" was deleted.`);
+    this.refreshDetail();
   }
 
   // ==========================================
@@ -373,10 +467,40 @@ export class PayoutManagementComponent implements OnInit {
     this.assignFilterYearLevel.set('Year Level');
     this.assignScholarBatch.set('');
     this.selectedScholarIds.set(new Set());
+    this.assignedClaims.set([]);
     // Only Active scholars who are not already in this payout.
     this.adminDataService.getEligibleScholarsForPayout(payout.id).subscribe((eligible) => {
       this.eligibleScholars.set(eligible);
       this.isAssignModalOpen.set(true);
+    });
+    this.adminDataService.getPayoutClaims(batch.id).subscribe((c) => this.assignedClaims.set(c));
+  }
+
+  /** Who is already in the batch being assigned to, so a misclick can be undone. */
+  readonly assignedClaims = signal<PayoutClaim[]>([]);
+
+  /** Files or a claim status already exist for this scholar, so they can't be taken out any more. */
+  isClaimLocked(c: PayoutClaim): boolean {
+    return !!c.reportOfGradeFile || !!c.corFile || c.claimStatus !== 'Not Claimed';
+  }
+
+  removeAssigned(c: PayoutClaim): void {
+    const batch = this.selectedBatch();
+    const payout = this.selectedPayout();
+    if (!batch || !payout || this.saving()) return;
+    this.saving.set(true);
+    this.adminDataService.unassignScholarFromPayoutBatch(batch.id, c.scholarId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.flash(`${c.scholarName} was removed from ${batch.batchName}.`);
+        this.adminDataService.getPayoutClaims(batch.id).subscribe((list) => this.assignedClaims.set(list));
+        this.adminDataService.getEligibleScholarsForPayout(payout.id).subscribe((list) => this.eligibleScholars.set(list));
+        this.refreshDetail();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
   closeAssignScholars(): void {
@@ -412,9 +536,11 @@ export class PayoutManagementComponent implements OnInit {
 
   submitAssignScholars(): void {
     const batch = this.selectedBatch();
-    if (!batch) return;
+    if (!batch || this.saving()) return;
+    this.saving.set(true);
     this.adminDataService.assignScholarsToPayoutBatch(batch.id, [...this.selectedScholarIds()]).subscribe({
       next: ({ added, skipped }) => {
+        this.saving.set(false);
         this.isAssignModalOpen.set(false);
         this.selectedBatch.set(null);
         this.flash(
@@ -424,6 +550,7 @@ export class PayoutManagementComponent implements OnInit {
         this.refreshDetail();
       },
       error: (e) => {
+        this.saving.set(false);
         this.isAssignModalOpen.set(false);
         this.selectedBatch.set(null);
         this.fail(e);
@@ -457,9 +584,7 @@ export class PayoutManagementComponent implements OnInit {
     this.selectedClaim.set(claim);
     this.verifyRogFile.set(claim.reportOfGradeFile ?? '');
     this.verifyCorFile.set(claim.corFile ?? '');
-    this.verifyRogStatus.set(claim.reportOfGradeStatus);
-    this.verifyCorStatus.set(claim.corStatus);
-    this.verifyClaimStatus.set(claim.claimStatus);
+    this.verifyClaimStatus.set(claim.reportOfGradeFile && claim.corFile ? claim.claimStatus : 'Not Claimed');
     this.verifyError.set('');
     this.isVerifyModalOpen.set(true);
   }
@@ -469,11 +594,7 @@ export class PayoutManagementComponent implements OnInit {
     this.selectedClaim.set(null);
   }
 
-  reviewVariant(status: DocReview): 'success' | 'warning' | 'danger' | 'neutral' {
-    return status === 'Passed' ? 'success' : status === 'Rejected' ? 'danger' : status === 'Pending' ? 'warning' : 'neutral';
-  }
-
-  /** Stores the chosen file's name (real storage needs the backend) and marks it as waiting for review. */
+  /** Stores the chosen file's name (real storage needs the backend). Uploading is all that is needed: there is no accept / reject step. */
   onFilePicked(which: 'rog' | 'cor', event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -485,42 +606,50 @@ export class PayoutManagementComponent implements OnInit {
     }
     this.verifyError.set('');
     (which === 'rog' ? this.verifyRogFile : this.verifyCorFile).set(file.name);
-    (which === 'rog' ? this.verifyRogStatus : this.verifyCorStatus).set('Pending');
   }
 
-  setReview(which: 'rog' | 'cor', status: 'Passed' | 'Rejected'): void {
-    const file = which === 'rog' ? this.verifyRogFile() : this.verifyCorFile();
-    if (!file) {
-      this.verifyError.set('Upload the file first, then accept or reject it.');
-      return;
-    }
-    this.verifyError.set('');
-    (which === 'rog' ? this.verifyRogStatus : this.verifyCorStatus).set(status);
+  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in AdminDataService.documentUrl. */
+  documentUrl(fileName: string): string {
+    return this.adminDataService.documentUrl(fileName);
   }
 
   saveVerifyEligibility(): void {
     const claim = this.selectedClaim();
     if (!claim) return;
-    const bothPassed = this.verifyRogStatus() === 'Passed' && this.verifyCorStatus() === 'Passed';
-    if (this.verifyClaimStatus() === 'Claimed' && !bothPassed) {
-      this.verifyError.set('Upload and accept both the report of grade and the COR before marking this scholar as Claimed.');
+    if (this.verifyClaimStatus() !== 'Not Claimed' && !this.verifyBothUploaded()) {
+      this.verifyError.set('Upload both the report of grade and the COR before setting the claim status.');
       return;
     }
 
-    claim.reportOfGradeFile = this.verifyRogFile() || undefined;
-    claim.reportOfGradeStatus = this.verifyRogFile() ? this.verifyRogStatus() : 'Not uploaded';
-    claim.corFile = this.verifyCorFile() || undefined;
-    claim.corStatus = this.verifyCorFile() ? this.verifyCorStatus() : 'Not uploaded';
-    claim.eligibilityStatus = bothPassed
-      ? 'Eligible'
-      : claim.reportOfGradeStatus === 'Rejected' || claim.corStatus === 'Rejected' ? 'Not Eligible' : 'Pending Review';
-    claim.claimStatus = this.verifyClaimStatus();
+    const draft: PayoutClaim = { ...claim };
+    draft.reportOfGradeFile = this.verifyRogFile() || undefined;
+    draft.corFile = this.verifyCorFile() || undefined;
+    draft.eligibilityStatus = this.verifyBothUploaded() ? 'Eligible' : 'Pending Review';
+    draft.claimStatus = this.verifyBothUploaded() ? this.verifyClaimStatus() : 'Not Claimed';
 
-    this.payoutClaims.update((list) =>
-      list.map((c) => (c.id === claim.id ? { ...claim } : c))
-    );
+    // Saved straight away: no second "save" step is needed on the claims screen.
+    const batch = this.selectedBatch();
+    if (!batch || this.saving()) return;
+    this.saving.set(true);
+    this.adminDataService.savePayoutBatchClaims(batch.id, [draft]).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.adminDataService.getPayoutClaims(batch.id).subscribe((claims) => this.payoutClaims.set(claims));
+        this.closeVerifyEligibility();
+        this.flash(`${claim.scholarName}'s requirements were saved.`);
+        this.refreshDetail();
+      },
+      error: (e: unknown) => {
+        this.saving.set(false);
+        this.verifyError.set(e instanceof Error ? e.message : 'Could not save.');
+      }
+    });
+  }
 
-    this.closeVerifyEligibility();
+  /** Leaves the claims screen. Every change was already saved when it was made. */
+  finishClaims(): void {
+    this.backToPayoutBatches();
+    this.refreshDetail();
   }
 
   saveAllBatchResults(): void {

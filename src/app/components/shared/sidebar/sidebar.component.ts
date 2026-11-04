@@ -61,9 +61,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     <aside class="sidebar" aria-label="Primary">
       <!-- Brand -->
       <button type="button" class="brand" (click)="selectSection(items[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
-        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor" />
-        </svg>
+        <img class="brand-mark" src="images/logo.png" alt="" aria-hidden="true" />
         <span class="brand-text">
           <span class="brand-title">VICTORIA</span>
           <span class="brand-sub">MEAP PORTAL</span>
@@ -103,6 +101,21 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
             <span class="user-role-badge" [ngClass]="user.role">{{ user.role | uppercase }}</span>
           </span>
         </div>
+        <button
+          type="button"
+          class="sidebar-logout sidebar-switch"
+          *ngIf="(user.dashboards?.length ?? 0) > 1"
+          (click)="goToDashboards()"
+          id="sidebar-switch-btn"
+          title="Back to dashboard selection"
+          aria-label="Back to dashboard selection">
+          <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
         <button type="button" class="sidebar-logout" (click)="onLogout()" id="sidebar-logout-btn" title="Sign out" aria-label="Sign out">
           <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -140,6 +153,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       z-index: 20;
       overflow: hidden;
       isolation: isolate;
+      border-right: 3px solid var(--brand-yellow);
+      background-image: radial-gradient(18rem 14rem at 0% 0%, rgba(255, 241, 0, 0.12), transparent 70%);
     }
 
     /* Signature: oversized brand mark bleeding off the bottom of the rail */
@@ -150,9 +165,9 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       width: 280px;
       height: 280px;
       z-index: -1;
-      opacity: 0.07;
+      opacity: 0.09;
       pointer-events: none;
-      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z' fill='white'/></svg>") no-repeat center / contain;
+      background: url('/images/logo.png') no-repeat center / contain;
     }
 
     /* ---------- Brand ---------- */
@@ -169,9 +184,11 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     }
 
     .brand-mark {
-      width: 40px;
-      height: 40px;
+      width: 46px;
+      height: 46px;
       flex-shrink: 0;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
       transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .brand:hover .brand-mark { transform: scale(1.06); }
@@ -189,8 +206,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       font-size: 0.625rem;
       font-weight: 700;
       letter-spacing: 0.14em;
-      color: var(--color-primary-ring);
-      opacity: 0.85;
+      color: var(--brand-yellow);
+      opacity: 0.95;
     }
 
     /* ---------- Navigation ---------- */
@@ -209,7 +226,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 241, 0, 0.6);
     }
 
     .nav-link {
@@ -240,7 +257,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       }
 
       &.active {
-        background: var(--color-primary-tint);
+        background: var(--brand-yellow);
         color: var(--color-primary-dark);
         font-weight: 700;
         box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35);
@@ -329,6 +346,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
 
       &:hover { background: rgba(254, 202, 202, 0.16); color: var(--color-danger-border); }
       &:focus-visible { outline: 2px solid var(--color-primary-ring); outline-offset: 2px; }
+
+      &.sidebar-switch:hover { background: var(--rail-hover); color: var(--rail-text-strong); }
     }
 
     /* ---------- Tablet: collapse to an icon rail ---------- */
@@ -355,7 +374,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
         max-height: none;
         flex-direction: row;
         padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
-        border-top: 1px solid var(--rail-line);
+        border-right: 0;
+        border-top: 3px solid var(--brand-yellow);
         box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
       }
       .sidebar::after, .brand, .nav-eyebrow, .sidebar-footer { display: none; }
@@ -418,7 +438,12 @@ export class SidebarComponent {
       .join('');
   }
 
+  /** Return to the dashboard picker without signing out. */
+  goToDashboards(): void {
+    this.router.navigate(['/portal']);
+  }
+
   onLogout(): void {
-    this.authService.logout().subscribe();
+    void this.authService.signOut();
   }
 }

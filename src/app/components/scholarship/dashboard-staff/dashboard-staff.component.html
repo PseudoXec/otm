@@ -1,4 +1,3 @@
-<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="dashboard-layout">
   <!-- Left Sidebar -->
   <app-sidebar
@@ -159,8 +158,16 @@
                     <app-badge [label]="a.examResult || a.status"></app-badge>
                   </td>
                 </tr>
-                <tr *ngIf="filteredApplicants().length === 0">
-                  <td colspan="6" class="empty-row">No applicants found</td>
+                <tr *ngIf="loadingApplicants() && !allApplicants().length && !loadError()">
+                  <td colspan="6"><app-skeleton [rows]="4" [cols]="5"></app-skeleton></td>
+                </tr>
+                <tr *ngIf="loadError() && !loadingApplicants()">
+                  <td colspan="6"><app-error-state title="Couldn't load applicants" [message]="loadError()!" (retry)="retryLoad()"></app-error-state></td>
+                </tr>
+                <tr *ngIf="!loadingApplicants() && !loadError() && allApplicants().length === 0">
+                  <td colspan="6">
+                    <app-empty-state icon="list" title="No applications yet" description="New submissions will show up here as soon as they are encoded." [compact]="true"></app-empty-state>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -180,32 +187,54 @@
         </div>
 
         <!-- Application batches -->
-        <div class="staff-card-panel batch-panel">
-          <div class="batch-head">
-            <div>
-              <h3 class="panel-heading">Batches</h3>
-              <p class="panel-subtitle">Group applicants into batches (e.g. Batch 1), then assign a whole batch to an exam in one step.</p>
+        <section class="batch-panel">
+          <div class="batch-panel-head">
+            <div class="batch-panel-title">
+              <span class="batch-panel-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+              </span>
+              <div>
+                <h3 class="batch-panel-heading">Application Batches</h3>
+                <p class="batch-panel-sub">Group applicants into batches, then assign a whole batch to an exam in one step.</p>
+              </div>
             </div>
-            <button type="button" class="btn-secondary btn-sm" (click)="openBatchModal()" id="btn-new-batch">+ New Batch</button>
+            <div class="batch-panel-tools" *ngIf="batches().length">
+              <select
+                class="filter-select"
+                id="app-batch-filter"
+                aria-label="Filter by batch"
+                [value]="filterBatch()"
+                (change)="selectBatch($any($event.target).value)"
+              >
+                <option value="" [selected]="!filterBatch()">All batches ({{ allApplicants().length }})</option>
+                <option *ngFor="let b of batches()" [value]="b.id" [selected]="filterBatch() === b.id">{{ b.name }} ({{ b.applicantCount }})</option>
+              </select>
+              <button type="button" class="btn-primary btn-sm" (click)="openBatchModal()" id="btn-new-batch">+ New Batch</button>
+            </div>
           </div>
 
-          <div class="batch-select-row" *ngIf="batches().length">
-            <label class="batch-select-label" for="app-batch-filter">Batch</label>
-            <select
-              class="filter-select"
-              id="app-batch-filter"
-              [value]="filterBatch()"
-              (change)="selectBatch($any($event.target).value)"
-            >
-              <option value="" [selected]="!filterBatch()">All batches ({{ allApplicants().length }})</option>
-              <option *ngFor="let b of batches()" [value]="b.id" [selected]="filterBatch() === b.id">{{ b.name }} ({{ b.applicantCount }})</option>
-            </select>
+          <!-- No batches yet -->
+          <div class="batch-empty" *ngIf="!batches().length">
+            <span class="batch-empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+            </span>
+            <div class="batch-empty-text">
+              <strong>No batches yet</strong>
+              <span>Create your first batch (for example &ldquo;Batch 1&rdquo;), then start adding applicants to it.</span>
+            </div>
+            <button type="button" class="btn-primary" (click)="openBatchModal()" id="btn-new-batch">+ Create first batch</button>
           </div>
-          <p class="empty-note" *ngIf="!batches().length">No batches yet. Create one (for example &ldquo;Batch 1&rdquo;), then add applicants to it.</p>
 
-          <div class="batch-actions" *ngIf="selectedBatchInfo() as b">
-            <span class="batch-summary">{{ b.pendingCount }} pending · {{ b.eligibleCount }} eligible · {{ b.rejectedCount }} rejected</span>
-            <div class="batch-action-buttons">
+          <!-- Selected batch -->
+          <app-batch-card
+            *ngIf="selectedBatchInfo() as b"
+            [name]="b.name"
+            [meta]="selectedBatchMeta()"
+            progressLabel="Approved for exam"
+            [done]="b.eligibleCount"
+            [total]="b.applicantCount"
+          >
+            <div actions class="batch-action-buttons">
               <button type="button" class="btn-secondary btn-sm" [disabled]="!b.readyToApproveCount" (click)="approveBatchComplete()" id="btn-approve-batch">
                 Approve {{ b.readyToApproveCount }} with complete documents
               </button>
@@ -213,8 +242,11 @@
                 Delete batch
               </button>
             </div>
-          </div>
-        </div>
+          </app-batch-card>
+          <p class="batch-hint" *ngIf="batches().length && !selectedBatchInfo()">
+            Showing every applicant. Pick a batch to review it and approve it as a group.
+          </p>
+        </section>
 
         <!-- Application Table Container -->
         <div class="staff-card-panel">
@@ -324,7 +356,7 @@
                         (click)="viewApplicant(a)"
                         title="View Applicant"
                         [id]="'btn-view-' + a.id"
-                      >
+                       aria-label="View Applicant">
                         👁️
                       </button>
                       <button
@@ -333,7 +365,7 @@
                         (click)="openEditModal(a)"
                         title="Edit Applicant"
                         [id]="'btn-edit-' + a.id"
-                      >
+                       aria-label="Edit Applicant">
                         ✏️
                       </button>
                       <button
@@ -342,17 +374,36 @@
                         (click)="openDeleteConfirm(a)"
                         title="Delete Applicant"
                         [id]="'btn-delete-' + a.id"
-                      >
+                       aria-label="Delete Applicant">
                         🗑️
                       </button>
                     </div>
                   </td>
                 </tr>
-                <tr *ngIf="filteredApplicants().length === 0">
-                  <td colspan="8" class="empty-row">
-                    <div class="empty-state-box">
-                      <span>No applicants match the current filter criteria</span>
-                    </div>
+                <tr *ngIf="loadingApplicants() && !allApplicants().length && !loadError()">
+                  <td colspan="8"><app-skeleton [rows]="5" [cols]="6"></app-skeleton></td>
+                </tr>
+                <tr *ngIf="loadError() && !loadingApplicants()">
+                  <td colspan="8"><app-error-state title="Couldn't load applicants" [message]="loadError()!" (retry)="retryLoad()"></app-error-state></td>
+                </tr>
+                <tr *ngIf="!loadingApplicants() && !loadError() && filteredApplicants().length === 0">
+                  <td colspan="8">
+                    <app-empty-state
+                      *ngIf="scopedApplicants().length === 0"
+                      icon="list"
+                      title="No applicants yet"
+                      description="Add the first applicant to this list to start screening."
+                    >
+                      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Applicant</button>
+                    </app-empty-state>
+                    <app-empty-state
+                      *ngIf="scopedApplicants().length > 0"
+                      icon="search"
+                      title="No applicants match the current filters"
+                      description="Try a different search, or clear the filters."
+                    >
+                      <button type="button" class="btn-secondary" (click)="clearFilters()">Clear filters</button>
+                    </app-empty-state>
                   </td>
                 </tr>
               </tbody>
@@ -455,54 +506,26 @@
       </div>
 
       <!-- Documents -->
-      <div class="form-section-label">Required Documents Checklist</div>
+      <div class="form-section-label">Required Documents</div>
       <div class="doc-check-grid">
-        <label class="doc-check-item" [class.checked]="applicantForm.get('reportOfGrade')?.value">
-          <input type="checkbox" formControlName="reportOfGrade" class="hidden-checkbox" id="add-rog" />
-          <div class="doc-check-icon">📄</div>
+        <label class="doc-check-item" *ngFor="let d of docSlots" [class.checked]="applicantForm.get(d.key)?.value">
+          <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onDocPicked(d.key, $event)" id="add-doc-{{ d.key }}" />
+          <div class="doc-check-icon">{{ d.icon }}</div>
           <div class="doc-check-info">
-            <span class="doc-check-name">Report of Grade</span>
-            <span class="doc-check-hint">Photocopy verified</span>
+            <span class="doc-check-name">{{ d.name }}</span>
+            <span class="doc-check-hint">{{ docFiles()[d.key] || (applicantForm.get(d.key)?.value ? 'Submitted' : d.hint) }}</span>
           </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('grade12Id')?.value">
-          <input type="checkbox" formControlName="grade12Id" class="hidden-checkbox" id="add-g12id" />
-          <div class="doc-check-icon">🪪</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Grade 12 I.D.</span>
-            <span class="doc-check-hint">School ID verified</span>
-          </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('goodMoral')?.value">
-          <input type="checkbox" formControlName="goodMoral" class="hidden-checkbox" id="add-gmc" />
-          <div class="doc-check-icon">📋</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Good Moral Cert.</span>
-            <span class="doc-check-hint">Original copy required</span>
-          </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('indigency')?.value">
-          <input type="checkbox" formControlName="indigency" class="hidden-checkbox" id="add-indigency" />
-          <div class="doc-check-icon">📜</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Indigency Cert.</span>
-            <span class="doc-check-hint">Barangay-issued</span>
-          </div>
+          <span class="doc-upload-pill">{{ applicantForm.get(d.key)?.value ? 'Replace' : 'Upload' }}</span>
           <div class="doc-check-mark">✓</div>
         </label>
       </div>
+      <p class="doc-upload-error" *ngIf="docError()">{{ docError() }}</p>
     </form>
   </div>
 
   <div modal-footer>
     <button type="button" class="btn-secondary" (click)="isAddModalOpen.set(false)">Cancel</button>
-    <button type="button" class="btn-primary" (click)="submitAdd()" [disabled]="applicantForm.invalid" id="add-submit-btn">
+    <button type="button" class="btn-primary" (click)="submitAdd()" [appBusy]="saving()" [disabled]="applicantForm.invalid || saving()" id="add-submit-btn">
       Save Applicant
     </button>
   </div>
@@ -576,48 +599,20 @@
         </div>
       </div>
 
-      <div class="form-section-label">Required Documents Checklist</div>
+      <div class="form-section-label">Required Documents</div>
       <div class="doc-check-grid">
-        <label class="doc-check-item" [class.checked]="applicantForm.get('reportOfGrade')?.value">
-          <input type="checkbox" formControlName="reportOfGrade" class="hidden-checkbox" id="edit-rog" />
-          <div class="doc-check-icon">📄</div>
+        <label class="doc-check-item" *ngFor="let d of docSlots" [class.checked]="applicantForm.get(d.key)?.value">
+          <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onDocPicked(d.key, $event)" id="edit-doc-{{ d.key }}" />
+          <div class="doc-check-icon">{{ d.icon }}</div>
           <div class="doc-check-info">
-            <span class="doc-check-name">Report of Grade</span>
-            <span class="doc-check-hint">Photocopy verified</span>
+            <span class="doc-check-name">{{ d.name }}</span>
+            <span class="doc-check-hint">{{ docFiles()[d.key] || (applicantForm.get(d.key)?.value ? 'Submitted' : d.hint) }}</span>
           </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('grade12Id')?.value">
-          <input type="checkbox" formControlName="grade12Id" class="hidden-checkbox" id="edit-g12id" />
-          <div class="doc-check-icon">🪪</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Grade 12 I.D.</span>
-            <span class="doc-check-hint">School ID verified</span>
-          </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('goodMoral')?.value">
-          <input type="checkbox" formControlName="goodMoral" class="hidden-checkbox" id="edit-gmc" />
-          <div class="doc-check-icon">📋</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Good Moral Cert.</span>
-            <span class="doc-check-hint">Original copy required</span>
-          </div>
-          <div class="doc-check-mark">✓</div>
-        </label>
-
-        <label class="doc-check-item" [class.checked]="applicantForm.get('indigency')?.value">
-          <input type="checkbox" formControlName="indigency" class="hidden-checkbox" id="edit-indigency" />
-          <div class="doc-check-icon">📜</div>
-          <div class="doc-check-info">
-            <span class="doc-check-name">Indigency Cert.</span>
-            <span class="doc-check-hint">Barangay-issued</span>
-          </div>
+          <span class="doc-upload-pill">{{ applicantForm.get(d.key)?.value ? 'Replace' : 'Upload' }}</span>
           <div class="doc-check-mark">✓</div>
         </label>
       </div>
+      <p class="doc-upload-error" *ngIf="docError()">{{ docError() }}</p>
 
       <!-- Read-only status notice -->
       <div class="status-notice-box">
@@ -633,41 +628,8 @@
 
   <div modal-footer>
     <button type="button" class="btn-secondary" (click)="isEditModalOpen.set(false)">Cancel</button>
-    <button type="button" class="btn-primary" (click)="submitEdit()" [disabled]="applicantForm.invalid" id="edit-submit-btn">
+    <button type="button" class="btn-primary" (click)="submitEdit()" [appBusy]="saving()" [disabled]="applicantForm.invalid || saving()" id="edit-submit-btn">
       Save Changes
-    </button>
-  </div>
-</app-modal>
-
-<!-- ==================== DELETE CONFIRM MODAL ==================== -->
-<app-modal
-  [isOpen]="isDeleteConfirmOpen()"
-  title="Delete Applicant"
-  subtitle="This action cannot be undone"
-  maxWidth="480px"
-  (closed)="isDeleteConfirmOpen.set(false)"
->
-  <div modal-body>
-    <div class="delete-confirm-body">
-      <div class="delete-warning-icon">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.8">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-          <path d="M10 11v6"></path><path d="M14 11v6"></path>
-          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-        </svg>
-      </div>
-      <p class="delete-confirm-text">
-        Are you sure you want to permanently delete the record for
-        <strong>{{ selectedApplicant()?.name }}</strong> ({{ selectedApplicant()?.refNo }})?
-      </p>
-      <p class="delete-confirm-sub">All associated information will be removed from the system.</p>
-    </div>
-  </div>
-  <div modal-footer>
-    <button type="button" class="btn-secondary" (click)="isDeleteConfirmOpen.set(false)">Cancel</button>
-    <button type="button" class="btn-danger" (click)="confirmDelete()" id="delete-confirm-btn">
-      Yes, Delete Record
     </button>
   </div>
 </app-modal>
@@ -744,22 +706,46 @@
         <div class="doc-card" [class.checked]="a.documents.reportOfGrade">
           <div class="doc-icon">📄</div>
           <div class="doc-title">Report of Grade</div>
-          <div class="doc-hint">{{ a.documents.reportOfGrade ? 'Submitted ✓' : 'Not Submitted' }}</div>
+          <div class="doc-hint">
+            <ng-container *ngIf="a.documents.reportOfGrade; else notSubreportOfGrade">
+              <a *ngIf="a.documentFiles?.reportOfGrade as f; else submittedreportOfGrade" class="doc-file-link" [href]="documentUrl(f)" target="_blank" rel="noopener noreferrer">✓ {{ f }}</a>
+              <ng-template #submittedreportOfGrade>Submitted ✓</ng-template>
+            </ng-container>
+            <ng-template #notSubreportOfGrade>Not Submitted</ng-template>
+          </div>
         </div>
         <div class="doc-card" [class.checked]="a.documents.grade12Id">
           <div class="doc-icon">🪪</div>
           <div class="doc-title">Grade 12 I.D.</div>
-          <div class="doc-hint">{{ a.documents.grade12Id ? 'Submitted ✓' : 'Not Submitted' }}</div>
+          <div class="doc-hint">
+            <ng-container *ngIf="a.documents.grade12Id; else notSubgrade12Id">
+              <a *ngIf="a.documentFiles?.grade12Id as f; else submittedgrade12Id" class="doc-file-link" [href]="documentUrl(f)" target="_blank" rel="noopener noreferrer">✓ {{ f }}</a>
+              <ng-template #submittedgrade12Id>Submitted ✓</ng-template>
+            </ng-container>
+            <ng-template #notSubgrade12Id>Not Submitted</ng-template>
+          </div>
         </div>
         <div class="doc-card" [class.checked]="a.documents.goodMoral">
           <div class="doc-icon">📑</div>
           <div class="doc-title">Certificate of Good Moral</div>
-          <div class="doc-hint">{{ a.documents.goodMoral ? 'Submitted ✓' : 'Not Submitted' }}</div>
+          <div class="doc-hint">
+            <ng-container *ngIf="a.documents.goodMoral; else notSubgoodMoral">
+              <a *ngIf="a.documentFiles?.goodMoral as f; else submittedgoodMoral" class="doc-file-link" [href]="documentUrl(f)" target="_blank" rel="noopener noreferrer">✓ {{ f }}</a>
+              <ng-template #submittedgoodMoral>Submitted ✓</ng-template>
+            </ng-container>
+            <ng-template #notSubgoodMoral>Not Submitted</ng-template>
+          </div>
         </div>
         <div class="doc-card" [class.checked]="a.documents.indigency">
           <div class="doc-icon">📑</div>
           <div class="doc-title">Certificate of Indigency</div>
-          <div class="doc-hint">{{ a.documents.indigency ? 'Submitted ✓' : 'Not Submitted' }}</div>
+          <div class="doc-hint">
+            <ng-container *ngIf="a.documents.indigency; else notSubindigency">
+              <a *ngIf="a.documentFiles?.indigency as f; else submittedindigency" class="doc-file-link" [href]="documentUrl(f)" target="_blank" rel="noopener noreferrer">✓ {{ f }}</a>
+              <ng-template #submittedindigency>Submitted ✓</ng-template>
+            </ng-container>
+            <ng-template #notSubindigency>Not Submitted</ng-template>
+          </div>
         </div>
       </div>
     </div>
@@ -767,9 +753,9 @@
   <div modal-footer class="modal-footer-split" *ngIf="selectedViewApplicant() as a">
     <div class="footer-left">
       <button type="button" class="btn-secondary" (click)="closeViewApplicant()">Close</button>
-      <button type="button" class="btn-danger" (click)="reviewApplicant(a.id, 'Rejected')">Reject</button>
+      <button type="button" class="btn-danger" [disabled]="saving()" (click)="reviewApplicant(a.id, 'Rejected')">Reject</button>
     </div>
-    <button type="button" class="btn-primary" (click)="reviewApplicant(a.id, 'Eligible for Examination')">Eligible for Exam</button>
+    <button type="button" class="btn-primary" [appBusy]="saving()" [disabled]="saving()" (click)="reviewApplicant(a.id, 'Eligible for Examination')">Eligible for Exam</button>
   </div>
 </app-modal>
 
@@ -797,6 +783,6 @@
   </div>
   <div modal-footer>
     <button type="button" class="btn-secondary" (click)="isBatchModalOpen.set(false)">Cancel</button>
-    <button type="button" class="btn-primary" (click)="submitBatch()" id="create-batch-btn">Create Batch</button>
+    <button type="button" class="btn-primary" (click)="submitBatch()" [appBusy]="saving()" [disabled]="saving()" id="create-batch-btn">Create Batch</button>
   </div>
 </app-modal>

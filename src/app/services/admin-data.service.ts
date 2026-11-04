@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, defer, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import {
@@ -12,10 +12,10 @@ import {
   PayoutClaim,
   PayoutSchedule,
   Scholar,
-  ScholarTimelineEntry,
-  DocReview
+  ScholarTimelineEntry
 } from '../models/scholarship.models';
 import { environment } from '../../environments/environment';
+import { LoadingService } from './loading.service';
 
 /**
  * In-memory stand-in for the scholarship backend.
@@ -43,6 +43,7 @@ const PALETTE = ['#0f766e', '#14b8a6', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899
 
 @Injectable({ providedIn: 'root' })
 export class AdminDataService {
+  private readonly loading = inject(LoadingService);
   private applicantBatches: ApplicantBatchRaw[] = [];
   private applicants: Applicant[] = [];
   private exams: ExamRaw[] = [];
@@ -61,7 +62,7 @@ export class AdminDataService {
 
   /** Runs `fn` when subscribed and returns a defensive copy, like a real response. */
   private run<T>(fn: () => T): Observable<T> {
-    return defer(() => of(structuredClone(fn())).pipe(delay(environment.mockDelayMs)));
+    return defer(() => of(structuredClone(fn())).pipe(delay(environment.mockDelayMs))).pipe(this.loading.track());
   }
 
   private label(d: Date): string {
@@ -331,6 +332,21 @@ export class AdminDataService {
     return { added, skipped: new Set(applicantIds).size - added };
   }
 
+  /** Takes one applicant back out of an exam batch (e.g. a misclick). They go back to the eligible list. */
+  unassignApplicantFromExamBatch(batchId: string, applicantId: string): Observable<boolean> {
+    return this.run(() => {
+      const batch = this.examBatches.find((b) => b.id === batchId);
+      if (!batch) throw new Error('Batch not found.');
+      const att = this.attendees.find((a) => a.batchId === batchId && a.applicantId === applicantId);
+      if (!att) throw new Error('This applicant is not in the batch.');
+      if (batch.completed || att.status !== 'Pending' || att.score !== undefined) {
+        throw new Error(`${att.applicantName} already has results saved, so they can't be removed from this batch.`);
+      }
+      this.attendees = this.attendees.filter((a) => a.id !== att.id);
+      return true;
+    });
+  }
+
   deleteExamBatch(examId: string, batchId: string): Observable<boolean> {
     return this.run(() => {
       const batch = this.examBatches.find((b) => b.id === batchId && b.examId === examId);
@@ -462,10 +478,10 @@ export class AdminDataService {
     const labels = AdminDataService.SEMESTERS.slice(start);
 
     const appDocs = [
-      { label: 'Report of Grade', ok: !!app?.documents.reportOfGrade },
-      { label: 'Grade 12 I.D.', ok: !!app?.documents.grade12Id },
-      { label: 'Good Moral Certificate', ok: !!app?.documents.goodMoral },
-      { label: 'Certificate of Indigency', ok: !!app?.documents.indigency }
+      { label: 'Report of Grade', ok: !!app?.documents.reportOfGrade, file: app?.documentFiles?.reportOfGrade },
+      { label: 'Grade 12 I.D.', ok: !!app?.documents.grade12Id, file: app?.documentFiles?.grade12Id },
+      { label: 'Good Moral Certificate', ok: !!app?.documents.goodMoral, file: app?.documentFiles?.goodMoral },
+      { label: 'Certificate of Indigency', ok: !!app?.documents.indigency, file: app?.documentFiles?.indigency }
     ];
     const timeline: ScholarTimelineEntry[] = [
       {
@@ -484,27 +500,26 @@ export class AdminDataService {
         return;
       }
       const c = row.claim;
-      const status = c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed' ? 'Passed'
-        : c.reportOfGradeStatus === 'Rejected' || c.corStatus === 'Rejected' ? 'Rejected' : 'Pending';
       timeline.push({
         id: `${base.id}-s${i}`,
         kind: 'semester',
         label,
-        status,
+        // A semester is Passed once both requirements are uploaded.
+        status: c.reportOfGradeFile && c.corFile ? 'Passed' : 'Pending',
+        docs: [
+          { label: 'Report of Grade', ok: !!c.reportOfGradeFile, file: c.reportOfGradeFile },
+          { label: 'COR', ok: !!c.corFile, file: c.corFile }
+        ],
         payoutName: row.payoutName,
-        rog: c.reportOfGradeStatus,
-        rogFile: c.reportOfGradeFile,
-        cor: c.corStatus,
-        corFile: c.corFile,
         payoutStatus: c.claimStatus === 'Claimed' ? 'Released' : c.claimStatus === 'On Hold' ? 'On Hold' : 'Pending'
       });
     });
 
-    const gradeRequirement: Scholar['gradeRequirement'] =
-      latest?.reportOfGradeStatus === 'Passed' ? 'Passed' : latest?.reportOfGradeStatus === 'Rejected' ? 'Failed' : 'Under Review';
-    const lastTwo = rows.slice(-2).map((r) => r.claim);
+    // No accept / reject step any more: the grade requirement is met once the latest report of grade is uploaded.
+    const gradeRequirement: Scholar['gradeRequirement'] = latest?.reportOfGradeFile ? 'Passed' : 'Under Review';
+    // Disqualified is the only status set by hand (disqualifyScholar / reinstateScholar).
     const status: Scholar['status'] =
-      lastTwo.length === 2 && lastTwo.every((c) => c.reportOfGradeStatus === 'Rejected')
+      base.disqualification
         ? 'Disqualified'
         : rows.length >= labels.length && rows.every((r) => r.claim.claimStatus === 'Claimed')
           ? 'Completed'
@@ -516,7 +531,7 @@ export class AdminDataService {
       gradeRequirement,
       documentsComplied: {
         applicationRequirements: app?.documentsStatus === 'Complete',
-        reportOfGrade: latest ? latest.reportOfGradeStatus === 'Passed' : !!app?.documents.reportOfGrade,
+        reportOfGrade: latest ? !!latest.reportOfGradeFile : !!app?.documents.reportOfGrade,
         identificationCard: !!app?.documents.grade12Id,
         goodMoral: !!app?.documents.goodMoral,
         certificateOfIndigency: !!app?.documents.indigency
@@ -546,6 +561,42 @@ export class AdminDataService {
       if (!s) throw new Error('Scholar not found.');
       return this.scholarView(s);
     });
+  }
+
+  /**
+   * Tags a scholar as disqualified. A reason is required. Disqualified scholars can't be
+   * assigned to new payouts (only Active scholars can) until they are reinstated.
+   */
+  disqualifyScholar(id: string, reason: string): Observable<Scholar> {
+    return this.run(() => {
+      const s = this.scholars.find((x) => x.id === id);
+      if (!s) throw new Error('Scholar not found.');
+      if (!reason.trim()) throw new Error('Please enter the reason for disqualifying this scholar.');
+      const view = this.scholarView(s);
+      if (view.status === 'Completed') throw new Error('This scholar already completed the scholarship, so they can\'t be disqualified.');
+      s.disqualification = { reason: reason.trim(), date: this.label(new Date()) };
+      return this.scholarView(s);
+    });
+  }
+
+  /** Removes the disqualification tag; the scholar goes back to Active (or Completed). */
+  reinstateScholar(id: string): Observable<Scholar> {
+    return this.run(() => {
+      const s = this.scholars.find((x) => x.id === id);
+      if (!s) throw new Error('Scholar not found.');
+      if (!s.disqualification) throw new Error('This scholar is not disqualified.');
+      s.disqualification = undefined;
+      return this.scholarView(s);
+    });
+  }
+
+  /**
+   * Where an uploaded document is opened from (the links open in a new browser tab).
+   * TODO(backend): there is no download endpoint yet. When it exists, change only this line
+   * (ideally to a file id instead of a file name). Every document link in the app uses it.
+   */
+  documentUrl(fileName: string): string {
+    return `${environment.apiBaseUrl}/documents/${encodeURIComponent(fileName)}`;
   }
 
   // ───────────────────────────── payouts ─────────────────────────────
@@ -672,8 +723,6 @@ export class AdminDataService {
         yearLevel: s.yearLevel,
         barangay: s.barangay,
         amount: PAYOUT_AMOUNT,
-        reportOfGradeStatus: 'Not uploaded',
-        corStatus: 'Not uploaded',
         eligibilityStatus: 'Pending Review',
         claimStatus: 'Not Claimed'
       });
@@ -683,37 +732,39 @@ export class AdminDataService {
     return { added, skipped: new Set(scholarIds).size - added };
   }
 
+  /** Takes one scholar back out of a payout batch (e.g. a misclick). They go back to the unassigned list. */
+  unassignScholarFromPayoutBatch(batchId: string, scholarId: string): Observable<boolean> {
+    return this.run(() => {
+      const claim = this.claims.find((c) => c.payoutBatchId === batchId && c.scholarId === scholarId);
+      if (!claim) throw new Error('This scholar is not in the batch.');
+      if (claim.reportOfGradeFile || claim.corFile || claim.claimStatus !== 'Not Claimed') {
+        throw new Error(`${claim.scholarName} already has uploaded files or a claim status, so they can't be removed from this batch.`);
+      }
+      this.claims = this.claims.filter((c) => c.id !== claim.id);
+      return true;
+    });
+  }
+
   getPayoutClaims(batchId: string): Observable<PayoutClaim[]> {
     return this.run(() => this.claims.filter((c) => c.payoutBatchId === batchId));
   }
 
-  /** Saves the uploaded files, their review and the claim state of every claim in a batch. */
+  /** Saves the uploaded files and the claim state of every claim in a batch. */
   savePayoutBatchClaims(batchId: string, incoming: PayoutClaim[]): Observable<boolean> {
     return this.run(() => {
       const batch = this.payoutBatches.find((b) => b.id === batchId);
       if (!batch) throw new Error('Batch not found.');
-      const review = (file: string | undefined, status: DocReview): DocReview =>
-        !file ? 'Not uploaded' : status === 'Not uploaded' ? 'Pending' : status;
-      const next = incoming.map((c) => ({
-        ...c,
-        reportOfGradeStatus: review(c.reportOfGradeFile, c.reportOfGradeStatus),
-        corStatus: review(c.corFile, c.corStatus)
-      }));
-      for (const c of next) {
-        if (c.claimStatus === 'Claimed' && !(c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed')) {
-          throw new Error(`${c.scholarName} can't be marked Claimed until the report of grade and COR are uploaded and accepted.`);
+      for (const c of incoming) {
+        if (c.claimStatus !== 'Not Claimed' && !(c.reportOfGradeFile && c.corFile)) {
+          throw new Error(`${c.scholarName} can't be marked ${c.claimStatus} until the report of grade and COR are both uploaded.`);
         }
       }
-      for (const c of next) {
+      for (const c of incoming) {
         const stored = this.claims.find((x) => x.id === c.id && x.payoutBatchId === batchId);
         if (!stored) continue;
         stored.reportOfGradeFile = c.reportOfGradeFile;
-        stored.reportOfGradeStatus = c.reportOfGradeStatus;
         stored.corFile = c.corFile;
-        stored.corStatus = c.corStatus;
-        stored.eligibilityStatus =
-          c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed' ? 'Eligible'
-          : c.reportOfGradeStatus === 'Rejected' || c.corStatus === 'Rejected' ? 'Not Eligible' : 'Pending Review';
+        stored.eligibilityStatus = c.reportOfGradeFile && c.corFile ? 'Eligible' : 'Pending Review';
         stored.claimStatus = c.claimStatus;
       }
       return true;

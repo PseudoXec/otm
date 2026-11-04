@@ -6,12 +6,14 @@ import { SidebarComponent, NavItem } from '../shared/sidebar/sidebar.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
+import { ToastService } from '../../services/toast.service';
+import { ConfirmService } from '../../services/confirm.service';
 import { SectionTransitionService } from '../../motion/section-transition.service';
 
 /* ─── Models ─── */
 export type VehicleType = 'SUV' | 'Pickup' | 'Van' | 'Sedan' | 'Bus' | 'Truck' | 'EBike Service';
 export type TravelOrderTab = 'travel-records' | 'driver-registry' | 'vehicle-registry';
-export type TicketStatus = 'active' | 'completed' | 'pending';
 
 export interface Driver {
   id: string;
@@ -43,7 +45,7 @@ export interface TravelTicket {
   date: string;
   dateIso: string;
   gasoline: number;
-  status: TicketStatus;
+  printed: boolean;
 }
 
 /* ─── Component ─── */
@@ -53,7 +55,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 @Component({
   selector: 'app-travel-order',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, CommonModule, FormsModule],
+  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="to-shell">
 
@@ -62,7 +64,6 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
       <!-- ══ Main Content ══ -->
       <main class="to-main">
-      <div class="to-notice" role="status" *ngIf="notice()">{{ notice() }}</div>
 
         <!-- ─── Travel Records Tab ─── -->
         <ng-container *ngIf="activeTab() === 'travel-records'">
@@ -82,22 +83,47 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
             <div class="left-column">
               <!-- Daily Summary Widget Card -->
               <div class="summary-card">
+
                 <div class="summary-header">
-                  <div class="summary-date-label">Today</div>
-                  <div class="summary-date">{{ todayLabel }}</div>
+                  <!-- Left: label + date -->
+                  <div class="summary-header-left">
+                    <div class="summary-date-label">
+                      {{ logDateFilter() ? 'FILTERED DATE' : 'TODAY' }}
+                    </div>
+                    <div class="summary-date">{{ activeDateLabel }}</div>
+                  </div>
+
+                  <!-- Right: clear + calendar icon (opens the calendar directly, no input field) -->
+                  <div class="summary-header-actions">
+                    <button
+                      *ngIf="logDateFilter()"
+                      class="summary-clear-btn"
+                      (click)="logDateFilter.set('')"
+                      title="Clear date filter" aria-label="Clear date filter">
+                      <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                      </svg>
+                    </button>
+
+                    <div class="summary-cal-picker" title="Filter by date">
+                      <input
+                        type="date"
+                        [ngModel]="logDateFilter()"
+                        (ngModelChange)="logDateFilter.set($event)"
+                      />
+                    </div>
+                  </div>
                 </div>
+
                 <div class="summary-row">
                   <span class="summary-label">Trips logged</span>
-                  <span class="summary-value">{{ todaySummary().tripsLogged }}</span>
+                  <span class="summary-value">{{ daySummary().tripsLogged }}</span>
                 </div>
                 <div class="summary-row">
                   <span class="summary-label">Fuel Issued</span>
-                  <span class="summary-value">{{ todaySummary().fuelLiters }} L</span>
+                  <span class="summary-value">{{ daySummary().fuelLiters }} L</span>
                 </div>
-                <div class="summary-row">
-                  <span class="summary-label">Vehicles on field</span>
-                  <span class="summary-value">{{ todaySummary().vehiclesOnField }}</span>
-                </div>
+
               </div>
 
               <!-- Travel Log List -->
@@ -112,17 +138,11 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                       <input type="text" placeholder="Search records..." [ngModel]="logSearch()" (ngModelChange)="logSearch.set($event)" class="search-input" id="log-search"/>
                     </div>
                     <button class="btn-clear-filter" (click)="clearFilters()" id="clear-filter-btn"
-                      [class.active]="logSearch() || logFilter() !== 'all' || vehicleFilter() !== 'all'">
+                      [class.active]="logSearch() || vehicleFilter() !== 'all' || logDateFilter()">
                       <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                       Clear
                     </button>
                   </div>
-                  <select class="filter-select" [ngModel]="logFilter()" (ngModelChange)="logFilter.set($event)" id="log-filter">
-                    <option value="all">Filter by status</option>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                    <option value="pending">Pending</option>
-                  </select>
                   <select class="filter-select" [ngModel]="vehicleFilter()" (ngModelChange)="vehicleFilter.set($event)" id="vehicle-filter">
                     <option value="all">Filter by vehicle type</option>
                     <option value="SUV">SUV</option>
@@ -145,8 +165,10 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                     <div class="log-item-top">
                       <span class="log-ref">{{ t.ttNo }} &amp; {{ t.poNo }}</span>
                       <div class="log-item-right">
-                        <span class="log-status" [class]="'status-' + t.status">{{ t.status | titlecase }}</span>
-                        <button class="log-delete-btn" title="Delete" (click)="deleteTicket(t, $event)" id="delete-ticket-{{ t.id }}">
+                        <span class="log-status" [class.status-completed]="t.printed" [class.status-pending]="!t.printed">
+                          {{ t.printed ? 'Completed' : 'Pending' }}
+                        </span>
+                        <button class="log-delete-btn" title="Delete" (click)="deleteTicket(t, $event)" id="delete-ticket-{{ t.id }}" aria-label="Delete">
                           <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
                         </button>
                       </div>
@@ -155,7 +177,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                     <div class="log-meta">{{ t.destination }}</div>
                     <div class="log-meta">{{ t.date }}</div>
                   </div>
-                  <div class="log-empty" *ngIf="filteredTickets().length === 0">No travel records found.</div>
+                  <app-empty-state *ngIf="filteredTickets().length === 0" icon="car" title="No travel records" description="Nothing logged for this date. Create a travel order to see it here." [compact]="true"></app-empty-state>
                 </div>
               </div>
             </div>
@@ -166,20 +188,18 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                 <div class="preview-toolbar">
                   <span class="preview-ref">{{ ticket.ttNo }} &amp; {{ ticket.poNo }}</span>
                   <div class="preview-toolbar-actions">
-                    <select class="filter-select" id="ticket-status" [ngModel]="ticket.status" (ngModelChange)="setTicketStatus(ticket, $event)">
-                      <option value="active">Active</option>
-                      <option value="completed">Completed</option>
-                      <option value="pending">Pending</option>
-                    </select>
+                    <span class="log-status" [class.status-completed]="ticket.printed" [class.status-pending]="!ticket.printed">
+                      {{ ticket.printed ? 'Completed' : 'Pending' }}
+                    </span>
                     <button class="preview-btn danger-btn" (click)="deleteTicket(ticket, null)" id="delete-selected-btn">
                       <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
                       Delete
                     </button>
-                    <button class="preview-btn" (click)="printPO()">
+                    <button class="preview-btn" (click)="requestPrint('po')">
                       <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
                       Print PO Slip Only
                     </button>
-                    <button class="preview-btn primary" (click)="printAll()">
+                    <button class="preview-btn primary" (click)="requestPrint('all')">
                       <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
                       Print Ticket + PO
                     </button>
@@ -222,7 +242,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                   <div class="doc-sig-row">
                     <div class="doc-sig">
                       <div class="doc-sig-line">JOHN PHILIP R. LIM</div>
-                      <div class="doc-sig-sub">Signee over Printed Name, Municipal Agricultural Extension Volunteer</div>
+                      <div class="doc-sig-sub">Signee over Printed Name of Elective Official/Department Head</div>
                     </div>
                     <div class="doc-sig">
                       <div class="doc-sig-line">Signature</div>
@@ -254,29 +274,17 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                       <div class="doc-value">{{ ticket.vehiclePlate }} – {{ ticket.vehicleType }}</div>
                     </div>
                   </div>
-                  <div class="doc-sig-row" style="margin-top:1.25rem">
+                  <div class="po-foot">
                     <div class="doc-sig">
                       <div class="doc-sig-line">JOHN PHILIP R. LIM</div>
-                      <div class="doc-sig-sub">Signee over Printed Name, Municipal Agricultural Extension Volunteer</div>
+                      <div class="doc-sig-sub">Signee over Printed Name of Elective Official/Department Head</div>
                     </div>
-                  </div>
-                </div>
-
-                <!-- Print Actions (below the document cards, matching design) -->
-                <div class="print-actions-bar">
-                  <span class="print-actions-hint">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
-                    Print Documents
-                  </span>
-                  <div class="print-actions-btns">
-                    <button class="print-btn outline" (click)="printPO()" id="print-po-btn">
-                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
-                      Print PO Slip Only
-                    </button>
-                    <button class="print-btn filled" (click)="printAll()" id="print-all-btn">
-                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/></svg>
-                      Print Ticket + PO
-                    </button>
+                    <div class="po-stamp">
+                      <img src="images/petron-logo.png" alt="Petron" class="po-stamp-logo">
+                      <div class="po-stamp-brand">PETRON</div>
+                      <div class="po-stamp-name">AMMNAJ CORP.</div>
+                      <div class="po-stamp-addr">San Fernando Victoria, Tarlac</div>
+                    </div>
                   </div>
                 </div>
               </ng-container>
@@ -317,10 +325,10 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               <div class="reg-card-top">
                 <div class="reg-avatar">{{ d.initials }}</div>
                 <div class="reg-card-actions">
-                  <button class="reg-action-btn" title="Edit" (click)="editDriver(d)">
+                  <button class="reg-action-btn" title="Edit" (click)="editDriver(d)" aria-label="Edit">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
                   </button>
-                  <button class="reg-action-btn danger" title="Remove" (click)="removeDriver(d)">
+                  <button class="reg-action-btn danger" title="Remove" (click)="removeDriver(d)" aria-label="Remove">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                   </button>
                 </div>
@@ -331,7 +339,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               </div>
               <div class="reg-badge">{{ driverAssignments().get(d.id) || 0 }} assignments</div>
             </div>
-            <div class="reg-card add-card" (click)="openAddDriver()">
+            <div class="reg-card add-card" role="button" tabindex="0" (click)="openAddDriver()" (keydown.enter)="openAddDriver()" (keydown.space)="$event.preventDefault(); openAddDriver()">
               <div class="add-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z"/></svg>
               </div>
@@ -361,10 +369,10 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               <div class="reg-card-top">
                 <div class="vehicle-plate-badge">{{ v.plateNo }}</div>
                 <div class="reg-card-actions">
-                  <button class="reg-action-btn" title="Edit" (click)="editVehicle(v)">
+                  <button class="reg-action-btn" title="Edit" (click)="editVehicle(v)" aria-label="Edit">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
                   </button>
-                  <button class="reg-action-btn danger" title="Remove" (click)="removeVehicle(v)">
+                  <button class="reg-action-btn danger" title="Remove" (click)="removeVehicle(v)" aria-label="Remove">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                   </button>
                 </div>
@@ -375,7 +383,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               </div>
               <div class="reg-badge">{{ vehicleAssignments().get(v.id) || 0 }} assignments</div>
             </div>
-            <div class="reg-card add-card" (click)="openAddVehicle()">
+            <div class="reg-card add-card" role="button" tabindex="0" (click)="openAddVehicle()" (keydown.enter)="openAddVehicle()" (keydown.space)="$event.preventDefault(); openAddVehicle()">
               <div class="add-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1v-1h3a1 1 0 00.8-.4l3-4a1 1 0 00.2-.6V8a1 1 0 00-1-1h-3.5l-1.276-3.19A1 1 0 0011.315 3H4a1 1 0 00-1 1zm1 1h6.315l1.2 3H14v1.5l-2.4 3.2H11V9H4V5z"/></svg>
               </div>
@@ -505,6 +513,39 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
         </div>
       </div>
     </div>
+
+    <!-- PRINT CONFIRM MODAL -->
+    <div class="modal-backdrop" *ngIf="showPrintConfirm" (click)="cancelPrint()">
+      <div class="modal-panel print-confirm-panel" (click)="$event.stopPropagation()">
+        <div class="print-confirm-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/>
+          </svg>
+        </div>
+        <h2 class="modal-title">Ready to Print?</h2>
+        <p class="print-confirm-body">
+          Once printed, this record will be marked as <strong>Completed</strong>.
+          Make sure all information is correct before proceeding.
+        </p>
+        <div class="print-confirm-fields" *ngIf="selectedTicket() as t">
+          <div class="pcf-row"><span class="pcf-label">Ticket No.</span><span class="pcf-value">{{ t.ttNo }}</span></div>
+          <div class="pcf-row"><span class="pcf-label">PO No.</span><span class="pcf-value">{{ t.poNo }}</span></div>
+          <div class="pcf-row"><span class="pcf-label">Driver</span><span class="pcf-value">{{ t.driverName }}</span></div>
+          <div class="pcf-row"><span class="pcf-label">Destination</span><span class="pcf-value">{{ t.destination }}</span></div>
+          <div class="pcf-row"><span class="pcf-label">Date</span><span class="pcf-value">{{ t.date }}</span></div>
+          <div class="pcf-row"><span class="pcf-label">Gasoline</span><span class="pcf-value">{{ t.gasoline }} L</span></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" (click)="cancelPrint()">CANCEL</button>
+          <button class="btn-save primary" (click)="confirmPrint()">
+            <svg viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px">
+              <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/>
+            </svg>
+            PROCEED &amp; PRINT
+          </button>
+        </div>
+      </div>
+    </div>
   `,
   styles: [`
 
@@ -513,7 +554,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       height: 100vh;
       max-height: 100vh;
       overflow: hidden;
-      background: #f4f6f8;
+      background: var(--bg-page-brand);
       font-family: var(--font-family);
     }
 
@@ -527,13 +568,6 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     }
 
     .form-error { margin: 0 0 0.75rem; color: #b91c1c; font-size: 0.8125rem; font-weight: 600; }
-    .to-notice {
-      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 2000;
-      max-width: min(92vw, 520px); padding: 0.7rem 1.2rem; border-radius: 12px;
-      background: #1f2937; color: #fff; font-size: 0.875rem; font-weight: 600;
-      box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.45);
-    }
-
     @media (max-width: 720px) {
       .to-shell { flex-direction: column; height: auto; max-height: none; overflow: visible; min-height: 100vh; }
       .to-main { height: auto; overflow-y: visible; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
@@ -596,64 +630,6 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       font-weight: 700;
       color: #1f2937;
       margin: 0;
-    }
-
-    /* Print Actions Bar — positioned below doc cards */
-    .print-actions-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.85rem 1.25rem;
-      border-top: 1px solid #e5e7eb;
-      background: #f9fafb;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .print-actions-hint {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: #9ca3af;
-      svg { width: 14px; height: 14px; }
-    }
-
-    .print-actions-btns {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-
-    .print-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.775rem;
-      font-weight: 700;
-      padding: 0.5rem 1rem;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: var(--transition-ui);
-      svg { width: 14px; height: 14px; }
-
-      &.outline {
-        background: #ffffff;
-        color: #374151;
-        border: 1px solid #d1d5db;
-        &:hover { background: #f3f4f6; border-color: #9ca3af; }
-      }
-
-      &.filled {
-        background: #00796b;
-        color: #ffffff;
-        border: 1px solid #00796b;
-        box-shadow: 0 2px 6px rgba(0,121,107,0.3);
-        &:hover { background: #00695c; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,121,107,0.4); }
-      }
     }
 
     .log-panel {
@@ -803,9 +779,8 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     .log-status {
       font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 20px; text-transform: capitalize;
-      &.status-active { background: #d1fae5; color: #065f46; }
-      &.status-completed { background: #dbeafe; color: #1e40af; }
-      &.status-pending { background: #fef3c7; color: #92400e; }
+      &.status-completed { background: #d1fae5; color: #065f46; }
+      &.status-pending { background: #dbeafe; color: #1e40af; }
     }
 
     .log-driver { font-size: 0.8125rem; font-weight: 600; color: #1f2937; margin-bottom: 0.15rem; }
@@ -869,8 +844,77 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       color: white;
       width: 100%;
       box-sizing: border-box;
+      border: 2px solid transparent;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+      &:hover {
+        box-shadow: 0 4px 14px rgba(0, 121, 107, 0.25);
+      }
     }
-    .summary-header { margin-bottom: 1rem; }
+    .print-confirm-panel { max-width: 420px; }
+    .print-confirm-icon {
+      width: 48px; height: 48px; border-radius: 12px; background: #e8f5f2; color: #00796b;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;
+      svg { width: 24px; height: 24px; }
+    }
+    .print-confirm-body { font-size: 0.8375rem; color: #374151; text-align: center; margin-bottom: 1rem; line-height: 1.6; }
+    .print-confirm-fields { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+    .pcf-row { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid #f3f4f6; font-size: 0.8rem; }
+    .pcf-row:last-child { border-bottom: none; }
+    .pcf-label { color: #6b7280; font-weight: 600; }
+    .pcf-value { color: #1f2937; font-weight: 700; }
+
+    .po-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+    .po-foot .doc-sig { flex: 0 1 50%; }
+    .po-stamp {
+      flex-shrink: 0; width: 132px; height: 132px; border-radius: 50%;
+      border: 3px double #003087; color: #003087; background: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 0.5rem; box-sizing: border-box;
+      transform: rotate(-6deg); opacity: 0.92;
+    }
+    .po-stamp-logo { height: 38px; width: auto; max-width: 38px; object-fit: contain; }
+    .po-stamp-brand { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; margin-top: 0.2rem; }
+    .po-stamp-name { font-size: 0.6rem; font-weight: 800; border-top: 1px solid #003087; margin-top: 0.2rem; padding-top: 0.2rem; }
+    .po-stamp-addr { font-size: 0.5rem; line-height: 1.25; max-width: 96px; }
+    .summary-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .summary-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-top: 0.1rem;
+    }
+
+    .summary-clear-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+
+      &:hover { background: rgba(255,80,80,0.4); }
+    }
+
     .summary-date-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
     .summary-date { font-size: 1.15rem; font-weight: 800; margin-top: 0.1rem; }
     .summary-row { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-top: 1px solid rgba(255,255,255,0.15); font-size: 0.8rem; }
@@ -1085,24 +1129,25 @@ export class TravelOrderComponent {
   private idSeq = 0;
   /** Unique local id (stands in for the server-generated id until the backend exists). */
   private uid(): string { return `${Date.now()}-${++this.idSeq}`; }
-  readonly notice = signal('');
   formError = '';
-  private flash(msg: string): void {
-    this.notice.set(msg);
-    setTimeout(() => this.notice.set(''), 4500);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private flash(msg: string, kind: 'success' | 'error' | 'warning' | 'info' = 'success'): void {
+    this.toast.show(kind, msg);
   }
 
   /* ─── Filters ─── */
   logSearch = signal('');
-  logFilter = signal<'all' | 'active' | 'completed' | 'pending'>('all');
+  logFilter = signal<'all'>('all');
   vehicleFilter = signal('all');
   driverSearch = signal('');
   vehicleSearch = signal('');
+  logDateFilter = signal('');        // ISO "YYYY-MM-DD", empty = show today
 
   clearFilters(): void {
     this.logSearch.set('');
-    this.logFilter.set('all');
     this.vehicleFilter.set('all');
+    this.logDateFilter.set('');
   }
 
   /* ─── Selected Ticket ─── */
@@ -1134,12 +1179,21 @@ export class TravelOrderComponent {
   /* ─── Computed ─── */
   filteredTickets = computed(() => {
     let tickets = this._tickets();
+
+    const dateF = this.logDateFilter();
+    if (dateF) tickets = tickets.filter(t => t.dateIso === dateF);
+
     const q = this.logSearch().trim().toLowerCase();
-    if (q) tickets = tickets.filter(t => t.driverName.toLowerCase().includes(q) || t.destination.toLowerCase().includes(q) || t.ttNo.toLowerCase().includes(q) || t.poNo.toLowerCase().includes(q));
-    const f = this.logFilter();
-    if (f !== 'all') tickets = tickets.filter(t => t.status === f);
+    if (q) tickets = tickets.filter(t =>
+      t.driverName.toLowerCase().includes(q) ||
+      t.destination.toLowerCase().includes(q) ||
+      t.ttNo.toLowerCase().includes(q) ||
+      t.poNo.toLowerCase().includes(q)
+    );
+
     const vf = this.vehicleFilter();
-    if (vf !== 'all') tickets = tickets.filter(t => t.vehicleType.endsWith(`(${vf})`));
+    if (vf !== 'all') tickets = tickets.filter(t => t.vehicleType.includes(vf));
+
     return tickets;
   });
 
@@ -1164,15 +1218,24 @@ export class TravelOrderComponent {
     return m;
   }
 
-  todaySummary = computed(() => {
+  daySummary = computed(() => {
     const all = this._tickets();
-    const today = all.filter(t => t.dateIso === this.todayIso);
+    const targetDate = this.logDateFilter() || this.todayIso;
+    const day = all.filter(t => t.dateIso === targetDate);
     return {
-      tripsLogged: today.length,
-      fuelLiters: today.reduce((sum, t) => sum + (Number(t.gasoline) || 0), 0),
-      vehiclesOnField: new Set(all.filter(t => t.status === 'active').map(t => t.vehicleId)).size
+      tripsLogged: day.length,
+      fuelLiters: day.reduce((sum, t) => sum + (Number(t.gasoline) || 0), 0),
     };
   });
+
+  get activeDateLabel(): string {
+    const d = this.logDateFilter();
+    if (!d) return this.todayLabel;
+    const [y, m, day] = d.split('-').map(Number);
+    return new Date(y, m - 1, day).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
+    });
+  }
 
   /* ─── Create Travel Order ─── */
   showCreateTO = false;
@@ -1180,7 +1243,13 @@ export class TravelOrderComponent {
 
   /** Running counter so TT/PO numbers are never reused, even after a record is deleted. */
   private ticketSeq = 0;
-  get nextTicketLabel(): string { return `TT-${String(this.ticketSeq + 1).padStart(3, '0')}`; }
+  get nextTicketLabel(): string {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const yy = String(d.getFullYear()).slice(2);
+    return `TT-${mm}${dd}${yy}-${String(this.ticketSeq + 1).padStart(3, '0')}`;
+  }
 
   blankToForm() {
     return { date: this.localIso(new Date()), driverId: '', vehicleId: '', fuelType: '', destination: '', purpose: '', gasoline: 20 };
@@ -1205,12 +1274,13 @@ export class TravelOrderComponent {
     const liters = Number(f.gasoline);
     if (!Number.isFinite(liters) || liters < 0) { this.formError = 'Issued gasoline must be 0 or more liters.'; return; }
 
-    const [y, m, d] = f.date.split('-').map(Number);
+    const [yy, mm, dd] = f.date.split('-');
+    const datePart = `${mm}${dd}${yy.slice(2)}`;
     const seq = String(++this.ticketSeq).padStart(3, '0');
     const ticket: TravelTicket = {
       id: this.uid(),
-      ttNo: `TT-${seq}`,
-      poNo: `PO-${seq}`,
+      ttNo: `TT-${datePart}-${seq}`,
+      poNo: `PO-${datePart}-${seq}`,
       driverId: driver.id,
       vehicleId: vehicle.id,
       driverName: driver.name,
@@ -1219,27 +1289,30 @@ export class TravelOrderComponent {
       vehicleFuelType: vehicle.fuelType,
       destination: f.destination.trim(),
       purpose: f.purpose.trim(),
-      date: new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      date: new Date(Number(yy), Number(mm) - 1, Number(dd)).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
       dateIso: f.date,
       gasoline: liters,
-      status: 'active'
+      printed: false
     };
     this._tickets.update(ts => [ticket, ...ts]);
     this.selectedTicket.set(ticket);
     this.showCreateTO = false;
-  }
-
-  /** Change a record's status (Active / Completed / Pending). */
-  setTicketStatus(ticket: TravelTicket, status: TicketStatus): void {
-    this._tickets.update(ts => ts.map(t => (t.id === ticket.id ? { ...t, status } : t)));
-    this.selectedTicket.set({ ...ticket, status });
+    this.flash(`Travel order ${ticket.ttNo} was created.`);
   }
 
   /* ─── Delete Travel Order ─── */
-  deleteTicket(ticket: TravelTicket, e: MouseEvent | null): void {
+  async deleteTicket(ticket: TravelTicket, e: MouseEvent | null): Promise<void> {
     if (e) { e.stopPropagation(); }
+    const ok = await this.confirm.danger({
+      title: 'Delete travel order?',
+      message: `Delete ${ticket.ttNo} for ${ticket.driverName}?` + (ticket.printed ? ' It has already been printed.' : ''),
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete travel order'
+    });
+    if (!ok) return;
     this._tickets.update(ts => ts.filter(t => t.id !== ticket.id));
     if (this.selectedTicket()?.id === ticket.id) this.selectedTicket.set(null);
+    this.flash(`Travel order ${ticket.ttNo} was deleted.`);
   }
 
   /* ─── Driver CRUD ─── */
@@ -1266,14 +1339,18 @@ export class TravelOrderComponent {
     } else {
       this._drivers.update(ds => [...ds, { id: this.uid(), name, licenseNo, initials: this.initialsOf(name) }]);
     }
+    this.flash(this.editingDriverId ? `${name} was updated.` : `${name} was added to the driver registry.`);
     this.showAddDriver = false;
     this.editingDriverId = null;
   }
   editDriver(d: Driver): void { this.driverForm = { name: d.name, licenseNo: d.licenseNo }; this.editingDriverId = d.id; this.formError = ''; this.showAddDriver = true; }
-  removeDriver(d: Driver): void {
+  async removeDriver(d: Driver): Promise<void> {
     const used = this.driverAssignments().get(d.id) ?? 0;
-    if (used > 0) { this.flash(`Can't remove ${d.name}: used on ${used} travel record${used > 1 ? 's' : ''}. Delete those records first.`); return; }
+    if (used > 0) { this.flash(`Can't remove ${d.name}: used on ${used} travel record${used > 1 ? 's' : ''}. Delete those records first.`, 'warning'); return; }
+    const ok = await this.confirm.danger({ title: 'Remove driver?', message: `Remove ${d.name} from the driver registry?`, detail: 'This cannot be undone.', confirmText: 'Remove' });
+    if (!ok) return;
     this._drivers.update(ds => ds.filter(dr => dr.id !== d.id));
+    this.flash(`${d.name} was removed.`);
   }
 
   /* ─── Vehicle CRUD ─── */
@@ -1297,19 +1374,48 @@ export class TravelOrderComponent {
     } else {
       this._vehicles.update(vs => [...vs, { id: this.uid(), ...data }]);
     }
+    this.flash(this.editingVehicleId ? `${plateNo} was updated.` : `${plateNo} was added to the vehicle registry.`);
     this.showAddVehicle = false;
     this.editingVehicleId = null;
   }
   editVehicle(v: Vehicle): void { this.vehicleForm = { plateNo: v.plateNo, type: v.type, makeModel: v.makeModel, fuelType: v.fuelType }; this.editingVehicleId = v.id; this.formError = ''; this.showAddVehicle = true; }
-  removeVehicle(v: Vehicle): void {
+  async removeVehicle(v: Vehicle): Promise<void> {
     const used = this.vehicleAssignments().get(v.id) ?? 0;
-    if (used > 0) { this.flash(`Can't remove ${v.plateNo}: used on ${used} travel record${used > 1 ? 's' : ''}. Delete those records first.`); return; }
+    if (used > 0) { this.flash(`Can't remove ${v.plateNo}: used on ${used} travel record${used > 1 ? 's' : ''}. Delete those records first.`, 'warning'); return; }
+    const ok = await this.confirm.danger({ title: 'Remove vehicle?', message: `Remove ${v.plateNo} from the vehicle registry?`, detail: 'This cannot be undone.', confirmText: 'Remove' });
+    if (!ok) return;
     this._vehicles.update(vs => vs.filter(veh => veh.id !== v.id));
+    this.flash(`${v.plateNo} was removed.`);
   }
 
   /* ─── Print ─── */
-  printPO(): void { this.printSlips('po'); }
-  printAll(): void { this.printSlips('all'); }
+  showPrintConfirm = false;
+  pendingPrintMode: 'all' | 'po' | null = null;
+
+  requestPrint(mode: 'all' | 'po'): void {
+    this.pendingPrintMode = mode;
+    this.showPrintConfirm = true;
+  }
+
+  confirmPrint(): void {
+    const mode = this.pendingPrintMode;
+    const ticket = this.selectedTicket();
+    if (!mode || !ticket) return;
+    // Mark as printed
+    this._tickets.update(ts => ts.map(t => t.id === ticket.id ? { ...t, printed: true } : t));
+    this.selectedTicket.set({ ...ticket, printed: true });
+    this.showPrintConfirm = false;
+    this.pendingPrintMode = null;
+    this.printSlips(mode);
+  }
+
+  cancelPrint(): void {
+    this.showPrintConfirm = false;
+    this.pendingPrintMode = null;
+  }
+
+  printPO(): void { this.requestPrint('po'); }
+  printAll(): void { this.requestPrint('all'); }
 
   /**
    * Prints the Trip Ticket (top half) and Purchase Order (bottom half) on one A4 sheet,
@@ -1322,10 +1428,25 @@ export class TravelOrderComponent {
     const esc = (v: unknown): string =>
       String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
     const driver = 'JOHN PHILIP R. LIM'; // certifying officer
-    const caption = 'Signee over Printed Name, Municipal Agricultural Extension Volunteer';
+    const caption = 'Signee over Printed Name of Elective Official/Department Head';
+
+    // Absolute URL so the logo resolves inside the print iframe
+    const logoUrl = new URL('images/petron-logo.png', document.baseURI).href;
+    const poStamp = `
+      <div class="stamp">
+        <img src="${logoUrl}" alt="Petron" class="stamp-logo">
+        <div class="stamp-brand">PETRON</div>
+        <div class="stamp-name">AMMNAJ CORP.</div>
+        <div class="stamp-addr">SAN FERNANDO<br>VICTORIA, TARLAC</div>
+      </div>`;
 
     const ticket = `
       <section class="half">
+        <div class="gov">
+          <div>Republic of the Philippines</div>
+          <div>Province of Tarlac</div>
+          <div class="gov-muni">Municipality of Victoria</div>
+        </div>
         <header class="head"><span class="no">${esc(t.ttNo)}</span><h1>Official Driver's Trip Ticket</h1><span class="date">${esc(t.date)}</span></header>
         <div class="grid">
           <div class="f"><label>Government vehicle to be used</label><div>${esc(t.vehiclePlate)} – ${esc(t.vehicleType)}</div></div>
@@ -1349,8 +1470,9 @@ export class TravelOrderComponent {
           <div class="f"><label>Type of gasoline</label><div>${esc(t.vehicleFuelType || '—')}</div></div>
           <div class="f full"><label>Vehicle plate number</label><div>${esc(t.vehiclePlate)} – ${esc(t.vehicleType)}</div></div>
         </div>
-        <div class="sigs single">
+        <div class="po-foot">
           <div class="sig"><div class="sline">${driver}</div><small>${caption}</small></div>
+          ${poStamp}
         </div>
       </section>`;
 
@@ -1363,11 +1485,16 @@ export class TravelOrderComponent {
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: #fff; }
       body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .sheet { width: 210mm; height: 296mm; display: grid; grid-template-rows: 1fr auto 1fr; overflow: hidden; }
-      .half { padding: 14mm 16mm 10mm; display: flex; flex-direction: column; min-height: 0; }
+      .sheet { width: 210mm; display: flex; flex-direction: column; }
+      @media print {
+        .sheet { min-height: 296mm; }
+      }
+      .half { padding: 10mm 16mm 8mm; display: flex; flex-direction: column; }
       .cut { position: relative; margin: 0 8mm; border-top: 0.4mm dashed #555; }
       .cut span { position: absolute; left: 4mm; top: -2.7mm; padding: 0 2mm; background: #fff; font-size: 8pt; color: #555; }
       .cut.hidden { border-top-color: transparent; }
+      .gov { text-align: center; margin-bottom: 4mm; font-size: 9.5pt; line-height: 1.35; }
+      .gov-muni { font-weight: 700; font-size: 11pt; text-transform: uppercase; letter-spacing: 0.04em; }
       .head { display: flex; align-items: center; gap: 4mm; padding-bottom: 2.5mm; margin-bottom: 5mm; border-bottom: 0.6mm solid #111; }
       .head h1 { flex: 1; margin: 0; font-size: 13pt; letter-spacing: 0.05em; text-transform: uppercase; }
       .no { font-size: 9pt; font-weight: 700; border: 0.3mm solid #111; border-radius: 1mm; padding: 0.6mm 2.2mm; }
@@ -1376,13 +1503,19 @@ export class TravelOrderComponent {
       .f.full { grid-column: 1 / -1; }
       .f label { display: block; font-size: 7pt; letter-spacing: 0.07em; text-transform: uppercase; color: #555; margin-bottom: 0.6mm; }
       .f div { min-height: 6.5mm; padding: 1mm 0; border-bottom: 0.3mm solid #111; font-size: 10.5pt; font-weight: 600; }
+      .po-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8mm; margin-top: 12mm; }
+      .po-foot .sig { width: 50%; }
+      .stamp { flex-shrink: 0; width: 36mm; height: 36mm; border-radius: 50%; border: 0.9mm double #003087; color: #003087; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2mm; transform: rotate(-6deg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .stamp-logo { display: block; height: 11mm; width: auto; max-width: 11mm; object-fit: contain; }
+      .stamp-brand { font-size: 7.5pt; font-weight: 900; letter-spacing: 0.1em; margin-top: 0.8mm; }
+      .stamp-name { font-size: 6pt; font-weight: 800; border-top: 0.25mm solid #003087; margin-top: 0.8mm; padding-top: 0.8mm; }
+      .stamp-addr { font-size: 4.8pt; line-height: 1.3; margin-top: 0.3mm; }
       .cert { margin: 5mm 0 0; font-size: 8pt; font-style: italic; color: #333; }
-      .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: auto; padding-top: 10mm; }
-      .sigs.single { grid-template-columns: 1fr; width: 50%; }
+      .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 10mm; }
       .sline { border-top: 0.3mm solid #111; padding-top: 1.2mm; text-align: center; font-size: 9.5pt; font-weight: 700; }
       .sig small { display: block; margin-top: 0.8mm; text-align: center; font-size: 7pt; color: #555; }
     `;
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.ttNo)} ${esc(t.poNo)}</title><style>${css}</style></head><body><div class="sheet">${body}</div></body></html>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.ttNo)} ${esc(t.poNo)}</title><base href="${window.location.origin}/"><style>${css}</style></head><body><div class="sheet">${body}</div></body></html>`;
 
     const frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
@@ -1397,10 +1530,17 @@ export class TravelOrderComponent {
     const cleanup = () => frame.remove();
     win.addEventListener('afterprint', cleanup);
     setTimeout(cleanup, 120000);
-    setTimeout(() => { win.focus(); win.print(); }, 200);
+    // Wait for the Petron logo to finish loading so it always appears on the printout
+    const imgs = Array.from(doc.images);
+    const loaded = Promise.all(imgs.map((img) => img.complete ? Promise.resolve() : new Promise<void>((res) => {
+      img.addEventListener('load', () => res());
+      img.addEventListener('error', () => res());
+    })));
+    const timeout = new Promise<void>((res) => setTimeout(res, 3000));
+    Promise.race([loaded, timeout]).then(() => setTimeout(() => { win.focus(); win.print(); }, 100));
   }
 
   /* ─── Auth ─── */
-  logout(): void { this.authService.logout().subscribe(); }
+  logout(): void { void this.authService.signOut(); }
   goToPortal(): void { this.router.navigate(['/portal']); }
 }

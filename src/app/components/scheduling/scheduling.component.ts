@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SelectEnhanceDirective } from '../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
@@ -6,6 +6,9 @@ import { SidebarComponent, NavItem } from '../shared/sidebar/sidebar.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
+import { ToastService } from '../../services/toast.service';
+import { ConfirmService } from '../../services/confirm.service';
 import { SectionTransitionService } from '../../motion/section-transition.service';
 
 /* ─── Models ─── */
@@ -13,6 +16,27 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskStatus = 'completed' | 'overdue' | 'upcoming';
 export type ActiveTab = 'schedule' | 'people' | 'settings';
 export type ViewMode = 'list' | 'calendar';
+
+export type NotifEvent =
+  | 'created'
+  | 'updated'
+  | 'rescheduled'
+  | 'cancelled'
+  | 'reminder'    // fired N mins/hours/days before
+  | 'test';
+
+export interface NotifLogEntry {
+  id: string;             // uid() — needed to track dedup
+  taskId?: string;        // which task this is about
+  title: string;          // task title or "Test notification"
+  person: string;         // assigned person name
+  datetime: string;       // human-readable timestamp
+  event: NotifEvent;
+  // Only for 'reminder' entries:
+  smsSent?: boolean;
+  emailSent?: boolean;
+  reminderLabel?: string;
+}
 
 /** What is kept for each task. Status is NOT stored: it is worked out from the date, time and `done`. */
 export interface StoredTask {
@@ -76,7 +100,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 @Component({
   selector: 'app-scheduling',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, CommonModule, FormsModule],
+  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="sched-shell">
 
@@ -85,7 +109,6 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
       <!-- ══ Main Content ══ -->
       <main class="sched-main">
-      <div class="sched-notice" role="status" *ngIf="notice()">{{ notice() }}</div>
 
         <!-- ─── Schedule & Task Tab ─── -->
         <ng-container *ngIf="activeTab() === 'schedule'">
@@ -161,19 +184,26 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
                     </td>
                     <td class="actions-cell">
 
-                      <button class="action-btn" title="Edit" (click)="editTask(task)">
+                      <button class="action-btn" title="Edit" (click)="editTask(task)" aria-label="Edit">
                         <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
                       </button>
                       <button class="action-btn" [title]="task.status === 'completed' ? 'Reopen' : 'Mark Complete'" (click)="toggleComplete(task)">
                         <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
                       </button>
-                      <button class="action-btn danger" title="Delete" (click)="deleteTask(task)">
+                      <button class="action-btn danger" title="Delete" (click)="deleteTask(task)" aria-label="Delete">
                         <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
                       </button>
                     </td>
                   </tr>
                   <tr *ngIf="filteredTasks().length === 0">
-                    <td colspan="5" class="empty-row">No tasks found.</td>
+                    <td colspan="5">
+                      <app-empty-state *ngIf="listFilter() === 'all'" icon="calendar" title="No tasks yet" description="Add a task and assign it to someone to start scheduling reminders.">
+                        <button class="btn-new-task" (click)="openNewTask()">+ New Task</button>
+                      </app-empty-state>
+                      <app-empty-state *ngIf="listFilter() !== 'all'" icon="search" title="No {{ listFilter() }} tasks" description="Nothing matches this filter right now.">
+                        <button class="filter-chip" (click)="listFilter.set('all')">Show all tasks</button>
+                      </app-empty-state>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -183,17 +213,40 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
             <div class="notif-log">
               <h3 class="notif-log-title">Notification log</h3>
               <div class="notif-list">
-                <div class="notif-empty" *ngIf="notifLog().length === 0">No notifications yet.</div>
+                <app-empty-state *ngIf="notifLog().length === 0" icon="list" title="No notifications yet" description="Reminders and changes are logged here." [compact]="true"></app-empty-state>
                 <div class="notif-item" *ngFor="let n of notifLog()">
-                  <div class="notif-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+                  <div [class]="'notif-icon ' + n.event">
+                    <svg *ngIf="n.event === 'updated'" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
+                    </svg>
+                    <svg *ngIf="n.event === 'rescheduled'" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                    </svg>
+                    <svg *ngIf="n.event === 'cancelled'" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <svg *ngIf="n.event === 'created' || n.event === 'reminder' || n.event === 'test' || !n.event" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/>
+                    </svg>
                   </div>
                   <div class="notif-content">
-                    <div class="notif-name">{{ n.title }}</div>
+                    <div class="notif-name" [ngSwitch]="n.event">
+                      <span *ngSwitchCase="'created'">{{ n.title }} — Scheduled</span>
+                      <span *ngSwitchCase="'updated'">{{ n.title }} — Updated</span>
+                      <span *ngSwitchCase="'rescheduled'">{{ n.title }} — Meeting Rescheduled</span>
+                      <span *ngSwitchCase="'cancelled'">{{ n.title }} — Event Cancelled</span>
+                      <span *ngSwitchCase="'reminder'">{{ n.title }} — Event starting within {{ n.reminderLabel }}</span>
+                      <span *ngSwitchCase="'test'">Test notification</span>
+                      <span *ngSwitchDefault>{{ n.title }}</span>
+                    </div>
                     <div class="notif-meta">{{ n.person }}</div>
                     <div class="notif-meta">{{ n.datetime }}</div>
+                    <div class="notif-badges" *ngIf="n.event === 'reminder'">
+                      <span class="notif-badge sms"   *ngIf="n.smsSent">SMS Sent</span>
+                      <span class="notif-badge email" *ngIf="n.emailSent">Email Sent</span>
+                      <span class="notif-badge none"  *ngIf="!n.smsSent && !n.emailSent">No delivery (no channels set)</span>
+                    </div>
                   </div>
-
                 </div>
               </div>
             </div>
@@ -241,11 +294,11 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
               <div class="person-card-top">
                 <div class="person-avatar">{{ p.initials }}</div>
                 <div class="person-card-actions">
-                  <button class="person-action-btn" title="Edit" (click)="editPerson(p)">
+                  <button class="person-action-btn" title="Edit" (click)="editPerson(p)" aria-label="Edit">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
                   </button>
 
-                  <button class="person-action-btn danger" title="Remove" (click)="removePerson(p)">
+                  <button class="person-action-btn danger" title="Remove" (click)="removePerson(p)" aria-label="Remove">
                     <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                   </button>
                 </div>
@@ -258,7 +311,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
             </div>
 
             <!-- Add Person placeholder card -->
-            <div class="person-card add-person-card" (click)="openRegisterPerson()">
+            <div class="person-card add-person-card" role="button" tabindex="0" (click)="openRegisterPerson()" (keydown.enter)="openRegisterPerson()" (keydown.space)="$event.preventDefault(); openRegisterPerson()">
               <div class="add-person-icon">
                 <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z"/></svg>
               </div>
@@ -424,7 +477,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       <div class="modal-panel" id="cal-day-preview-modal">
         <div class="cal-preview-header">
           <h2 class="modal-title" style="margin-bottom:0">{{ calPreviewLabel }}</h2>
-          <button class="cal-preview-close" (click)="closeCalDayPreview(null)" title="Close">
+          <button class="cal-preview-close" (click)="closeCalDayPreview(null)" title="Close" aria-label="Close">
             <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
           </button>
         </div>
@@ -449,7 +502,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       height: 100vh;
       max-height: 100vh;
       overflow: hidden;
-      background: #f4f6f8;
+      background: var(--bg-page-brand);
       font-family: var(--font-family);
     }
 
@@ -466,13 +519,6 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
     .form-error { margin: 0 0 0.75rem; color: #b91c1c; font-size: 0.8125rem; font-weight: 600; }
     .notif-empty { padding: 0.75rem 0; color: #6b7280; font-size: 0.8125rem; }
-    .sched-notice {
-      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 2000;
-      max-width: min(92vw, 520px); padding: 0.7rem 1.2rem; border-radius: 12px;
-      background: #1f2937; color: #fff; font-size: 0.875rem; font-weight: 600;
-      box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.45);
-    }
-
     @media (max-width: 720px) {
       .sched-shell { flex-direction: column; height: auto; max-height: none; overflow: visible; min-height: 100vh; }
       .sched-main { height: auto; overflow-y: visible; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
@@ -865,6 +911,34 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       color: #9ca3af;
       margin-top: 0.05rem;
     }
+
+    .notif-badges {
+      display: flex;
+      gap: 0.3rem;
+      margin-top: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .notif-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.5rem;
+      border-radius: 20px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+
+      &.sms   { background: #dbeafe; color: #1d4ed8; }
+      &.email { background: #d1fae5; color: #065f46; }
+      &.none  { background: #f3f4f6; color: #6b7280; }
+    }
+
+    // Icon tint overrides for different event types
+    .notif-icon.cancelled { background: #fee2e2; color: #b91c1c; }
+    .notif-icon.rescheduled { background: #fef3c7; color: #d97706; }
+    .notif-icon.reminder  { background: #fef3c7; color: #d97706; }
+    .notif-icon.created   { background: #e8f5f2; color: #00796b; }
+    .notif-icon.updated   { background: #ede9fe; color: #7c3aed; }
 
     /* ─── Calendar ─── */
     .calendar-wrap {
@@ -1538,7 +1612,6 @@ export class SchedulingComponent {
   editingTaskId: string | null = null;
   editingPersonId: string | null = null;
   formError = '';
-  readonly notice = signal('');
   readonly months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   readonly years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 1 + i);
   readonly dayHeaders = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -1547,9 +1620,10 @@ export class SchedulingComponent {
   private readonly localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   private idSeq = 0;
   private uid(): string { return `${Date.now()}-${++this.idSeq}`; }
-  private flash(msg: string): void {
-    this.notice.set(msg);
-    setTimeout(() => this.notice.set(''), 4500);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private flash(msg: string, kind: 'success' | 'error' | 'warning' | 'info' = 'success'): void {
+    this.toast.show(kind, msg);
   }
   private dateLabel(iso: string): string {
     const [y, m, d] = iso.split('-').map(Number);
@@ -1568,12 +1642,24 @@ export class SchedulingComponent {
   private validEmail(v: string): boolean { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
   private validPhone(v: string): boolean { return /^(\+63|63|0)9\d{9}$/.test(v.replace(/[\s\-()]/g, '')); }
 
+  private leadTimeMs(s: { defaultLeadTime: number; leadTimeUnit: string }): number {
+    const unit = s.leadTimeUnit;
+    const n = s.defaultLeadTime;
+    if (unit.includes('minute')) return n * 60_000;
+    if (unit.includes('hour'))   return n * 3_600_000;
+    if (unit.includes('day'))    return n * 86_400_000;
+    return 0;
+  }
+
+  private formatLeadLabel(s: { defaultLeadTime: number; leadTimeUnit: string }): string {
+    // e.g. "3 minutes", "1 hour", "2 days"
+    const unit = s.leadTimeUnit.replace(' before', '').trim();
+    return `${s.defaultLeadTime} ${unit}`;
+  }
+
   /** Clock tick so Upcoming → Overdue happens by itself while the page is open. */
   private readonly now = signal(Date.now());
-  constructor() {
-    const timer = setInterval(() => this.now.set(Date.now()), 30_000);
-    this.destroyRef.onDestroy(() => clearInterval(timer));
-  }
+  private readonly _sentReminders = signal<Set<string>>(new Set());
 
   /* ─── Settings (draft is edited in the form, saved copy is what the app uses) ─── */
   private readonly savedSettings = signal<{ defaultLeadTime: number; leadTimeUnit: string; defaultPriority: TaskPriority }>({
@@ -1605,7 +1691,48 @@ export class SchedulingComponent {
   private _tasks = signal<StoredTask[]>([]);
   private _people = signal<Person[]>([]);
   people = this._people.asReadonly();
-  readonly notifLog = signal<Array<{ title: string; person: string; datetime: string }>>([]);
+  readonly notifLog = signal<NotifLogEntry[]>([]);
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+
+    effect(() => {
+      const now = this.now();                        // reactive dependency
+      const settings = this.savedSettings();
+      const tasks = this._tasks();
+      const people = new Map(this._people().map(p => [p.id, p]));
+      const sent = this._sentReminders();
+
+      const leadMs = this.leadTimeMs(settings);      // helper below
+      if (leadMs <= 0) return;
+
+      for (const task of tasks) {
+        if (task.done) continue;
+        const dueAt = this.dueAt(task.dateIso, task.time);
+        const timeUntil = dueAt - now;
+        if (timeUntil > 0 && timeUntil <= leadMs && !sent.has(task.id)) {
+          const person = people.get(task.assignedToId);
+          const smsSent  = !!person?.phoneNotifications && !!person?.phone;
+          const emailSent = !!person?.emailNotifications && !!person?.email;
+          const label = this.formatLeadLabel(settings);  // e.g. "3 minutes"
+          const datetime = new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+          this.notifLog.update(l => [{
+            id: this.uid(),
+            taskId: task.id,
+            title: task.title,
+            person: person?.name ?? 'Unassigned',
+            datetime,
+            event: 'reminder',
+            smsSent,
+            emailSent,
+            reminderLabel: label    // store for display
+          }, ...l]);
+          this._sentReminders.update(s => new Set([...s, task.id]));
+        }
+      }
+    });
+  }
 
   /* ─── Computed ─── */
   tasks = computed<ScheduleTask[]>(() => {
@@ -1699,11 +1826,28 @@ export class SchedulingComponent {
       return;
     }
     const data = { title: f.title.trim(), notes: f.notes.trim(), dateIso: f.date, time: f.time, assignedToId: f.assignedToId, priority: f.priority };
+    const assignedName = this._people().find(p => p.id === data.assignedToId)?.name ?? 'Unassigned';
+    const now = new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
     if (this.editingTaskId) {
-      this._tasks.update(ts => ts.map(t => (t.id === this.editingTaskId ? { ...t, ...data } : t)));
+      const id = this.editingTaskId;
+      const existing = this._tasks().find(t => t.id === id);
+      const isRescheduled = existing ? (existing.time !== data.time || existing.dateIso !== data.dateIso) : false;
+
+      this._tasks.update(ts => ts.map(t => (t.id === id ? { ...t, ...data } : t)));
+
+      if (isRescheduled) {
+        this._sentReminders.update(s => { const n = new Set(s); n.delete(id); return n; });
+        this.notifLog.update(l => [{ id: this.uid(), taskId: id, title: data.title, person: assignedName, datetime: now, event: 'rescheduled' }, ...l]);
+      } else {
+        this.notifLog.update(l => [{ id: this.uid(), taskId: id, title: data.title, person: assignedName, datetime: now, event: 'updated' }, ...l]);
+      }
     } else {
-      this._tasks.update(ts => [{ id: this.uid(), ...data, done: false }, ...ts]);
+      const newId = this.uid();
+      this._tasks.update(ts => [{ id: newId, ...data, done: false }, ...ts]);
+      this.notifLog.update(l => [{ id: this.uid(), taskId: newId, title: data.title, person: assignedName, datetime: now, event: 'created' }, ...l]);
     }
+    this.flash(this.editingTaskId ? `"${data.title}" was updated.` : `"${data.title}" was added to the schedule.`);
     this.showNewTask = false;
     this.editingTaskId = null;
   }
@@ -1720,8 +1864,20 @@ export class SchedulingComponent {
     };
     this.showNewTask = true;
   }
-  deleteTask(task: ScheduleTask): void {
+  async deleteTask(task: ScheduleTask): Promise<void> {
+    const ok = await this.confirm.danger({
+      title: 'Delete task?',
+      message: `Delete "${task.title}"? Its reminder will be cancelled.`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete task'
+    });
+    if (!ok) return;
+    const person = this._people().find(p => p.id === task.assignedToId)?.name ?? 'Unassigned';
+    const now = new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    this.notifLog.update(l => [{ id: this.uid(), taskId: task.id, title: task.title, person, datetime: now, event: 'cancelled' }, ...l]);
+    this._sentReminders.update(s => { const n = new Set(s); n.delete(task.id); return n; });
     this._tasks.update(ts => ts.filter(t => t.id !== task.id));
+    this.flash(`"${task.title}" was deleted.`);
   }
   /** Marks a task done, or reopens it if it was already completed. The task stays in the list. */
   toggleComplete(task: ScheduleTask): void {
@@ -1781,6 +1937,7 @@ export class SchedulingComponent {
     } else {
       this._people.update(ps => [...ps, { id: this.uid(), ...data }]);
     }
+    this.flash(this.editingPersonId ? `${name} was updated.` : `${name} was registered.`);
     this.showRegisterPerson = false;
     this.editingPersonId = null;
   }
@@ -1796,13 +1953,21 @@ export class SchedulingComponent {
     };
     this.showRegisterPerson = true;
   }
-  removePerson(person: Person): void {
+  async removePerson(person: Person): Promise<void> {
     const used = this._tasks().filter(t => t.assignedToId === person.id).length;
     if (used > 0) {
-      this.flash(`Can't remove ${person.name}: ${used} task${used > 1 ? 's are' : ' is'} assigned to them. Reassign or delete those first.`);
+      this.flash(`Can't remove ${person.name}: ${used} task${used > 1 ? 's are' : ' is'} assigned to them. Reassign or delete those first.`, 'warning');
       return;
     }
+    const ok = await this.confirm.danger({
+      title: 'Remove person?',
+      message: `Remove ${person.name} from the people list?`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Remove'
+    });
+    if (!ok) return;
     this._people.update(p => p.filter(pr => pr.id !== person.id));
+    this.flash(`${person.name} was removed.`);
   }
   testNotifications(): void {
     const f = this.newPersonForm;
@@ -1815,21 +1980,21 @@ export class SchedulingComponent {
     }
     this.formError = '';
     const datetime = new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    this.notifLog.update(l => [{ title: 'Test notification', person: f.fullName.trim() || 'New person', datetime }, ...l]);
-    this.flash(`Test notification logged for ${channels.join(' & ')}. Real delivery needs the backend.`);
+    this.notifLog.update(l => [{ id: this.uid(), title: 'Test notification', person: f.fullName.trim() || 'New person', datetime, event: 'test' }, ...l]);
+    this.flash(`Test notification logged for ${channels.join(' & ')}. Real delivery needs the backend.`, 'info');
   }
 
   /* Settings */
   saveSettings(): void {
     const lead = Number(this.settings.defaultLeadTime);
-    if (!Number.isInteger(lead) || lead < 0) { this.flash('Lead time must be a whole number, 0 or more.'); return; }
+    if (!Number.isInteger(lead) || lead < 0) { this.flash('Lead time must be a whole number, 0 or more.', 'error'); return; }
     this.savedSettings.set({ ...this.settings, defaultLeadTime: lead });
     this.settings = { ...this.savedSettings() };
     this.flash('Settings saved. New tasks will start with this default priority.');
   }
 
   logout(): void {
-    this.authService.logout().subscribe();
+    void this.authService.signOut();
   }
 
   goToPortal(): void {

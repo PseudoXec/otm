@@ -1,24 +1,32 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
+import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { tap } from 'rxjs/operators';
 import { SidebarComponent, NavSection } from '../../shared/sidebar/sidebar.component';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { DonutChartComponent } from '../../shared/donut-chart/donut-chart.component';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { ModalComponent } from '../../shared/modal/modal.component';
+import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
+import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
+import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
+import { BusyDirective } from '../../shared/feedback/busy.directive';
 import { ExamManagementComponent } from '../exam-management/exam-management.component';
 import { PayoutManagementComponent } from '../payout-management/payout-management.component';
 import { ScholarsComponent } from '../scholars/scholars.component';
 import { AdminDataService } from '../../../services/admin-data.service';
+import { ToastService } from '../../../services/toast.service';
+import { ConfirmService } from '../../../services/confirm.service';
 import { AuthService } from '../../../services/auth.service';
 import { SectionTransitionService } from '../../../motion/section-transition.service';
-import { Applicant, ApplicantBatch, DashboardStats } from '../../../models/scholarship.models';
+import { Applicant, ApplicantBatch, ApplicantDocKey, DashboardStats } from '../../../models/scholarship.models';
 
 /** Sidebar order: decides whether a section rises from below or drops from above */
 const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam', 'scholars', 'payout'];
@@ -27,6 +35,7 @@ const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam'
   selector: 'app-dashboard-staff',
   standalone: true,
   imports: [
+    BatchCardComponent,
     DateTimeEnhanceDirective,
     SelectEnhanceDirective,
     PaginationComponent,
@@ -39,6 +48,10 @@ const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam'
     DonutChartComponent,
     BadgeComponent,
     ModalComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    SkeletonComponent,
+    BusyDirective,
     ExamManagementComponent,
     PayoutManagementComponent,
     ScholarsComponent
@@ -66,15 +79,31 @@ export class DashboardStaffComponent implements OnInit {
 
   // Application tab data
   readonly allApplicants = signal<Applicant[]>([]);
+  /** True while applicants are being fetched (drives the table spinner). */
+  readonly loadingApplicants = signal<boolean>(true);
+  /** Message of the last failed applicant load; null when it loaded fine. */
+  readonly loadError = signal<string | null>(null);
+  /** True while a create / save / delete / review request is running (disables + spins the buttons). */
+  readonly saving = signal<boolean>(false);
   readonly batches = signal<ApplicantBatch[]>([]);
   /** '' = all batches */
   readonly filterBatch = signal<string>('');
   readonly filterSearch = signal<string>('');
   readonly filterBarangay = signal<string>('All Barangay');
   readonly filterStatus = signal<string>('All Status');
-  readonly notice = signal<{ text: string; error: boolean } | null>(null);
 
   readonly selectedBatchInfo = computed(() => this.batches().find((b) => b.id === this.filterBatch()) ?? null);
+  readonly selectedBatchMeta = computed<BatchMeta[]>(() => {
+    const b = this.selectedBatchInfo();
+    if (!b) return [];
+    return [
+      { icon: 'calendar', label: 'Created', value: b.createdAt },
+      { icon: 'users', label: 'Applicants', value: b.applicantCount },
+      { icon: 'clipboard', label: 'Pending review', value: b.pendingCount },
+      { icon: 'check', label: 'Eligible', value: b.eligibleCount },
+      { icon: 'cross', label: 'Rejected', value: b.rejectedCount }
+    ];
+  });
   /** Applicants of the selected batch (or everyone). */
   readonly scopedApplicants = computed(() =>
     this.filterBatch() ? this.allApplicants().filter((a) => a.batchId === this.filterBatch()) : this.allApplicants()
@@ -137,7 +166,6 @@ export class DashboardStaffComponent implements OnInit {
   // Modal states
   readonly isAddModalOpen = signal<boolean>(false);
   readonly isEditModalOpen = signal<boolean>(false);
-  readonly isDeleteConfirmOpen = signal<boolean>(false);
   readonly selectedApplicant = signal<Applicant | null>(null);
   readonly isViewApplicantModalOpen = signal<boolean>(false);
   readonly selectedViewApplicant = signal<Applicant | null>(null);
@@ -159,11 +187,52 @@ export class DashboardStaffComponent implements OnInit {
     indigency: [false]
   });
 
+  /** The four required documents. Each one is uploaded, and counts as submitted once it has a file. */
+  readonly docSlots: { key: ApplicantDocKey; name: string; hint: string; icon: string }[] = [
+    { key: 'reportOfGrade', name: 'Report of Grade', hint: 'Upload a file', icon: '📄' },
+    { key: 'grade12Id', name: 'Grade 12 I.D.', hint: 'Upload a file', icon: '🪪' },
+    { key: 'goodMoral', name: 'Good Moral Cert.', hint: 'Upload a file', icon: '📋' },
+    { key: 'indigency', name: 'Indigency Cert.', hint: 'Upload a file', icon: '📜' }
+  ];
+  /** Uploaded file names for the applicant being added or edited (real storage needs the backend). */
+  readonly docFiles = signal<Partial<Record<ApplicantDocKey, string>>>({});
+  readonly docError = signal<string>('');
+
   readonly barangays = BARANGAYS;
   readonly yearLevels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
   ngOnInit(): void {
     this.verifyAccess();
+  }
+
+  /** Picking a file is what marks the document as submitted (the checkmark follows the upload). */
+  onDocPicked(key: ApplicantDocKey, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      this.docError.set(`${file.name} is larger than 5MB.`);
+      return;
+    }
+    this.docError.set('');
+    this.docFiles.update((f) => ({ ...f, [key]: file.name }));
+    this.applicantForm.get(key)?.setValue(true);
+  }
+
+  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in AdminDataService.documentUrl. */
+  documentUrl(fileName: string): string {
+    return this.adminDataService.documentUrl(fileName);
+  }
+
+  /** Only keeps file names of documents that are still marked as submitted. */
+  private submittedFiles(val: { [K in ApplicantDocKey]?: boolean | null }): Partial<Record<ApplicantDocKey, string>> {
+    const out: Partial<Record<ApplicantDocKey, string>> = {};
+    for (const slot of this.docSlots) {
+      const f = this.docFiles()[slot.key];
+      if (val[slot.key] && f) out[slot.key] = f;
+    }
+    return out;
   }
 
   verifyAccess(): void {
@@ -197,13 +266,38 @@ export class DashboardStaffComponent implements OnInit {
   }
 
   /** Re-reads applicants, batches and dashboard numbers so every card stays in sync. */
+  retryLoad(): void {
+    this.reloadApplicantData();
+  }
+
+  clearFilters(): void {
+    this.filterSearch.set('');
+    this.filterBarangay.set('All Barangay');
+    this.filterStatus.set('All Status');
+    this.currentPage.set(1);
+  }
+
   private reloadApplicantData(): void {
-    this.adminDataService.getApplicants().subscribe((d) => this.allApplicants.set(d));
-    this.adminDataService.getApplicantBatches().subscribe((d) => {
-      this.batches.set(d);
-      if (this.filterBatch() && !d.some((b) => b.id === this.filterBatch())) this.filterBatch.set('');
+    this.loadingApplicants.set(true);
+    this.loadError.set(null);
+    this.adminDataService.getApplicants().subscribe({
+      next: (d) => {
+        this.allApplicants.set(d);
+        this.loadingApplicants.set(false);
+      },
+      error: (e) => {
+        this.loadingApplicants.set(false);
+        this.loadError.set(this.toast.messageOf(e));
+      }
     });
-    this.adminDataService.getDashboardStats().subscribe((d) => this.stats.set(d));
+    this.adminDataService.getApplicantBatches().subscribe({
+      next: (d) => {
+        this.batches.set(d);
+        if (this.filterBatch() && !d.some((b) => b.id === this.filterBatch())) this.filterBatch.set('');
+      },
+      error: this.fail
+    });
+    this.adminDataService.getDashboardStats().subscribe({ next: (d) => this.stats.set(d), error: this.fail });
   }
 
   private todayIso(): string {
@@ -218,11 +312,13 @@ export class DashboardStaffComponent implements OnInit {
     const d = new Date((label || '').replace(/Sept\./i, 'Sep').replace(/\./g, ''));
     return isNaN(d.getTime()) ? this.todayIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private flash(text: string, error = false): void {
-    this.notice.set({ text, error });
-    setTimeout(() => this.notice.set(null), 4500);
+    if (error) this.toast.error(text);
+    else this.toast.success(text);
   }
-  private readonly fail = (e: unknown) => this.flash(e instanceof Error ? e.message : 'Something went wrong.', true);
+  private readonly fail = (e: unknown) => this.toast.error(e);
 
   onSectionChanged(section: NavSection): void {
     this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
@@ -243,8 +339,11 @@ export class DashboardStaffComponent implements OnInit {
   }
 
   submitBatch(): void {
+    if (this.saving()) return;
+    this.saving.set(true);
     this.adminDataService.createApplicantBatch(this.batchNameInput()).subscribe({
       next: (batch) => {
+        this.saving.set(false);
         this.isBatchModalOpen.set(false);
         this.reloadApplicantData();
         this.selectBatch(batch.id);
@@ -254,40 +353,51 @@ export class DashboardStaffComponent implements OnInit {
           setTimeout(() => this.openAddModal(), 400);
         }
       },
-      error: this.fail
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
 
-  deleteSelectedBatch(): void {
+  async deleteSelectedBatch(): Promise<void> {
     const info = this.selectedBatchInfo();
     if (!info) return;
-    this.adminDataService.deleteApplicantBatch(info.id).subscribe({
-      next: () => {
-        this.flash(`${info.name} deleted.`);
-        this.filterBatch.set('');
-        this.reloadApplicantData();
-      },
-      error: this.fail
+    const ok = await this.confirm.danger({
+      title: 'Delete batch?',
+      message: `Delete "${info.name}"? This batch has no applicants.`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete batch',
+      action: () => this.adminDataService.deleteApplicantBatch(info.id)
     });
+    if (!ok) return;
+    this.flash(`${info.name} deleted.`);
+    this.filterBatch.set('');
+    this.reloadApplicantData();
   }
 
   /** One click: approve everyone in the selected batch whose documents are complete. */
-  approveBatchComplete(): void {
-    const id = this.filterBatch();
-    if (!id) return;
-    this.adminDataService.approveCompleteInBatch(id).subscribe({
-      next: (n) => {
-        this.flash(n ? `${n} applicant${n > 1 ? 's' : ''} approved for the exam.` : 'No applicants with complete documents were waiting for review.');
-        this.reloadApplicantData();
-      },
-      error: this.fail
+  async approveBatchComplete(): Promise<void> {
+    const info = this.selectedBatchInfo();
+    if (!info) return;
+    const n = info.readyToApproveCount;
+    let approved = 0;
+    const ok = await this.confirm.ask({
+      title: 'Approve for the exam?',
+      message: `${n} applicant${n === 1 ? '' : 's'} in "${info.name}" with complete documents will be marked Eligible for Examination.`,
+      confirmText: `Approve ${n}`,
+      action: () => this.adminDataService.approveCompleteInBatch(info.id).pipe(tap((count) => (approved = count)))
     });
+    if (!ok) return;
+    if (approved) this.flash(`${approved} applicant${approved > 1 ? 's' : ''} approved for the exam.`);
+    else this.toast.info('No applicants with complete documents were waiting for review.');
+    this.reloadApplicantData();
   }
 
   // ─── Add Applicant ───────────────────────────────────────────────────────────
   openAddModal(): void {
     if (!this.batches().length) {
-      this.flash('Create a batch first, then add applicants to it.');
+      this.toast.info('Create a batch first, then add applicants to it.');
       this.openBatchModal(true);
       return;
     }
@@ -306,13 +416,16 @@ export class DashboardStaffComponent implements OnInit {
       goodMoral: false,
       indigency: false
     });
+    this.docFiles.set({});
+    this.docError.set('');
     this.isAddModalOpen.set(true);
   }
 
   submitAdd(): void {
-    if (this.applicantForm.invalid) return;
+    if (this.applicantForm.invalid || this.saving()) return;
     const val = this.applicantForm.getRawValue();
     const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
+    this.saving.set(true);
     this.adminDataService.createApplicant({
       batchId: val.batchId!,
       name: val.name!,
@@ -330,13 +443,19 @@ export class DashboardStaffComponent implements OnInit {
         goodMoral: !!val.goodMoral,
         indigency: !!val.indigency
       },
+      documentFiles: this.submittedFiles(val),
       status: 'Pending Review'
     }).subscribe({
-      next: () => {
+      next: (created) => {
+        this.saving.set(false);
         this.isAddModalOpen.set(false);
+        this.flash(`${created.name} was added to the applicants.`);
         this.reloadApplicantData();
       },
-      error: this.fail
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
 
@@ -358,14 +477,17 @@ export class DashboardStaffComponent implements OnInit {
       goodMoral: applicant.documents.goodMoral,
       indigency: applicant.documents.indigency
     });
+    this.docFiles.set({ ...(applicant.documentFiles ?? {}) });
+    this.docError.set('');
     this.isEditModalOpen.set(true);
   }
 
   submitEdit(): void {
     const target = this.selectedApplicant();
-    if (!target || this.applicantForm.invalid) return;
+    if (!target || this.applicantForm.invalid || this.saving()) return;
     const val = this.applicantForm.getRawValue();
     const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
+    this.saving.set(true);
     this.adminDataService.updateApplicant(target.id, {
       batchId: val.batchId!,
       name: val.name!,
@@ -382,38 +504,35 @@ export class DashboardStaffComponent implements OnInit {
         grade12Id: !!val.grade12Id,
         goodMoral: !!val.goodMoral,
         indigency: !!val.indigency
-      }
+      },
+      documentFiles: this.submittedFiles(val)
     }).subscribe({
       next: () => {
+        this.saving.set(false);
         this.isEditModalOpen.set(false);
         this.selectedApplicant.set(null);
+        this.flash(`${target.name}'s details were updated.`);
         this.reloadApplicantData();
       },
-      error: this.fail
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
     });
   }
 
   // ─── Delete Applicant ────────────────────────────────────────────────────────
-  openDeleteConfirm(applicant: Applicant): void {
-    this.selectedApplicant.set(applicant);
-    this.isDeleteConfirmOpen.set(true);
-  }
-
-  confirmDelete(): void {
-    const target = this.selectedApplicant();
-    if (!target) return;
-    this.adminDataService.deleteApplicant(target.id).subscribe({
-      next: () => {
-        this.isDeleteConfirmOpen.set(false);
-        this.selectedApplicant.set(null);
-        this.reloadApplicantData();
-      },
-      error: (e) => {
-        this.isDeleteConfirmOpen.set(false);
-        this.selectedApplicant.set(null);
-        this.fail(e);
-      }
+  async openDeleteConfirm(applicant: Applicant): Promise<void> {
+    const ok = await this.confirm.danger({
+      title: 'Delete applicant?',
+      message: `Permanently delete the record for ${applicant.name} (${applicant.refNo})?`,
+      detail: 'All associated information will be removed from the system. This cannot be undone.',
+      confirmText: 'Yes, delete record',
+      action: () => this.adminDataService.deleteApplicant(applicant.id)
     });
+    if (!ok) return;
+    this.flash(`${applicant.name} was deleted.`);
+    this.reloadApplicantData();
   }
 
   // ─── View & Review Applicant ─────────────────────────────────────────────────
@@ -427,13 +546,29 @@ export class DashboardStaffComponent implements OnInit {
     this.selectedViewApplicant.set(null);
   }
 
-  reviewApplicant(id: string, decision: 'Eligible for Examination' | 'Rejected'): void {
+  async reviewApplicant(id: string, decision: 'Eligible for Examination' | 'Rejected'): Promise<void> {
+    if (this.saving()) return;
+    const target = this.selectedViewApplicant();
+    const name = target?.name ?? 'The applicant';
+    if (decision === 'Rejected') {
+      const ok = await this.confirm.danger({
+        title: 'Reject this applicant?',
+        message: `${name} will be marked as Rejected and will not be able to sit the exam.`,
+        confirmText: 'Reject applicant'
+      });
+      if (!ok) return;
+    }
+    this.saving.set(true);
     this.adminDataService.updateApplicantStatus(id, decision).subscribe({
       next: () => {
+        this.saving.set(false);
         this.closeViewApplicant();
+        if (decision === 'Rejected') this.toast.warning(`${name} was rejected.`);
+        else this.flash(`${name} is now eligible for the exam.`);
         this.reloadApplicantData();
       },
       error: (e) => {
+        this.saving.set(false);
         this.closeViewApplicant();
         this.fail(e);
       }

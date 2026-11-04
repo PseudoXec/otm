@@ -55,8 +55,20 @@ h1,
   display: block;
   height: 1px;
   width: 100%;
-  background: linear-gradient(90deg, var(--color-primary) 0, var(--color-primary) 56px, rgba(0, 77, 64, 0.14) 56px);
+  background: linear-gradient(90deg, var(--brand-yellow-deep) 0, var(--brand-yellow-deep) 56px, rgba(0, 77, 64, 0.14) 56px);
   transform-origin: left center;
+  position: relative;
+}
+.ledger-rule::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 56px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--brand-yellow);
+  box-shadow: 0 0 0 0.5px var(--brand-yellow-deep);
 }
 
 /* ---------- Focus: one consistent, branded ring ---------- */
@@ -235,10 +247,9 @@ h1,
   place-items: center;
   clip-path: inset(100% 0 0 0);
 
-  svg {
-    width: 56px;
-    height: 56px;
-    color: var(--color-primary-glow);
+  img {
+    width: 72px;
+    height: 72px;
     opacity: 0;
   }
 }

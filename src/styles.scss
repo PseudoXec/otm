@@ -5,6 +5,7 @@
 @use './styles/theme' as *;
 @use './styles/global-components' as *;
 @use './styles/premium';
+@use './styles/feedback';
 
 
 *, *::before, *::after {

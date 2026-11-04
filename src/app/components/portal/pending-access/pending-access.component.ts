@@ -50,6 +50,6 @@ export class PendingAccessComponent {
   }
 
   logout(): void {
-    this.authService.logout().subscribe();
+    void this.authService.signOut();
   }
 }

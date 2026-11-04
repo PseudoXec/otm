@@ -1,0 +1,41 @@
+import { Component, input, output } from '@angular/core';
+
+/** "Couldn't load this" panel with a Retry button. Emits `retry` when pressed. */
+@Component({
+  selector: 'app-error-state',
+  standalone: true,
+  template: `
+    <div class="er" role="alert">
+      <span class="er-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17v.01"/></svg>
+      </span>
+      <h3 class="er-title">{{ title() }}</h3>
+      <p class="er-desc">{{ message() }}</p>
+      <button type="button" class="er-retry" [disabled]="retrying()" (click)="retry.emit()">
+        <span [class.spin]="retrying()">↻</span> {{ retrying() ? 'Retrying…' : 'Try again' }}
+      </button>
+    </div>
+  `,
+  styles: [`
+    :host { display: block; }
+    .er { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2.25rem 1.25rem; }
+    .er-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.85rem; color: var(--color-danger, #dc2626); background: var(--color-danger-bg, #fee2e2); }
+    .er-title { font-size: 1rem; font-weight: 700; color: var(--text-slate-900, #0f172a); }
+    .er-desc { margin-top: 0.3rem; max-width: 42ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted, #6b7280); }
+    .er-retry {
+      margin-top: 1rem; padding: 0.5rem 1.1rem; border-radius: var(--radius-md, 10px); font-size: 0.85rem; font-weight: 600;
+      color: var(--text-slate-700, #334155); background: var(--bg-card, #fff); border: 1px solid var(--border-slate-medium, #cbd5e1);
+      &:hover:not(:disabled) { background: var(--bg-hover, #f1f5f9); border-color: var(--color-primary, #00796b); color: var(--color-primary-dark, #004d40); }
+      &:active:not(:disabled) { transform: scale(0.97); }
+      &:disabled { opacity: 0.6; cursor: progress; }
+    }
+    .spin { display: inline-block; animation: er-spin 0.8s linear infinite; }
+    @keyframes er-spin { to { transform: rotate(360deg); } }
+  `]
+})
+export class ErrorStateComponent {
+  readonly title = input<string>("Couldn't load this");
+  readonly message = input<string>('Something went wrong. Check your connection and try again.');
+  readonly retrying = input<boolean>(false);
+  readonly retry = output<void>();
+}

@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AdminDataService } from './admin-data.service';
@@ -20,7 +21,10 @@ describe('AdminDataService - scholarship chain', () => {
   const originalDelay = environment.mockDelayMs;
   beforeAll(() => { (environment as { mockDelayMs: number }).mockDelayMs = 0; });
   afterAll(() => { (environment as { mockDelayMs: number }).mockDelayMs = originalDelay; });
-  beforeEach(() => (svc = new AdminDataService()));
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    svc = TestBed.inject(AdminDataService);
+  });
 
   it('rejects duplicate batch names and applicants without a batch', async () => {
     await get(svc.createApplicantBatch('Batch 1'));
@@ -79,9 +83,17 @@ describe('AdminDataService - scholarship chain', () => {
     expect((await get(svc.assignScholarsToPayoutBatch(pb.id, eligible.map((s) => s.id)))).added).toBe(1);
     expect((await get(svc.getEligibleScholarsForPayout(payout.id))).length).toBe(0);
 
+    // A misclick can be undone while nothing was uploaded: the scholar goes back to the eligible list
+    expect(await get(svc.unassignScholarFromPayoutBatch(pb.id, eligible[0].id))).toBe(true);
+    expect((await get(svc.getEligibleScholarsForPayout(payout.id))).length).toBe(1);
+    expect((await get(svc.assignScholarsToPayoutBatch(pb.id, [eligible[0].id]))).added).toBe(1);
+
     const claims = await get(svc.getPayoutClaims(pb.id));
     claims[0].claimStatus = 'Claimed';
     expect(await failure(svc.savePayoutBatchClaims(pb.id, claims))).toMatch(/can't be marked Claimed/);
+    claims[0].claimStatus = 'On Hold';
+    expect(await failure(svc.savePayoutBatchClaims(pb.id, claims))).toMatch(/can't be marked On Hold/);
+    claims[0].claimStatus = 'Claimed';
 
     // Before anything is uploaded the scholar's timeline is: Application (passed) + 8 upcoming semesters
     const before = (await get(svc.getScholars()))[0];
@@ -91,19 +103,28 @@ describe('AdminDataService - scholarship chain', () => {
     expect(before.timeline[1].status).toBe('Pending'); // payout assigned, files not uploaded yet
     expect(before.timeline[2].status).toBe('Upcoming');
     expect(before.documentsComplied.applicationRequirements).toBe(true);
-    claims[0].reportOfGradeFile = 'rog.pdf'; claims[0].reportOfGradeStatus = 'Passed';
-    claims[0].corFile = 'cor.pdf'; claims[0].corStatus = 'Passed';
+    claims[0].reportOfGradeFile = 'rog.pdf';
+    claims[0].corFile = 'cor.pdf';
     await get(svc.savePayoutBatchClaims(pb.id, claims));
+    expect(await failure(svc.unassignScholarFromPayoutBatch(pb.id, eligible[0].id))).toMatch(/can't be removed/);
     expect((await get(svc.getPayoutSchedules()))[0].status).toBe('Completed');
 
-    // Uploaded + accepted files make the semester Passed, automatically
+    // Both files uploaded make the semester Passed, automatically (no accept / reject step)
     const after = (await get(svc.getScholars()))[0];
     expect(after.timeline[1].status).toBe('Passed');
-    expect(after.timeline[1].rogFile).toBe('rog.pdf');
+    expect(after.timeline[1].docs?.map((d) => d.file)).toEqual(['rog.pdf', 'cor.pdf']);
+    expect(after.timeline[1].docs?.every((d) => d.ok)).toBe(true);
     expect(after.timeline[1].payoutStatus).toBe('Released');
     expect(after.gradeRequirement).toBe('Passed');
     expect(after.documentsComplied.reportOfGrade).toBe(true);
     expect(await failure(svc.deletePayoutSchedule(payout.id))).toMatch(/already released/);
+
+    // Disqualification is tagged by hand, needs a reason, and can be undone
+    expect(await failure(svc.disqualifyScholar(after.id, '  '))).toMatch(/reason/);
+    const dq = await get(svc.disqualifyScholar(after.id, 'Not enough semesters'));
+    expect(dq.status).toBe('Disqualified');
+    expect(dq.disqualification?.reason).toBe('Not enough semesters');
+    expect((await get(svc.reinstateScholar(after.id))).status).toBe('Active');
 
     const stats = await get(svc.getDashboardStats());
     expect(stats.totalActiveScholars).toBe(1);

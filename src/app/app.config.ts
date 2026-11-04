@@ -3,6 +3,7 @@ import { provideRouter, withComponentInputBinding, withPreloading, withViewTrans
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
 import { authInterceptor } from './interceptors/auth.interceptor';
+import { loadingInterceptor } from './interceptors/loading.interceptor';
 import { IdlePreloadStrategy } from './motion/idle-preload.strategy';
 import { RouteTransitionService } from './motion/route-transition.service';
 
@@ -19,6 +20,6 @@ export const appConfig: ApplicationConfig = {
         onViewTransitionCreated: (info) => inject(RouteTransitionService).onViewTransitionCreated(info)
       })
     ),
-    provideHttpClient(withInterceptors([authInterceptor]))
+    provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor]))
   ]
 };

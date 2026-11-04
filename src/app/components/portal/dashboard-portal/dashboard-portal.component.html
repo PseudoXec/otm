@@ -2,9 +2,7 @@
   <!-- Depth layers behind the page: drift with the pointer and, where the page scrolls, with scroll -->
   <div class="portal-backdrop" aria-hidden="true" data-pointer-parallax>
     <span class="backdrop-glow" data-parallax="-0.12"></span>
-    <svg class="backdrop-mark" viewBox="0 0 64 64" fill="none" data-parallax="0.22" data-parallax-scale="0.1">
-      <path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor" />
-    </svg>
+    <img class="backdrop-mark" src="images/logo.png" alt="" data-parallax="0.22" data-parallax-scale="0.1" />
   </div>
 
   <!-- Header Bar -->
@@ -12,10 +10,7 @@
     <div class="portal-header-content">
       <div class="brand-group">
         <div class="brand-emblem">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="diamond-icon">
-            <rect x="12" y="2" width="14" height="14" rx="2" transform="rotate(45 12 2)" fill="#00796B" />
-            <path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#FFFFFF" opacity="0.9" />
-          </svg>
+          <img src="images/logo.png" alt="Municipality of Victoria, Tarlac seal" class="brand-logo" />
         </div>
         <div>
           <span class="portal-title">LGU VICTORIA</span>
@@ -23,12 +18,20 @@
         </div>
       </div>
 
-      <div class="user-meta-group" *ngIf="currentUser() as user">
-        <div class="user-info">
-          <span class="user-name">{{ user.name }}</span>
-          <span class="user-office">{{ user.office || 'Victoria Office' }}</span>
+      <div class="portal-user-bar" *ngIf="authService.currentUser() as user">
+
+        <!-- Clickable avatar opens profile edit -->
+        <button type="button" class="portal-avatar-btn" (click)="openProfile()" title="Edit profile" aria-label="Edit profile">
+          <img *ngIf="user.avatar" [src]="user.avatar" [alt]="user.name" class="portal-avatar-img"/>
+          <span *ngIf="!user.avatar" class="portal-avatar-initials">{{ initials(user.name) }}</span>
+        </button>
+
+        <div class="portal-user-info">
+          <span class="portal-user-name">{{ user.name }}</span>
+          <span class="portal-user-role">{{ user.designation || (user.role | titlecase) }}</span>
         </div>
-        <button type="button" class="btn-logout" (click)="logout()">
+
+        <button type="button" class="portal-signout-btn" (click)="signOut()" title="Sign out" aria-label="Sign out">
           Sign Out
         </button>
       </div>
@@ -117,6 +120,63 @@
         <button type="button" class="btn-primary" (click)="closePreviewModal()">
           Understood
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Edit Modal -->
+  <div class="profile-modal-backdrop" *ngIf="showProfile" (click)="closeProfile($event)">
+    <div class="profile-modal-panel" (click)="$event.stopPropagation()"
+         *ngIf="authService.currentUser() as user">
+
+      <!-- Avatar upload -->
+      <div class="profile-avatar-section">
+        <div class="profile-avatar-wrap">
+          <img *ngIf="profileForm.avatar" [src]="profileForm.avatar"
+               class="profile-avatar-img" alt="Profile photo"/>
+          <div *ngIf="!profileForm.avatar" class="profile-avatar-placeholder">
+            {{ initials(profileForm.name || user.name) }}
+          </div>
+          <label class="profile-avatar-upload" title="Change photo">
+            <input type="file" accept="image/*" hidden (change)="onAvatarPicked($event)"/>
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+              <path d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 
+                00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 
+                0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 
+                015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z"/>
+            </svg>
+          </label>
+        </div>
+        <p class="profile-avatar-hint">Click photo to change</p>
+      </div>
+
+      <h2 class="profile-modal-title">Edit Profile</h2>
+
+      <!-- Read-only -->
+      <div class="profile-field">
+        <label class="profile-label">Email</label>
+        <div class="profile-readonly">{{ user.email }}</div>
+      </div>
+
+      <!-- Editable -->
+      <div class="profile-field">
+        <label class="profile-label" for="pf-name">Full Name</label>
+        <input id="pf-name" type="text" class="profile-input"
+               [(ngModel)]="profileForm.name" placeholder="Your full name"/>
+      </div>
+      <div class="profile-field">
+        <label class="profile-label" for="pf-phone">Phone Number</label>
+        <input id="pf-phone" type="tel" class="profile-input"
+               [(ngModel)]="profileForm.phone" placeholder="+639xxxxxxxxx"/>
+      </div>
+
+      <p class="profile-error" *ngIf="profileError">{{ profileError }}</p>
+
+      <div class="profile-modal-footer">
+        <button type="button" class="profile-btn-cancel"
+                (click)="showProfile = false">CANCEL</button>
+        <button type="button" class="profile-btn-save"
+                (click)="saveProfile()">SAVE CHANGES</button>
       </div>
     </div>
   </div>

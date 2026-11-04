@@ -1,11 +1,14 @@
 import { Component, ElementRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ToastContainerComponent } from './components/shared/feedback/toast-container.component';
+import { ConfirmDialogComponent } from './components/shared/feedback/confirm-dialog.component';
+import { ProgressBarComponent } from './components/shared/feedback/progress-bar.component';
 import { MotionProfileService } from './motion/motion-profile.service';
 import { MotionService } from './motion/motion.service';
 import { RouteTransitionService } from './motion/route-transition.service';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ToastContainerComponent, ConfirmDialogComponent, ProgressBarComponent],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

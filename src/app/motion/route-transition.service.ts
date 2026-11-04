@@ -13,8 +13,7 @@ import gsap from 'gsap';
 import { MotionProfileService } from './motion-profile.service';
 import { MotionService } from './motion.service';
 
-const BRAND_MARK =
-  '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M8 56V12L24 34L32 24L40 34L56 12V56H44V29L32 46L20 29V56H8Z" fill="currentColor"/></svg>';
+const BRAND_MARK = '<img src="images/logo.png" alt="" aria-hidden="true" />';
 
 /** How a navigation should feel. Set on <html data-vt> and styled in styles/_premium.scss. */
 type TransitionKind = 'auth' | 'forward' | 'back' | 'lateral';
@@ -185,7 +184,8 @@ export class RouteTransitionService {
       return;
     }
     // reveals wait for the curtain to lift
-    this.motion.entranceDelay = this.profile.lite ? 0.7 : 1.1;
+    // (the intro lasts about 5s: the curtain starts lifting at ~3.9s)
+    this.motion.entranceDelay = this.profile.lite ? 2.5 : 3.9;
     const mark = el.querySelector('.intro-mark');
     const lines = el.querySelectorAll('.intro-line');
     gsap
@@ -195,9 +195,9 @@ export class RouteTransitionService {
           this.motion.entranceDelay = 0;
         },
       })
-      .from(mark, { scale: 0.7, opacity: 0, duration: 0.6, ease: 'expo.out' })
-      .from(lines, { y: 16, opacity: 0, duration: 0.6, ease: 'expo.out', stagger: 0.09 }, '-=0.35')
-      .to(el, { clipPath: 'inset(0 0 100% 0)', duration: 0.9, ease: 'expo.inOut' }, '+=0.25')
+      .from(mark, { scale: 0.7, opacity: 0, duration: 1.2, ease: 'power3.out' })
+      .from(lines, { y: 16, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.25 }, '-=0.35')
+      .to(el, { clipPath: 'inset(0 0 100% 0)', duration: 1.4, ease: 'power3.inOut' }, '+=1.4')
       .timeScale(this.profile.lite ? 1.6 : 1);
   }
 
@@ -257,7 +257,7 @@ export class RouteTransitionService {
   private cover(): void {
     this.zone.runOutsideAngular(() => {
       const el = this.ensureCurtain();
-      const mark = el.querySelector('svg');
+      const mark = el.querySelector('img');
       this.covered = true;
       this.motion.entranceDelay = 0.8;
       gsap.killTweensOf([el, mark]);
@@ -276,7 +276,7 @@ export class RouteTransitionService {
     if (!this.covered || !this.curtain) return;
     this.covered = false;
     const el = this.curtain;
-    const mark = el.querySelector('svg');
+    const mark = el.querySelector('img');
     const lift = () =>
       this.zone.runOutsideAngular(() => {
         gsap.killTweensOf([el, mark]);

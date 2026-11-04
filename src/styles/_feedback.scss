@@ -1,0 +1,112 @@
+/* ==========================================================================
+   Loading / busy feedback (spinner, busy buttons, skeleton rows)
+   Toasts, confirm dialog and progress bars style themselves.
+   ========================================================================== */
+
+@keyframes fb-spin { to { transform: rotate(360deg); } }
+@keyframes fb-shimmer { to { background-position: -200% 0; } }
+
+.spinner {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary-ring, #a7f3d0);
+  border-top-color: var(--color-primary, #00796b);
+  animation: fb-spin 0.7s linear infinite;
+}
+
+/* Button that is waiting on a request: keeps its width, label stays, spinner on the left */
+.is-busy {
+  position: relative;
+  pointer-events: none;
+  cursor: progress;
+  opacity: 0.85;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.5em;
+    vertical-align: -0.12em;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: fb-spin 0.7s linear infinite;
+  }
+}
+
+/* Placeholder bars while a table / list loads */
+.skeleton {
+  display: block;
+  height: 0.9rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-secondary, #f1f5f9) 25%, var(--border-slate, #e2e8f0) 50%, var(--bg-secondary, #f1f5f9) 75%);
+  background-size: 200% 100%;
+  animation: fb-shimmer 1.3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .is-busy::before { animation-duration: 1.6s; }
+  .skeleton { animation: none; }
+}
+
+/* ==========================================================================
+   Interaction states: disabled, press (active), hover, keyboard focus
+   Low specificity (:where) so a component's own, more specific styles still win.
+   ========================================================================== */
+
+/* Disabled: same look everywhere, and no hover/press movement */
+:where(button, [role='button'], .btn-primary, .btn-secondary, .btn-danger):disabled,
+:where([aria-disabled='true']) {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: saturate(0.7);
+  translate: none;
+  transform: none;
+}
+:where(input, select, textarea):disabled {
+  background: var(--bg-muted, #f8fafc);
+  color: var(--text-light, #9ca3af);
+  border-color: var(--border-slate, #e2e8f0);
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--text-light, #9ca3af);
+}
+:where(label):has(> :disabled) { cursor: not-allowed; opacity: 0.6; }
+/* A busy button is not "not allowed", it is working */
+.is-busy:disabled { cursor: progress; opacity: 0.85; filter: none; }
+
+/* Press feedback: every enabled button dips slightly while pressed */
+:where(button, [role='button']):active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.97);
+  transition-duration: 0.06s;
+}
+:where(button, [role='button'], a, tr.clickable-row, .reg-card, .person-card) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hover: clickable rows and cards respond; rows that do nothing stay quiet */
+tr.clickable-row, [role='button'][tabindex] { cursor: pointer; }
+tr.clickable-row:hover td { background: var(--color-primary-subtle, #f0fdf9); }
+tr.clickable-row:active td { background: var(--color-primary-soft, #e6f7f3); }
+.add-card, .add-person-card { cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease; }
+.add-card:hover, .add-person-card:hover { border-color: var(--color-primary, #00796b); background: var(--color-primary-subtle, #f0fdf9); }
+.add-card:active, .add-person-card:active { transform: scale(0.985); }
+
+/* Keyboard focus: the global ring from _premium, plus the spots it misses */
+:where(tr.clickable-row, .add-card, .add-person-card, [role='button']):focus-visible {
+  outline: 2px solid var(--color-primary, #00796b);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm, 6px);
+}
+:where(button, a, input, select, textarea, [tabindex]):focus:not(:focus-visible) { outline: none; }
+@media (forced-colors: active) {
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role='button']):active:not(:disabled) { transform: none; }
+}

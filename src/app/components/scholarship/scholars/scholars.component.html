@@ -1,4 +1,3 @@
-<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="scholars-container animate-fade-in">
   <!-- Counter Cards Grid -->
   <div class="counter-cards-grid">
@@ -96,7 +95,7 @@
             <app-badge [label]="s.status"></app-badge>
           </td>
           <td class="text-right">
-            <button type="button" class="btn-icon view" (click)="viewScholarProfile(s)" title="View Detailed Profile">
+            <button type="button" class="btn-icon view" (click)="viewScholarProfile(s)" title="View Detailed Profile" aria-label="View Detailed Profile">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
@@ -106,18 +105,30 @@
         </tr>
 
         <!-- Empty State -->
-        <tr *ngIf="visibleScholars().length === 0">
-          <td colspan="9" class="empty-state-cell">
-            <div class="empty-state">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-              <p *ngIf="scholars().length === 0">No scholars yet. Applicants who pass an exam appear here automatically.</p>
-              <p *ngIf="scholars().length > 0">No scholars found matching your filters.</p>
-            </div>
+        <tr *ngIf="loading() && scholars().length === 0 && !loadError()">
+          <td colspan="9"><app-skeleton [rows]="5" [cols]="6"></app-skeleton></td>
+        </tr>
+        <tr *ngIf="loadError() && !loading()">
+          <td colspan="9">
+            <app-error-state title="Couldn't load scholars" [message]="loadError()!" (retry)="refreshScholars()"></app-error-state>
+          </td>
+        </tr>
+        <tr *ngIf="!loading() && !loadError() && visibleScholars().length === 0">
+          <td colspan="9">
+            <app-empty-state
+              *ngIf="scholars().length === 0"
+              icon="users"
+              title="No scholars yet"
+              description="Applicants who pass an exam appear here automatically."
+            ></app-empty-state>
+            <app-empty-state
+              *ngIf="scholars().length > 0"
+              icon="search"
+              title="No scholars match your filters"
+              description="Try a different search, or clear the filters to see everyone."
+            >
+              <button type="button" class="btn-secondary" (click)="clearFilters()">Clear filters</button>
+            </app-empty-state>
           </td>
         </tr>
       </tbody>
@@ -136,8 +147,13 @@
   (closed)="closeProfileModal()"
 >
   <div modal-body *ngIf="selectedScholar() as scholar">
+    <div class="dq-banner" *ngIf="scholar.disqualification as dq">
+      <strong>Disqualified on {{ dq.date }}</strong>
+      <span>{{ dq.reason }}</span>
+    </div>
+
     <div class="scholar-profile-grid">
-      <!-- Left Column: Personal Information & Documents -->
+      <!-- Left Column: Personal Information -->
       <div class="profile-card">
         <h4 class="card-subtitle">Personal Information</h4>
         <div class="info-list">
@@ -159,31 +175,6 @@
             <span class="val"><app-badge [label]="scholar.gradeRequirement" [variant]="scholar.gradeRequirement === 'Passed' ? 'success' : scholar.gradeRequirement === 'Failed' ? 'danger' : 'warning'"></app-badge></span>
           </div>
         </div>
-
-        <h4 class="card-subtitle mt-4">Documents Complied</h4>
-        <p class="hint-text auto-hint">Checked automatically from the application and the latest payout.</p>
-        <div class="compliance-checklist">
-          <div class="check-item" [class.complied]="scholar.documentsComplied.applicationRequirements">
-            <span class="check-mark">{{ scholar.documentsComplied.applicationRequirements ? '✓' : '✕' }}</span> Application Requirements
-            <span class="source-tag">Application</span>
-          </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied.reportOfGrade">
-            <span class="check-mark">{{ scholar.documentsComplied.reportOfGrade ? '✓' : '✕' }}</span> Report of Grade
-            <span class="source-tag">Payout</span>
-          </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied.identificationCard">
-            <span class="check-mark">{{ scholar.documentsComplied.identificationCard ? '✓' : '✕' }}</span> Identification Card
-            <span class="source-tag">Application</span>
-          </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied.goodMoral">
-            <span class="check-mark">{{ scholar.documentsComplied.goodMoral ? '✓' : '✕' }}</span> Certificate of Good Moral
-            <span class="source-tag">Application</span>
-          </div>
-          <div class="check-item" [class.complied]="scholar.documentsComplied.certificateOfIndigency">
-            <span class="check-mark">{{ scholar.documentsComplied.certificateOfIndigency ? '✓' : '✕' }}</span> Certificate of Indigency
-            <span class="source-tag">Application</span>
-          </div>
-        </div>
       </div>
 
       <!-- Right Column: Scholarship Timeline -->
@@ -198,24 +189,17 @@
                 <app-badge [label]="t.status" [variant]="timelineVariant(t.status)"></app-badge>
               </div>
 
-              <!-- Application row -->
               <p class="step-note" *ngIf="t.note">{{ t.note }}</p>
-              <ul class="step-docs" *ngIf="t.docs">
-                <li *ngFor="let d of t.docs" [class.ok]="d.ok">{{ d.ok ? '✓' : '✕' }} {{ d.label }}</li>
+
+              <!-- Submitted documents (application and every semester): a check, and the file opens in a new tab -->
+              <ul class="step-docs" *ngIf="t.docs && t.status !== 'Upcoming'">
+                <li *ngFor="let d of t.docs" [class.ok]="d.ok">
+                  {{ d.ok ? '✓' : '✕' }} {{ d.label }}
+                  <a *ngIf="d.file" class="doc-link" [href]="documentUrl(d.file)" target="_blank" rel="noopener noreferrer">{{ d.file }}</a>
+                </li>
               </ul>
 
-              <!-- Semester rows: requirements uploaded and reviewed at the payout -->
               <div class="step-lines" *ngIf="t.kind === 'semester' && t.status !== 'Upcoming'">
-                <div class="step-line">
-                  <span class="line-label">Report of Grade</span>
-                  <app-badge [label]="t.rog || 'Not uploaded'" [variant]="reviewVariant(t.rog || '')"></app-badge>
-                  <span class="line-file" *ngIf="t.rogFile">{{ t.rogFile }}</span>
-                </div>
-                <div class="step-line">
-                  <span class="line-label">COR</span>
-                  <app-badge [label]="t.cor || 'Not uploaded'" [variant]="reviewVariant(t.cor || '')"></app-badge>
-                  <span class="line-file" *ngIf="t.corFile">{{ t.corFile }}</span>
-                </div>
                 <div class="step-line">
                   <span class="line-label">Payout</span>
                   <app-badge [label]="t.payoutStatus || 'Pending'" [variant]="payoutVariant(t.payoutStatus)"></app-badge>
@@ -230,7 +214,27 @@
     </div>
   </div>
 
-  <div modal-footer>
-    <button type="button" class="btn-secondary" (click)="closeProfileModal()">Close</button>
+  <div modal-footer class="profile-footer" *ngIf="selectedScholar() as scholar">
+    <div class="dq-form" *ngIf="isDisqualifying()">
+      <label for="dq-reason">Reason for disqualifying {{ scholar.name }}</label>
+      <textarea
+        id="dq-reason"
+        rows="2"
+        class="form-input"
+        placeholder="e.g. Did not submit the report of grade for two semesters in a row"
+        [value]="dqReason()"
+        (input)="dqReason.set($any($event.target).value)"
+      ></textarea>
+      <div class="dq-actions">
+        <button type="button" class="btn-secondary" (click)="cancelDisqualify()">Cancel</button>
+        <button type="button" class="btn-danger" [disabled]="saving() || !dqReason().trim()" (click)="confirmDisqualify()">Confirm disqualification</button>
+      </div>
+    </div>
+
+    <div class="profile-actions" *ngIf="!isDisqualifying()">
+      <button type="button" class="btn-secondary" (click)="closeProfileModal()">Close</button>
+      <button type="button" class="btn-danger" *ngIf="scholar.status === 'Active'" [disabled]="saving()" (click)="startDisqualify()">Disqualify</button>
+      <button type="button" class="btn-primary" *ngIf="scholar.status === 'Disqualified'" [disabled]="saving()" (click)="reinstate(scholar)">Reinstate</button>
+    </div>
   </div>
 </app-modal>

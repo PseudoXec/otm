@@ -1,4 +1,3 @@
-<div class="app-toast" [class.error]="n.error" role="status" *ngIf="notice() as n">{{ n.text }}</div>
 <div class="exam-management-container animate-fade-in">
 
   <!-- ============================================================ -->
@@ -6,23 +5,11 @@
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'list'">
     <!-- 4 KPI Stat Cards -->
-    <div class="kpi-cards-grid">
-      <div class="kpi-card">
-        <span class="kpi-card-title">Total Exam Takers</span>
-        <span class="kpi-card-value">{{ totalExamTakers() || '--' }}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-card-title">No. of Batches</span>
-        <span class="kpi-card-value">{{ totalBatches() || '--' }}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-card-title">Passed</span>
-        <span class="kpi-card-value">{{ totalPassed() || '--' }}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-card-title">Failed</span>
-        <span class="kpi-card-value">{{ totalFailed() || '--' }}</span>
-      </div>
+    <div class="counter-cards-grid">
+      <app-stat-card title="Total Exam Takers" [value]="totalExamTakers()"></app-stat-card>
+      <app-stat-card title="No. of Batches"    [value]="totalBatches()"></app-stat-card>
+      <app-stat-card title="Passed"            [value]="totalPassed()"></app-stat-card>
+      <app-stat-card title="Failed"            [value]="totalFailed()"></app-stat-card>
     </div>
 
     <!-- Toolbar Filters & Schedule Button -->
@@ -110,7 +97,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let exam of pagedExams()" (click)="openExamDetail(exam)" class="clickable-row">
+            <tr *ngFor="let exam of pagedExams()" (click)="openExamDetail(exam)" (keydown.enter)="$event.target === $event.currentTarget && openExamDetail(exam)" tabindex="0" class="clickable-row">
               <td class="font-bold cell-dark">{{ exam.examName }}</td>
               <td>{{ exam.dateScheduled }}</td>
               <td>{{ exam.venue }}</td>
@@ -128,7 +115,7 @@
                     class="btn-icon view-eye"
                     (click)="openExamDetail(exam)"
                     title="View Batches & Candidates"
-                  >
+                   aria-label="View Batches & Candidates">
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                       <circle cx="12" cy="12" r="3"></circle>
@@ -141,7 +128,7 @@
                     class="btn-icon delete-trash"
                     (click)="deleteExam(exam, $event)"
                     title="Delete Exam"
-                  >
+                   aria-label="Delete Exam">
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <polyline points="3 6 5 6 21 6"></polyline>
                       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -153,9 +140,20 @@
               </td>
             </tr>
 
-            <tr *ngIf="filteredExams().length === 0">
-              <td colspan="8" class="empty-state-cell">
-                No exam schedules found. Click <strong>+ SCHEDULE EXAM</strong> to create one.
+            <tr *ngIf="loadingExams() && examSchedules().length === 0 && !examsError()">
+              <td colspan="8"><app-skeleton [rows]="4" [cols]="6"></app-skeleton></td>
+            </tr>
+            <tr *ngIf="examsError() && !loadingExams()">
+              <td colspan="8"><app-error-state title="Couldn't load exams" [message]="examsError()!" (retry)="loadExams()"></app-error-state></td>
+            </tr>
+            <tr *ngIf="!loadingExams() && !examsError() && filteredExams().length === 0">
+              <td colspan="8">
+                <app-empty-state *ngIf="examSchedules().length === 0" icon="calendar" title="No exam schedules yet" description="Schedule the first exam, then add batches and assign applicants to them.">
+                  <button type="button" class="btn-teal-primary" (click)="openScheduleExam()">+ Schedule Exam</button>
+                </app-empty-state>
+                <app-empty-state *ngIf="examSchedules().length > 0" icon="search" title="No exams match your filters" description="Try a different search, or clear the filters.">
+                  <button type="button" class="btn-secondary" (click)="clearSearch()">Clear filters</button>
+                </app-empty-state>
               </td>
             </tr>
           </tbody>
@@ -208,50 +206,41 @@
 
       <div class="detail-actions-right">
         <button type="button" class="btn-teal-primary" (click)="openAddBatch()">
-          <span class="plus-icon">+</span> CREATE BATCH
+          <span class="plus-icon">+</span> CREATE EXAM BATCH
         </button>
       </div>
     </div>
 
-    <!-- Batches Table Card -->
+    <!-- Exam Batches Table -->
     <div class="table-card">
       <div class="table-responsive">
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Batch Name</th>
+              <th>Exam Batch</th>
               <th>Date Scheduled</th>
-              <th>Time of Exam</th>
+              <th>Time</th>
               <th>Venue</th>
               <th>Assigned</th>
-              <th></th>
-              <th class="text-right"></th>
+              <th>Present</th>
+              <th>Status</th>
+              <th class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let batch of pagedBatches()">
-              <td class="font-bold cell-dark">{{ batch.batchName }}</td>
-              <td>{{ batch.dateScheduled }}</td>
-              <td>{{ batch.timeOfExam }}</td>
-              <td>{{ batch.venue }}</td>
-              <td>{{ batch.assignedCount }}</td>
-              <td>
-                <span class="batch-status-label">{{ batch.status }}</span>
-              </td>
-              <td class="text-right">
-                <div class="batch-row-actions">
-                  <button type="button" class="btn-pill-teal" (click)="openAssignApplicants(batch)">
-                    Assign
-                  </button>
-                  <button type="button" class="btn-pill-teal" (click)="openBatchResults(batch)">
-                    Results
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-icon delete-trash"
-                    (click)="deleteBatch(batch, $event)"
-                    title="Delete Batch"
-                  >
+            <tr *ngFor="let b of pagedBatchCards()">
+              <td class="font-bold cell-dark">{{ b.batch.batchName }}</td>
+              <td>{{ b.batch.dateScheduled }}</td>
+              <td>{{ b.batch.timeOfExam }}</td>
+              <td>{{ b.batch.venue }}</td>
+              <td>{{ b.batch.assignedCount }}</td>
+              <td>{{ b.batch.presentCount }}</td>
+              <td><app-badge [label]="b.batch.status"></app-badge></td>
+              <td class="text-center">
+                <div class="action-btn-group">
+                  <button type="button" class="btn-pill-teal" (click)="openAssignApplicants(b.batch)">Assign</button>
+                  <button type="button" class="btn-pill-teal" (click)="openBatchResults(b.batch)">Results</button>
+                  <button type="button" class="btn-icon delete-trash" (click)="deleteBatch(b.batch, $event)" title="Delete Exam Batch" aria-label="Delete Exam Batch">
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <polyline points="3 6 5 6 21 6"></polyline>
                       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -262,17 +251,22 @@
                 </div>
               </td>
             </tr>
-
-            <tr *ngIf="examBatches().length === 0">
-              <td colspan="7" class="empty-state-cell">
-                No batches created for this exam yet. Click <strong>+ CREATE BATCH</strong> to add one.
+            <tr *ngIf="loadingBatches() && examBatches().length === 0">
+              <td colspan="8"><app-skeleton [rows]="3" [cols]="6"></app-skeleton></td>
+            </tr>
+            <tr *ngIf="batchesError() && !loadingBatches()">
+              <td colspan="8"><app-error-state title="Couldn't load batches" [message]="batchesError()!" (retry)="loadBatches(selectedExam()!.id)"></app-error-state></td>
+            </tr>
+            <tr *ngIf="!loadingBatches() && !batchesError() && examBatches().length === 0">
+              <td colspan="8">
+                <app-empty-state icon="users" title="No exam batches yet" description="Create a batch, then assign eligible applicants to it.">
+                  <button type="button" class="btn-teal-primary" (click)="openAddBatch()">+ Create Exam Batch</button>
+                </app-empty-state>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <!-- Pagination Footer -->
       <app-pagination [total]="examBatches().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
   </ng-container>
@@ -340,7 +334,7 @@
           <button type="button" class="btn-pill-gray" (click)="closeScheduleExam()">
             Cancel
           </button>
-          <button type="submit" class="btn-pill-teal-lg">
+          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
             Schedule Exam
           </button>
         </div>
@@ -354,8 +348,8 @@
   <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
     <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()">
       <div class="modal-top-header">
-        <h2 class="modal-main-title">Add Batch</h2>
-        <p class="modal-sub-title">Add a new batch under &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
+        <h2 class="modal-main-title">Add Exam Batch</h2>
+        <p class="modal-sub-title">Add a new exam batch under &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
       </div>
 
       <div class="modal-divider"></div>
@@ -411,7 +405,7 @@
           <button type="button" class="btn-pill-gray" (click)="closeAddBatch()">
             Cancel
           </button>
-          <button type="submit" class="btn-pill-teal-lg">
+          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
             Add Batch
           </button>
         </div>
@@ -496,6 +490,22 @@
             No eligible applicants left. Approve applicants in the Application tab first.
           </div>
         </div>
+
+        <!-- Already in this batch: remove someone who was assigned by mistake -->
+        <div class="assigned-section">
+          <div class="assigned-title">Already in this batch ({{ assignedAttendees().length }})</div>
+          <div class="assigned-box">
+            <div class="assigned-row" *ngFor="let att of assignedAttendees()">
+              <div class="assigned-meta">
+                <span class="assigned-name">{{ att.applicantName }}</span>
+                <span class="assigned-info">{{ att.school }} | Barangay {{ att.barangay }} | {{ att.applicantBatchName }}</span>
+              </div>
+              <span class="assigned-locked" *ngIf="isAttendeeLocked(att)" title="Results or files were already saved for this person">Locked</span>
+              <button type="button" class="btn-remove-assigned" *ngIf="!(isAttendeeLocked(att))" [disabled]="saving()" (click)="removeAssigned(att)">Remove</button>
+            </div>
+            <div class="assigned-empty" *ngIf="assignedAttendees().length === 0">Nobody is assigned to this batch yet.</div>
+          </div>
+        </div>
       </div>
 
       <div class="modal-divider"></div>
@@ -507,7 +517,8 @@
         <button
           type="button"
           class="btn-pill-teal-lg"
-          [disabled]="selectedApplicantIds().size === 0"
+          [appBusy]="saving()"
+          [disabled]="selectedApplicantIds().size === 0 || saving()"
           (click)="submitAssignApplicants()"
         >
           Assign {{ selectedApplicantIds().size }} Applicants
@@ -538,6 +549,13 @@
             <span class="pass">{{ resultsSummary().passed }} passed</span> ·
             <span class="fail">{{ resultsSummary().failed }} failed</span>
           </div>
+          <app-progress
+            class="results-progress"
+            label="Scores recorded"
+            [value]="resultsSummary().recorded"
+            [max]="resultsSummary().present"
+            [compact]="true"
+          ></app-progress>
           <div class="results-tools">
             <input
               type="text"
@@ -601,7 +619,7 @@
         <button type="button" class="btn-pill-gray" (click)="closeBatchResults()">
           Cancel
         </button>
-        <button type="button" class="btn-pill-teal-lg" (click)="saveBatchResults()">
+        <button type="button" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()" (click)="saveBatchResults()">
           Save Results
         </button>
       </div>

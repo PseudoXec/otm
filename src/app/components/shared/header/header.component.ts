@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -8,10 +9,12 @@ import { AuthService } from '../../../services/auth.service';
   imports: [CommonModule],
   template: `
     <header class="app-header">
-      <div class="header-titles">
+      <div class="header-brand">
+        <div class="header-titles">
         <span class="eyebrow">Victoria MEAP</span>
         <h1 class="page-title">{{ title }}</h1>
         <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+        </div>
       </div>
 
       <div class="header-actions">
@@ -21,6 +24,15 @@ import { AuthService } from '../../../services/auth.service';
             <span class="name">{{ user.name }}</span>
             <span class="designation">{{ user.designation || (user.role | uppercase) }}</span>
           </div>
+
+          <button type="button" class="btn-logout btn-switch" *ngIf="(user.dashboards?.length ?? 0) > 1" (click)="goToDashboards()" title="Back to dashboard selection" aria-label="Back to dashboard selection">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+          </button>
 
           <button type="button" class="btn-logout" (click)="onLogout()" title="Sign out from portal" aria-label="Sign out">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -46,6 +58,13 @@ import { AuthService } from '../../../services/auth.service';
       margin-bottom: 1.5rem;
     }
 
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      min-width: 0;
+    }
+
     .header-titles {
       display: flex;
       flex-direction: column;
@@ -68,7 +87,7 @@ import { AuthService } from '../../../services/auth.service';
         width: 1.5rem;
         height: 2px;
         border-radius: 2px;
-        background: var(--color-primary);
+        background: var(--brand-yellow-deep);
       }
     }
 
@@ -134,6 +153,8 @@ import { AuthService } from '../../../services/auth.service';
       &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
     }
 
+    .btn-switch { color: var(--color-primary); &:hover { background: var(--brand-yellow-wash); border-color: var(--brand-yellow-deep); } }
+
     @media (max-width: 720px) {
       .app-header { margin-bottom: 1.25rem; padding-bottom: 1rem; align-items: flex-start; }
       .header-actions { width: 100%; justify-content: space-between; }
@@ -143,12 +164,17 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class HeaderComponent {
   readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   @Input({ required: true }) title: string = '';
   @Input() subtitle?: string;
   @Output() logout = new EventEmitter<void>();
 
+  goToDashboards(): void {
+    this.router.navigate(['/portal']);
+  }
+
   onLogout(): void {
-    this.authService.logout().subscribe();
+    void this.authService.signOut();
   }
 }
