@@ -7,7 +7,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AdminDataService } from '../../../services/admin-data.service';
-import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar } from '../../../models/scholarship.models';
+import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar, DocReview } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 
 @Component({
@@ -160,8 +160,10 @@ export class PayoutManagementComponent implements OnInit {
   });
 
   // Verify Eligibility Form
-  readonly verifyDoc1Passed = signal<boolean>(true);
-  readonly verifyDoc2Passed = signal<boolean>(true);
+  readonly verifyRogFile = signal<string>('');
+  readonly verifyCorFile = signal<string>('');
+  readonly verifyRogStatus = signal<DocReview>('Not uploaded');
+  readonly verifyCorStatus = signal<DocReview>('Not uploaded');
   readonly verifyClaimStatus = signal<'Claimed' | 'Not Claimed' | 'On Hold'>('Claimed');
   readonly verifyError = signal<string>('');
 
@@ -453,8 +455,10 @@ export class PayoutManagementComponent implements OnInit {
   // ==========================================
   openVerifyEligibility(claim: PayoutClaim): void {
     this.selectedClaim.set(claim);
-    this.verifyDoc1Passed.set(claim.reportOfGradePassed);
-    this.verifyDoc2Passed.set(claim.corVerified);
+    this.verifyRogFile.set(claim.reportOfGradeFile ?? '');
+    this.verifyCorFile.set(claim.corFile ?? '');
+    this.verifyRogStatus.set(claim.reportOfGradeStatus);
+    this.verifyCorStatus.set(claim.corStatus);
     this.verifyClaimStatus.set(claim.claimStatus);
     this.verifyError.set('');
     this.isVerifyModalOpen.set(true);
@@ -465,18 +469,51 @@ export class PayoutManagementComponent implements OnInit {
     this.selectedClaim.set(null);
   }
 
+  reviewVariant(status: DocReview): 'success' | 'warning' | 'danger' | 'neutral' {
+    return status === 'Passed' ? 'success' : status === 'Rejected' ? 'danger' : status === 'Pending' ? 'warning' : 'neutral';
+  }
+
+  /** Stores the chosen file's name (real storage needs the backend) and marks it as waiting for review. */
+  onFilePicked(which: 'rog' | 'cor', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      this.verifyError.set('That file is larger than 5MB.');
+      return;
+    }
+    this.verifyError.set('');
+    (which === 'rog' ? this.verifyRogFile : this.verifyCorFile).set(file.name);
+    (which === 'rog' ? this.verifyRogStatus : this.verifyCorStatus).set('Pending');
+  }
+
+  setReview(which: 'rog' | 'cor', status: 'Passed' | 'Rejected'): void {
+    const file = which === 'rog' ? this.verifyRogFile() : this.verifyCorFile();
+    if (!file) {
+      this.verifyError.set('Upload the file first, then accept or reject it.');
+      return;
+    }
+    this.verifyError.set('');
+    (which === 'rog' ? this.verifyRogStatus : this.verifyCorStatus).set(status);
+  }
+
   saveVerifyEligibility(): void {
     const claim = this.selectedClaim();
     if (!claim) return;
-    if (this.verifyClaimStatus() === 'Claimed' && !(this.verifyDoc1Passed() && this.verifyDoc2Passed())) {
-      this.verifyError.set('Confirm both the report of grade and the COR before marking this scholar as Claimed.');
+    const bothPassed = this.verifyRogStatus() === 'Passed' && this.verifyCorStatus() === 'Passed';
+    if (this.verifyClaimStatus() === 'Claimed' && !bothPassed) {
+      this.verifyError.set('Upload and accept both the report of grade and the COR before marking this scholar as Claimed.');
       return;
     }
 
-    claim.reportOfGradePassed = this.verifyDoc1Passed();
-    claim.corVerified = this.verifyDoc2Passed();
-    claim.eligibilityStatus =
-      this.verifyDoc1Passed() && this.verifyDoc2Passed() ? 'Eligible' : 'Not Eligible';
+    claim.reportOfGradeFile = this.verifyRogFile() || undefined;
+    claim.reportOfGradeStatus = this.verifyRogFile() ? this.verifyRogStatus() : 'Not uploaded';
+    claim.corFile = this.verifyCorFile() || undefined;
+    claim.corStatus = this.verifyCorFile() ? this.verifyCorStatus() : 'Not uploaded';
+    claim.eligibilityStatus = bothPassed
+      ? 'Eligible'
+      : claim.reportOfGradeStatus === 'Rejected' || claim.corStatus === 'Rejected' ? 'Not Eligible' : 'Pending Review';
     claim.claimStatus = this.verifyClaimStatus();
 
     this.payoutClaims.update((list) =>

@@ -637,53 +637,51 @@
       <div class="modal-divider"></div>
 
       <div class="modal-form-body">
-        <!-- Box 1: Report of Grade -->
         <div class="verify-requirement-card">
           <div class="req-header-row">
             <div class="req-title-col">
               <span class="req-title">Report of Grade</span>
-              <span class="req-sub">Admin must confirm the grade shown is passing</span>
+              <span class="req-sub">Upload the report of grade, then accept or reject it</span>
             </div>
             <div class="req-badge-col">
-              <app-badge
-                [label]="verifyDoc1Passed() ? 'Passed' : 'Deficient'"
-                [variant]="verifyDoc1Passed() ? 'success' : 'danger'"
-                [clickable]="true"
-                (click)="verifyDoc1Passed.set(!verifyDoc1Passed())">
-              </app-badge>
+              <app-badge [label]="verifyRogStatus()" [variant]="reviewVariant(verifyRogStatus())"></app-badge>
             </div>
           </div>
 
-          <!-- Document upload box -->
-          <div class="document-upload-box">
-            <span class="doc-filename">filename.pdf</span>
-            <span class="doc-action-text">Upload ROG</span>
+          <label class="document-upload-box" [class.has-file]="verifyRogFile()">
+            <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFilePicked('rog', $event)" />
+            <span class="doc-filename">{{ verifyRogFile() || 'No file uploaded' }}</span>
+            <span class="doc-action-text">{{ verifyRogFile() ? 'Replace file' : 'Upload ROG' }}</span>
             <span class="doc-size-text">max 5MB</span>
+          </label>
+
+          <div class="review-actions" *ngIf="verifyRogFile()">
+            <button type="button" class="review-btn accept" [class.on]="verifyRogStatus() === 'Passed'" (click)="setReview('rog', 'Passed')">Accept</button>
+            <button type="button" class="review-btn reject" [class.on]="verifyRogStatus() === 'Rejected'" (click)="setReview('rog', 'Rejected')">Reject</button>
           </div>
         </div>
 
-        <!-- Box 2: Certificate of Registration -->
         <div class="verify-requirement-card">
           <div class="req-header-row">
             <div class="req-title-col">
               <span class="req-title">Certificate of Registration</span>
-              <span class="req-sub">Admin must confirm enrollment is verified</span>
+              <span class="req-sub">Upload the COR, then accept or reject it</span>
             </div>
             <div class="req-badge-col">
-              <app-badge
-                [label]="verifyDoc2Passed() ? 'Passed' : 'Deficient'"
-                [variant]="verifyDoc2Passed() ? 'success' : 'danger'"
-                [clickable]="true"
-                (click)="verifyDoc2Passed.set(!verifyDoc2Passed())">
-              </app-badge>
+              <app-badge [label]="verifyCorStatus()" [variant]="reviewVariant(verifyCorStatus())"></app-badge>
             </div>
           </div>
 
-          <!-- Document upload box -->
-          <div class="document-upload-box">
-            <span class="doc-filename">filename.pdf</span>
-            <span class="doc-action-text">Upload COR</span>
+          <label class="document-upload-box" [class.has-file]="verifyCorFile()">
+            <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFilePicked('cor', $event)" />
+            <span class="doc-filename">{{ verifyCorFile() || 'No file uploaded' }}</span>
+            <span class="doc-action-text">{{ verifyCorFile() ? 'Replace file' : 'Upload COR' }}</span>
             <span class="doc-size-text">max 5MB</span>
+          </label>
+
+          <div class="review-actions" *ngIf="verifyCorFile()">
+            <button type="button" class="review-btn accept" [class.on]="verifyCorStatus() === 'Passed'" (click)="setReview('cor', 'Passed')">Accept</button>
+            <button type="button" class="review-btn reject" [class.on]="verifyCorStatus() === 'Rejected'" (click)="setReview('cor', 'Rejected')">Reject</button>
           </div>
         </div>
 
@@ -691,7 +689,7 @@
         <div class="claim-status-control-card">
           <div class="claim-status-text-block">
             <span class="claim-status-title">Claim Status</span>
-            <span class="claim-status-sub">Unlocks once ROG and COR are both confirmed above</span>
+            <span class="claim-status-sub">Can only be Claimed after both files are uploaded and accepted</span>
           </div>
           <select
             class="rounded-input custom-select claim-dropdown"

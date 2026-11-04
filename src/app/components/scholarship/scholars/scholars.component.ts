@@ -96,28 +96,14 @@ export class ScholarsComponent implements OnInit {
     this.selectedScholar.set(null);
   }
 
-  // ─── Profile edits ───────────────────────────────────────────────────────────
-  updateStatus(status: Scholar['status']): void {
-    this.patchSelected({ status }, `Status changed to ${status}.`);
+  // ─── Display helpers (the profile is read-only: everything is automatic) ────
+  timelineVariant(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
+    return status === 'Passed' ? 'success' : status === 'Rejected' ? 'danger' : status === 'Pending' ? 'warning' : 'neutral';
   }
-  updateGradeRequirement(gradeRequirement: Scholar['gradeRequirement']): void {
-    this.patchSelected({ gradeRequirement }, `Grade requirement set to ${gradeRequirement}.`);
+  reviewVariant(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
+    return status === 'Passed' ? 'success' : status === 'Rejected' ? 'danger' : status === 'Pending' ? 'warning' : 'neutral';
   }
-  toggleDoc(key: keyof Scholar['documentsComplied']): void {
-    const scholar = this.selectedScholar();
-    if (!scholar) return;
-    this.patchSelected({ documentsComplied: { ...scholar.documentsComplied, [key]: !scholar.documentsComplied[key] } });
-  }
-  private patchSelected(patch: Parameters<AdminDataService['updateScholar']>[1], message?: string): void {
-    const scholar = this.selectedScholar();
-    if (!scholar) return;
-    this.adminDataService.updateScholar(scholar.id, patch).subscribe({
-      next: (updated) => {
-        this.selectedScholar.set(updated);
-        this.scholars.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
-        if (message) this.flash(message);
-      },
-      error: this.fail
-    });
+  payoutVariant(status: string | undefined): 'info' | 'warning' | 'danger' {
+    return status === 'Released' ? 'info' : status === 'On Hold' ? 'danger' : 'warning';
   }
 }

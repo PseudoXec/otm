@@ -82,9 +82,27 @@ describe('AdminDataService - scholarship chain', () => {
     const claims = await get(svc.getPayoutClaims(pb.id));
     claims[0].claimStatus = 'Claimed';
     expect(await failure(svc.savePayoutBatchClaims(pb.id, claims))).toMatch(/can't be marked Claimed/);
-    claims[0].reportOfGradePassed = true; claims[0].corVerified = true;
+
+    // Before anything is uploaded the scholar's timeline is: Application (passed) + 8 upcoming semesters
+    const before = (await get(svc.getScholars()))[0];
+    expect(before.timeline.length).toBe(9);
+    expect(before.timeline[0].label).toBe('Application');
+    expect(before.timeline[0].status).toBe('Passed');
+    expect(before.timeline[1].status).toBe('Pending'); // payout assigned, files not uploaded yet
+    expect(before.timeline[2].status).toBe('Upcoming');
+    expect(before.documentsComplied.applicationRequirements).toBe(true);
+    claims[0].reportOfGradeFile = 'rog.pdf'; claims[0].reportOfGradeStatus = 'Passed';
+    claims[0].corFile = 'cor.pdf'; claims[0].corStatus = 'Passed';
     await get(svc.savePayoutBatchClaims(pb.id, claims));
     expect((await get(svc.getPayoutSchedules()))[0].status).toBe('Completed');
+
+    // Uploaded + accepted files make the semester Passed, automatically
+    const after = (await get(svc.getScholars()))[0];
+    expect(after.timeline[1].status).toBe('Passed');
+    expect(after.timeline[1].rogFile).toBe('rog.pdf');
+    expect(after.timeline[1].payoutStatus).toBe('Released');
+    expect(after.gradeRequirement).toBe('Passed');
+    expect(after.documentsComplied.reportOfGrade).toBe(true);
     expect(await failure(svc.deletePayoutSchedule(payout.id))).toMatch(/already released/);
 
     const stats = await get(svc.getDashboardStats());

@@ -451,9 +451,13 @@ The frontend (`AdminDataService`) now implements the whole chain in memory, with
 - **Exam schedule**: exam name, date, venue, **passing score** (1-100). Status and results status are derived by the server from its batches.
 - **Exam batch**: batch name, date, time, venue. **Assign** takes a list of applicant ids (the UI fills it from a whole application batch). Only *Eligible for Examination* applicants who are not already in that exam, are not in another open exam batch, and have not already passed can be assigned.
 - **Results** (per attendee): status (Present / Absent) and score. The server sets the remark: score >= passing score = Passed, below = Failed, no score = Pending. A batch is Completed when everyone is Absent or has a score. Applicants who passed become scholars automatically; a result can't be changed once that scholar is in a payout.
-- **Scholar**: created from the applicant (name, school, course, year level, barangay, contact, email, application batch, exam name, the four document flags) with status Active. Editable: status (Active / Disqualified / Completed), grade requirement (Passed / Failed / Under Review), five document flags.
+- **Scholar**: created from the applicant (name, school, course, year level, barangay, contact, email, application batch, exam name and score). Nothing else is typed in by hand. The server works these out every time a scholar is read:
+  - **Documents complied**: application requirements, ID, good moral and indigency come from the application; report of grade comes from the latest payout claim (accepted = complied).
+  - **Grade requirement**: Passed / Failed / Under Review from the latest payout's report of grade.
+  - **Status**: Active, Completed (every semester released), or Disqualified (report of grade rejected twice in a row).
+  - **Timeline**: Application (always Passed), then one row per semester from the scholar's year level (1st Year - 1st Sem ... 4th Year - 2nd Sem). A semester is filled by the scholar's next payout claim: Passed when both files are accepted, Rejected if either is rejected, Pending otherwise, Upcoming when no payout yet.
 - **Payout schedule**: name, date, venue. Status is derived (Upcoming / In Progress / Completed).
 - **Payout batch**: batch name, date, time, venue. **Assign** takes a list of scholar ids (Active scholars not already in that payout). Each assignment creates a claim (amount 6000).
-- **Claim**: report of grade verified (yes/no), COR verified (yes/no), claim status (Claimed / Not Claimed / On Hold). *Claimed* is only accepted when both documents are verified.
+- **Claim** (per scholar in a payout batch): report of grade file + review, COR file + review (each review: Not uploaded / Pending / Passed / Rejected; a review needs an uploaded file), claim status (Claimed / Not Claimed / On Hold). *Claimed* is only accepted when both files are Passed. Eligibility is derived: both Passed = Eligible, any Rejected = Not Eligible, otherwise Pending Review.
 - **Dashboard numbers** are all computed from the data above (no placeholders): totals, pass rate, needs-action counts, scholars per barangay, upcoming exam batches.
 

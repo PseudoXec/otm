@@ -80,14 +80,6 @@ export interface ExamAttendee {
   remarks: 'Passed' | 'Failed' | 'Pending';
 }
 
-export interface ScholarTimelineSemester {
-  semester: string;
-  enrollmentStatus: 'Enrolled' | 'Pending';
-  gwa: number;
-  gwaStatus: 'Passed' | 'Failed' | 'Pending';
-  payoutStatus: 'Released' | 'Pending' | 'On Hold';
-}
-
 export interface Scholar {
   id: string;
   applicantId?: string;
@@ -103,8 +95,11 @@ export interface Scholar {
   email: string;
   contactNumber: string;
   status: 'Active' | 'Disqualified' | 'Completed';
+  /** Worked out from the latest payout's report of grade. */
   gradeRequirement: 'Passed' | 'Failed' | 'Under Review';
-  currentGwa: number;
+  /** Exam score that qualified the applicant. */
+  examScore?: number;
+  /** Worked out from the application and the payouts. Never edited by hand. */
   documentsComplied: {
     applicationRequirements: boolean;
     reportOfGrade: boolean;
@@ -112,7 +107,28 @@ export interface Scholar {
     goodMoral: boolean;
     certificateOfIndigency: boolean;
   };
-  timeline: ScholarTimelineSemester[];
+  /** Application, then one row per semester, all built from the application and payout records. */
+  timeline: ScholarTimelineEntry[];
+}
+
+/** Review state of a document that was uploaded at a payout. */
+export type DocReview = 'Not uploaded' | 'Pending' | 'Passed' | 'Rejected';
+
+export interface ScholarTimelineEntry {
+  id: string;
+  kind: 'application' | 'semester';
+  /** "Application" or e.g. "1st Year - 1st Sem" */
+  label: string;
+  status: 'Passed' | 'Rejected' | 'Pending' | 'Upcoming';
+  note?: string;
+  /** Application documents (application row only). */
+  docs?: { label: string; ok: boolean }[];
+  payoutName?: string;
+  rog?: DocReview;
+  rogFile?: string;
+  cor?: DocReview;
+  corFile?: string;
+  payoutStatus?: 'Released' | 'On Hold' | 'Pending';
 }
 
 export interface PayoutSchedule {
@@ -148,8 +164,12 @@ export interface PayoutClaim {
   yearLevel: string;
   barangay: string;
   amount: number;
-  reportOfGradePassed: boolean;
-  corVerified: boolean;
+  /** Uploaded file name and the review result for each requirement. */
+  reportOfGradeFile?: string;
+  reportOfGradeStatus: DocReview;
+  corFile?: string;
+  corStatus: DocReview;
+  /** Derived: both Passed = Eligible, any Rejected = Not Eligible, otherwise Pending Review. */
   eligibilityStatus: 'Eligible' | 'Not Eligible' | 'Pending Review';
   claimStatus: 'Claimed' | 'Not Claimed' | 'On Hold';
   /** Application batch the scholar came from (display only). */

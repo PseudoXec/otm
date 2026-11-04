@@ -131,8 +131,8 @@
 <app-modal
   [isOpen]="isScholarProfileModalOpen()"
   [title]="selectedScholar()?.name || 'Scholar Profile'"
-  subtitle="Comprehensive academic standing, complied documents, and disbursement timeline"
-  maxWidth="860px"
+  subtitle="Everything here is filled in automatically from the application and the payout records"
+  maxWidth="900px"
   (closed)="closeProfileModal()"
 >
   <div modal-body *ngIf="selectedScholar() as scholar">
@@ -141,50 +141,47 @@
       <div class="profile-card">
         <h4 class="card-subtitle">Personal Information</h4>
         <div class="info-list">
-          <div class="info-row"><span class="label">Full Name:</span> <span class="val">{{ scholar.name }}</span></div>
-          <div class="info-row"><span class="label">School:</span> <span class="val">{{ scholar.school }}</span></div>
-          <div class="info-row"><span class="label">Course:</span> <span class="val">{{ scholar.course }}</span></div>
-          <div class="info-row"><span class="label">Year Level:</span> <span class="val">{{ scholar.yearLevel }}</span></div>
-          <div class="info-row"><span class="label">Barangay:</span> <span class="val">{{ scholar.barangay }}</span></div>
-          <div class="info-row"><span class="label">Contact:</span> <span class="val">{{ scholar.contactNumber }}</span></div>
-          <div class="info-row"><span class="label">Email:</span> <span class="val">{{ scholar.email }}</span></div>
-          <div class="info-row"><span class="label">Current GWA:</span> <span class="val font-bold text-teal">{{ scholar.currentGwa }} ({{ scholar.gradeRequirement }})</span></div>
-          <div class="info-row"><span class="label">Batch:</span> <span class="val">{{ scholar.batchName }}</span></div>
-          <div class="info-row"><span class="label">Qualified via:</span> <span class="val">{{ scholar.examName }}</span></div>
+          <div class="info-row"><span class="label">Full Name</span> <span class="val">{{ scholar.name }}</span></div>
+          <div class="info-row"><span class="label">School</span> <span class="val">{{ scholar.school }}</span></div>
+          <div class="info-row"><span class="label">Course</span> <span class="val">{{ scholar.course }}</span></div>
+          <div class="info-row"><span class="label">Year Level</span> <span class="val">{{ scholar.yearLevel }}</span></div>
+          <div class="info-row"><span class="label">Barangay</span> <span class="val">{{ scholar.barangay }}</span></div>
+          <div class="info-row"><span class="label">Contact</span> <span class="val">{{ scholar.contactNumber }}</span></div>
+          <div class="info-row"><span class="label">Email</span> <span class="val">{{ scholar.email }}</span></div>
+          <div class="info-row"><span class="label">Batch</span> <span class="val">{{ scholar.batchName }}</span></div>
           <div class="info-row">
-            <span class="label">Status:</span>
-            <select class="filter-select" id="scholar-status-select" [value]="scholar.status" (change)="updateStatus($any($event.target).value)">
-              <option value="Active">Active</option>
-              <option value="Disqualified">Disqualified</option>
-              <option value="Completed">Completed</option>
-            </select>
+            <span class="label">Qualified via</span>
+            <span class="val">{{ scholar.examName }}<ng-container *ngIf="scholar.examScore !== undefined"> (score {{ scholar.examScore }})</ng-container></span>
           </div>
+          <div class="info-row"><span class="label">Status</span> <span class="val"><app-badge [label]="scholar.status"></app-badge></span></div>
           <div class="info-row">
-            <span class="label">Grade requirement:</span>
-            <select class="filter-select" id="scholar-grade-select" [value]="scholar.gradeRequirement" (change)="updateGradeRequirement($any($event.target).value)">
-              <option value="Under Review">Under Review</option>
-              <option value="Passed">Passed</option>
-              <option value="Failed">Failed</option>
-            </select>
+            <span class="label">Grade requirement</span>
+            <span class="val"><app-badge [label]="scholar.gradeRequirement" [variant]="scholar.gradeRequirement === 'Passed' ? 'success' : scholar.gradeRequirement === 'Failed' ? 'danger' : 'warning'"></app-badge></span>
           </div>
         </div>
 
-        <h4 class="card-subtitle mt-4">Documents Complied <span class="hint-text">(click to update)</span></h4>
+        <h4 class="card-subtitle mt-4">Documents Complied</h4>
+        <p class="hint-text auto-hint">Checked automatically from the application and the latest payout.</p>
         <div class="compliance-checklist">
-          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('applicationRequirements')" [class.complied]="scholar.documentsComplied?.applicationRequirements">
-            <span class="check-mark">{{ scholar.documentsComplied?.applicationRequirements ? '✓' : '✗' }}</span> Application Requirements
+          <div class="check-item" [class.complied]="scholar.documentsComplied.applicationRequirements">
+            <span class="check-mark">{{ scholar.documentsComplied.applicationRequirements ? '✓' : '✕' }}</span> Application Requirements
+            <span class="source-tag">Application</span>
           </div>
-          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('reportOfGrade')" [class.complied]="scholar.documentsComplied?.reportOfGrade">
-            <span class="check-mark">{{ scholar.documentsComplied?.reportOfGrade ? '✓' : '✗' }}</span> Report of Grade (Passed)
+          <div class="check-item" [class.complied]="scholar.documentsComplied.reportOfGrade">
+            <span class="check-mark">{{ scholar.documentsComplied.reportOfGrade ? '✓' : '✕' }}</span> Report of Grade
+            <span class="source-tag">Payout</span>
           </div>
-          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('identificationCard')" [class.complied]="scholar.documentsComplied?.identificationCard">
-            <span class="check-mark">{{ scholar.documentsComplied?.identificationCard ? '✓' : '✗' }}</span> Identification Card
+          <div class="check-item" [class.complied]="scholar.documentsComplied.identificationCard">
+            <span class="check-mark">{{ scholar.documentsComplied.identificationCard ? '✓' : '✕' }}</span> Identification Card
+            <span class="source-tag">Application</span>
           </div>
-          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('goodMoral')" [class.complied]="scholar.documentsComplied?.goodMoral">
-            <span class="check-mark">{{ scholar.documentsComplied?.goodMoral ? '✓' : '✗' }}</span> Certificate of Good Moral
+          <div class="check-item" [class.complied]="scholar.documentsComplied.goodMoral">
+            <span class="check-mark">{{ scholar.documentsComplied.goodMoral ? '✓' : '✕' }}</span> Certificate of Good Moral
+            <span class="source-tag">Application</span>
           </div>
-          <div class="check-item clickable" title="Click to mark as complied / not complied" (click)="toggleDoc('certificateOfIndigency')" [class.complied]="scholar.documentsComplied?.certificateOfIndigency">
-            <span class="check-mark">{{ scholar.documentsComplied?.certificateOfIndigency ? '✓' : '✗' }}</span> Certificate of Indigency
+          <div class="check-item" [class.complied]="scholar.documentsComplied.certificateOfIndigency">
+            <span class="check-mark">{{ scholar.documentsComplied.certificateOfIndigency ? '✓' : '✕' }}</span> Certificate of Indigency
+            <span class="source-tag">Application</span>
           </div>
         </div>
       </div>
@@ -193,24 +190,39 @@
       <div class="timeline-card">
         <h4 class="card-subtitle">Scholarship Timeline</h4>
         <div class="timeline-track">
-          <div *ngFor="let term of scholar.timeline" class="timeline-step">
-            <div class="step-dot" [class.pending]="term.enrollmentStatus === 'Pending'"></div>
+          <div *ngFor="let t of scholar.timeline" class="timeline-step" [class.upcoming]="t.status === 'Upcoming'">
+            <div class="step-dot" [ngClass]="'dot-' + t.status.toLowerCase()"></div>
             <div class="step-content">
-              <div class="step-semester">{{ term.semester }}</div>
-              <div class="step-details">
-                <app-badge
-                  [label]="term.enrollmentStatus"
-                  [variant]="term.enrollmentStatus === 'Pending' ? 'warning' : 'neutral'">
-                </app-badge>
-                <app-badge
-                  [label]="term.gwa > 0 ? ('GWA: ' + term.gwa + ' (' + term.gwaStatus + ')') : 'GWA: Pending'"
-                  [variant]="term.gwaStatus === 'Failed' ? 'danger' : (term.gwaStatus === 'Pending' || !term.gwa ? 'neutral' : 'success')">
-                </app-badge>
-                <app-badge
-                  [label]="'Payout: ' + term.payoutStatus"
-                  [variant]="term.payoutStatus === 'Pending' ? 'warning' : (term.payoutStatus === 'On Hold' ? 'danger' : 'info')">
-                </app-badge>
+              <div class="step-head">
+                <span class="step-semester">{{ t.label }}</span>
+                <app-badge [label]="t.status" [variant]="timelineVariant(t.status)"></app-badge>
               </div>
+
+              <!-- Application row -->
+              <p class="step-note" *ngIf="t.note">{{ t.note }}</p>
+              <ul class="step-docs" *ngIf="t.docs">
+                <li *ngFor="let d of t.docs" [class.ok]="d.ok">{{ d.ok ? '✓' : '✕' }} {{ d.label }}</li>
+              </ul>
+
+              <!-- Semester rows: requirements uploaded and reviewed at the payout -->
+              <div class="step-lines" *ngIf="t.kind === 'semester' && t.status !== 'Upcoming'">
+                <div class="step-line">
+                  <span class="line-label">Report of Grade</span>
+                  <app-badge [label]="t.rog || 'Not uploaded'" [variant]="reviewVariant(t.rog || '')"></app-badge>
+                  <span class="line-file" *ngIf="t.rogFile">{{ t.rogFile }}</span>
+                </div>
+                <div class="step-line">
+                  <span class="line-label">COR</span>
+                  <app-badge [label]="t.cor || 'Not uploaded'" [variant]="reviewVariant(t.cor || '')"></app-badge>
+                  <span class="line-file" *ngIf="t.corFile">{{ t.corFile }}</span>
+                </div>
+                <div class="step-line">
+                  <span class="line-label">Payout</span>
+                  <app-badge [label]="t.payoutStatus || 'Pending'" [variant]="payoutVariant(t.payoutStatus)"></app-badge>
+                  <span class="line-file" *ngIf="t.payoutName">{{ t.payoutName }}</span>
+                </div>
+              </div>
+              <p class="step-note muted" *ngIf="t.status === 'Upcoming'">Waiting for this semester's payout.</p>
             </div>
           </div>
         </div>

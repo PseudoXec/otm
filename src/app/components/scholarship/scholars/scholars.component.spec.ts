@@ -18,7 +18,6 @@ describe('ScholarsComponent', () => {
     contactNumber: '+639123456789',
     status: 'Active',
     gradeRequirement: 'Passed',
-    currentGwa: 1.5,
     documentsComplied: {
       applicationRequirements: true,
       reportOfGrade: true,
@@ -27,14 +26,15 @@ describe('ScholarsComponent', () => {
       certificateOfIndigency: true
     },
     timeline: [
-      { semester: '1st Year - 1st Sem', enrollmentStatus: 'Enrolled', gwa: 1.5, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '1st Year - 2nd Sem', enrollmentStatus: 'Enrolled', gwa: 1.6, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '2nd Year - 1st Sem', enrollmentStatus: 'Enrolled', gwa: 1.4, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '2nd Year - 2nd Sem', enrollmentStatus: 'Enrolled', gwa: 1.5, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '3rd Year - 1st Sem', enrollmentStatus: 'Enrolled', gwa: 1.5, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '3rd Year - 2nd Sem', enrollmentStatus: 'Enrolled', gwa: 1.4, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '4th Year - 1st Sem', enrollmentStatus: 'Enrolled', gwa: 1.5, gwaStatus: 'Passed', payoutStatus: 'Released' },
-      { semester: '4th Year - 2nd Sem', enrollmentStatus: 'Enrolled', gwa: 1.5, gwaStatus: 'Passed', payoutStatus: 'Pending' }
+      { id: 't-app', kind: 'application', label: 'Application', status: 'Passed' },
+      { id: 't0', kind: 'semester', label: '1st Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't1', kind: 'semester', label: '1st Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't2', kind: 'semester', label: '2nd Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't3', kind: 'semester', label: '2nd Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't4', kind: 'semester', label: '3rd Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't5', kind: 'semester', label: '3rd Year - 2nd Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't6', kind: 'semester', label: '4th Year - 1st Sem', status: 'Passed', rog: 'Passed', cor: 'Passed', payoutStatus: 'Released' },
+      { id: 't7', kind: 'semester', label: '4th Year - 2nd Sem', status: 'Pending', rog: 'Pending', cor: 'Pending', payoutStatus: 'Pending' }
     ]
   };
 
@@ -66,7 +66,7 @@ describe('ScholarsComponent', () => {
     fixture.detectChanges();
 
     const scholar = component.scholars()[0];
-    const semesters = scholar.timeline.map((t) => t.semester);
+    const semesters = scholar.timeline.map((t) => t.label);
 
     expect(semesters).toContain('3rd Year - 2nd Sem');
     expect(semesters).toContain('4th Year - 1st Sem');

@@ -11,7 +11,9 @@ import {
   PayoutBatch,
   PayoutClaim,
   PayoutSchedule,
-  Scholar
+  Scholar,
+  ScholarTimelineEntry,
+  DocReview
 } from '../models/scholarship.models';
 import { environment } from '../../environments/environment';
 
@@ -390,7 +392,7 @@ export class AdminDataService {
     if (att.remarks === 'Passed') {
       app.examResult = 'Passed';
       if (!app.scholarId) {
-        const scholar = this.promote(app, exam);
+        const scholar = this.promote(app, exam, att.score);
         app.scholarId = scholar.id;
         this.scholars.unshift(scholar);
       }
@@ -404,13 +406,14 @@ export class AdminDataService {
     app.examResult = att.remarks === 'Failed' ? 'Failed' : undefined;
   }
 
-  private promote(app: Applicant, exam: ExamRaw): Scholar {
+  private promote(app: Applicant, exam: ExamRaw, score?: number): Scholar {
     return {
       id: this.uid('sch'),
       applicantId: app.id,
       batchId: app.batchId,
       batchName: this.batchName(app.batchId),
       examName: exam.examName,
+      examScore: score,
       name: app.name,
       school: app.school,
       course: app.course,
@@ -419,24 +422,113 @@ export class AdminDataService {
       dateStarted: this.label(new Date()),
       email: app.email,
       contactNumber: app.contactNumber,
+      // The fields below are worked out in scholarView() every time a scholar is read.
       status: 'Active',
       gradeRequirement: 'Under Review',
-      currentGwa: 0,
-      documentsComplied: {
-        applicationRequirements: app.documentsStatus === 'Complete',
-        reportOfGrade: !!app.documents.reportOfGrade,
-        identificationCard: !!app.documents.grade12Id,
-        goodMoral: !!app.documents.goodMoral,
-        certificateOfIndigency: !!app.documents.indigency
-      },
+      documentsComplied: { applicationRequirements: false, reportOfGrade: false, identificationCard: false, goodMoral: false, certificateOfIndigency: false },
       timeline: []
     };
   }
 
   // ───────────────────────────── scholars ─────────────────────────────
+  private static readonly SEMESTERS = [
+    '1st Year - 1st Sem', '1st Year - 2nd Sem', '2nd Year - 1st Sem', '2nd Year - 2nd Sem',
+    '3rd Year - 1st Sem', '3rd Year - 2nd Sem', '4th Year - 1st Sem', '4th Year - 2nd Sem'
+  ];
+  private static readonly START_SEM: Record<string, number> = { '1st Year': 0, '2nd Year': 2, '3rd Year': 4, '4th Year': 6 };
+
+  /** A scholar's claims in payout order (each payout = one semester). */
+  private claimsOf(scholarId: string): { claim: PayoutClaim; payoutName: string }[] {
+    return this.claims
+      .filter((c) => c.scholarId === scholarId)
+      .map((claim) => {
+        const batch = this.payoutBatches.find((b) => b.id === claim.payoutBatchId);
+        const idx = this.payouts.findIndex((p) => p.id === batch?.payoutId);
+        return { claim, payoutName: this.payouts[idx]?.payoutName ?? '', idx };
+      })
+      .sort((a, b) => a.idx - b.idx);
+  }
+
+  /**
+   * Everything about a scholar that must never be typed in by hand:
+   * documents, grade requirement, status and the semester timeline come from the
+   * application and the payout records.
+   */
+  private scholarView(base: Scholar): Scholar {
+    const app = this.applicants.find((a) => a.id === base.applicantId);
+    const rows = this.claimsOf(base.id);
+    const latest = rows[rows.length - 1]?.claim;
+    const start = AdminDataService.START_SEM[base.yearLevel] ?? 0;
+    const labels = AdminDataService.SEMESTERS.slice(start);
+
+    const appDocs = [
+      { label: 'Report of Grade', ok: !!app?.documents.reportOfGrade },
+      { label: 'Grade 12 I.D.', ok: !!app?.documents.grade12Id },
+      { label: 'Good Moral Certificate', ok: !!app?.documents.goodMoral },
+      { label: 'Certificate of Indigency', ok: !!app?.documents.indigency }
+    ];
+    const timeline: ScholarTimelineEntry[] = [
+      {
+        id: `${base.id}-app`,
+        kind: 'application',
+        label: 'Application',
+        status: 'Passed',
+        note: `Approved and passed ${base.examName ?? 'the exam'}${base.examScore !== undefined ? ` with a score of ${base.examScore}` : ''}.`,
+        docs: appDocs
+      }
+    ];
+    labels.forEach((label, i) => {
+      const row = rows[i];
+      if (!row) {
+        timeline.push({ id: `${base.id}-s${i}`, kind: 'semester', label, status: 'Upcoming' });
+        return;
+      }
+      const c = row.claim;
+      const status = c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed' ? 'Passed'
+        : c.reportOfGradeStatus === 'Rejected' || c.corStatus === 'Rejected' ? 'Rejected' : 'Pending';
+      timeline.push({
+        id: `${base.id}-s${i}`,
+        kind: 'semester',
+        label,
+        status,
+        payoutName: row.payoutName,
+        rog: c.reportOfGradeStatus,
+        rogFile: c.reportOfGradeFile,
+        cor: c.corStatus,
+        corFile: c.corFile,
+        payoutStatus: c.claimStatus === 'Claimed' ? 'Released' : c.claimStatus === 'On Hold' ? 'On Hold' : 'Pending'
+      });
+    });
+
+    const gradeRequirement: Scholar['gradeRequirement'] =
+      latest?.reportOfGradeStatus === 'Passed' ? 'Passed' : latest?.reportOfGradeStatus === 'Rejected' ? 'Failed' : 'Under Review';
+    const lastTwo = rows.slice(-2).map((r) => r.claim);
+    const status: Scholar['status'] =
+      lastTwo.length === 2 && lastTwo.every((c) => c.reportOfGradeStatus === 'Rejected')
+        ? 'Disqualified'
+        : rows.length >= labels.length && rows.every((r) => r.claim.claimStatus === 'Claimed')
+          ? 'Completed'
+          : 'Active';
+
+    return {
+      ...base,
+      status,
+      gradeRequirement,
+      documentsComplied: {
+        applicationRequirements: app?.documentsStatus === 'Complete',
+        reportOfGrade: latest ? latest.reportOfGradeStatus === 'Passed' : !!app?.documents.reportOfGrade,
+        identificationCard: !!app?.documents.grade12Id,
+        goodMoral: !!app?.documents.goodMoral,
+        certificateOfIndigency: !!app?.documents.indigency
+      },
+      timeline
+    };
+  }
+  private scholarViews(): Scholar[] { return this.scholars.map((s) => this.scholarView(s)); }
+
   getScholars(filters?: ScholarFilters): Observable<Scholar[]> {
     return this.run(() => {
-      let result = [...this.scholars];
+      let result = this.scholarViews();
       if (filters?.batchId) result = result.filter((s) => s.batchId === filters.batchId);
       if (filters?.barangay && filters.barangay !== 'All Barangay') result = result.filter((s) => s.barangay.toLowerCase() === filters.barangay!.toLowerCase());
       if (filters?.status && filters.status !== 'All Status') result = result.filter((s) => s.status.toLowerCase() === filters.status!.toLowerCase());
@@ -452,16 +544,7 @@ export class AdminDataService {
     return this.run(() => {
       const s = this.scholars.find((x) => x.id === id);
       if (!s) throw new Error('Scholar not found.');
-      return s;
-    });
-  }
-
-  updateScholar(id: string, patch: Partial<Pick<Scholar, 'status' | 'gradeRequirement' | 'documentsComplied'>>): Observable<Scholar> {
-    return this.run(() => {
-      const s = this.scholars.find((x) => x.id === id);
-      if (!s) throw new Error('Scholar not found.');
-      Object.assign(s, patch);
-      return s;
+      return this.scholarView(s);
     });
   }
 
@@ -563,7 +646,7 @@ export class AdminDataService {
   private eligibleScholars(payoutId: string): Scholar[] {
     const batchIds = new Set(this.payoutBatches.filter((b) => b.payoutId === payoutId).map((b) => b.id));
     const taken = new Set(this.claims.filter((c) => batchIds.has(c.payoutBatchId)).map((c) => c.scholarId));
-    return this.scholars.filter((s) => s.status === 'Active' && !taken.has(s.id));
+    return this.scholarViews().filter((s) => s.status === 'Active' && !taken.has(s.id));
   }
 
   assignScholarsToPayoutBatch(batchId: string, scholarIds: string[]): Observable<{ added: number; skipped: number }> {
@@ -589,8 +672,8 @@ export class AdminDataService {
         yearLevel: s.yearLevel,
         barangay: s.barangay,
         amount: PAYOUT_AMOUNT,
-        reportOfGradePassed: false,
-        corVerified: false,
+        reportOfGradeStatus: 'Not uploaded',
+        corStatus: 'Not uploaded',
         eligibilityStatus: 'Pending Review',
         claimStatus: 'Not Claimed'
       });
@@ -604,31 +687,34 @@ export class AdminDataService {
     return this.run(() => this.claims.filter((c) => c.payoutBatchId === batchId));
   }
 
-  /** Saves the verification and claim state of every claim in a batch. */
+  /** Saves the uploaded files, their review and the claim state of every claim in a batch. */
   savePayoutBatchClaims(batchId: string, incoming: PayoutClaim[]): Observable<boolean> {
     return this.run(() => {
       const batch = this.payoutBatches.find((b) => b.id === batchId);
-      const payout = batch ? this.payouts.find((p) => p.id === batch.payoutId) : undefined;
-      if (!batch || !payout) throw new Error('Batch not found.');
-      for (const c of incoming) {
-        if (c.claimStatus === 'Claimed' && !(c.reportOfGradePassed && c.corVerified)) {
-          throw new Error(`${c.scholarName} can't be marked Claimed until the report of grade and COR are both verified.`);
+      if (!batch) throw new Error('Batch not found.');
+      const review = (file: string | undefined, status: DocReview): DocReview =>
+        !file ? 'Not uploaded' : status === 'Not uploaded' ? 'Pending' : status;
+      const next = incoming.map((c) => ({
+        ...c,
+        reportOfGradeStatus: review(c.reportOfGradeFile, c.reportOfGradeStatus),
+        corStatus: review(c.corFile, c.corStatus)
+      }));
+      for (const c of next) {
+        if (c.claimStatus === 'Claimed' && !(c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed')) {
+          throw new Error(`${c.scholarName} can't be marked Claimed until the report of grade and COR are uploaded and accepted.`);
         }
       }
-      for (const c of incoming) {
+      for (const c of next) {
         const stored = this.claims.find((x) => x.id === c.id && x.payoutBatchId === batchId);
         if (!stored) continue;
-        stored.reportOfGradePassed = c.reportOfGradePassed;
-        stored.corVerified = c.corVerified;
-        stored.eligibilityStatus = c.reportOfGradePassed && c.corVerified ? 'Eligible' : c.eligibilityStatus === 'Pending Review' ? 'Pending Review' : 'Not Eligible';
+        stored.reportOfGradeFile = c.reportOfGradeFile;
+        stored.reportOfGradeStatus = c.reportOfGradeStatus;
+        stored.corFile = c.corFile;
+        stored.corStatus = c.corStatus;
+        stored.eligibilityStatus =
+          c.reportOfGradeStatus === 'Passed' && c.corStatus === 'Passed' ? 'Eligible'
+          : c.reportOfGradeStatus === 'Rejected' || c.corStatus === 'Rejected' ? 'Not Eligible' : 'Pending Review';
         stored.claimStatus = c.claimStatus;
-        const scholar = this.scholars.find((s) => s.id === stored.scholarId);
-        if (scholar) {
-          const payoutStatus = stored.claimStatus === 'Claimed' ? 'Released' : stored.claimStatus === 'On Hold' ? 'On Hold' : 'Pending';
-          const row = scholar.timeline.find((t) => t.semester === payout.payoutName);
-          if (row) row.payoutStatus = payoutStatus;
-          else scholar.timeline.push({ semester: payout.payoutName, enrollmentStatus: 'Pending', gwa: 0, gwaStatus: 'Pending', payoutStatus });
-        }
       }
       return true;
     });
@@ -637,7 +723,8 @@ export class AdminDataService {
   // ───────────────────────────── dashboard ─────────────────────────────
   getDashboardStats(): Observable<DashboardStats> {
     return this.run(() => {
-      const active = this.scholars.filter((s) => s.status === 'Active');
+      const views = this.scholarViews();
+      const active = views.filter((s) => s.status === 'Active');
       const decided = this.attendees.filter((a) => a.remarks === 'Passed' || a.remarks === 'Failed');
       const passed = decided.filter((a) => a.remarks === 'Passed').length;
 
@@ -676,7 +763,7 @@ export class AdminDataService {
         needsAction: {
           applicationsAwaitingReview: this.applicants.filter((a) => a.status === 'Pending Review').length,
           enrollmentDocsPending: active.filter((s) => Object.values(s.documentsComplied).some((v) => !v)).length,
-          scholarsFlagged: this.scholars.filter((s) => s.status === 'Disqualified' || s.gradeRequirement === 'Failed').length,
+          scholarsFlagged: views.filter((s) => s.status === 'Disqualified' || s.gradeRequirement === 'Failed').length,
           payoutsOnHold: this.claims.filter((c) => c.claimStatus === 'On Hold').length
         },
         barangayDistribution,

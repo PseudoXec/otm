@@ -989,18 +989,16 @@
 /* Application batches */
 .batch-panel { padding: 1.25rem 1.5rem; }
 .batch-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-bottom: 0.9rem; }
-.batch-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.batch-chip {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.45rem 0.9rem; border: 1.5px solid var(--border-color); border-radius: 999px;
-  background: var(--bg-card); color: var(--text-main); font: inherit; font-size: 0.8125rem; font-weight: 600;
-  cursor: pointer; transition: all 0.15s ease;
-
-  span { padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--bg-muted); color: var(--text-muted); font-size: 0.75rem; font-weight: 700; }
-  &:hover:not(.active) { border-color: var(--color-primary); color: var(--color-primary); }
-  &.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; span { background: rgba(255, 255, 255, 0.22); color: #fff; } }
-}
 .batch-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--bg-secondary); }
 .batch-summary { font-size: 0.8125rem; color: var(--text-muted); font-weight: 600; }
 .batch-action-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .batch-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.batch-select-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.batch-select-label { font-size: 0.8125rem; font-weight: 700; color: var(--text-muted); }
+
+/* Two-line table cells (name + ref, school + course) */
+.cell-name-box,
+.cell-school-box { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.cell-primary-text { font-weight: 600; color: var(--text-main); }
+.cell-sub-text { font-size: 0.75rem; color: var(--text-muted); }
+.nowrap { white-space: nowrap; }

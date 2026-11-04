@@ -485,3 +485,15 @@
   }
 }
 .verify-error { margin: 0 1.5rem 0.75rem; color: #b91c1c; font-size: 0.8125rem; font-weight: 600; }
+
+/* Verify modal: real file pick + accept / reject */
+.document-upload-box { cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.document-upload-box:hover { border-color: var(--color-primary); }
+.document-upload-box.has-file .doc-filename { color: var(--text-main); font-style: normal; font-weight: 600; }
+.review-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.review-btn {
+  flex: 1; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border-color); border-radius: 10px;
+  background: var(--bg-card); font: inherit; font-size: 0.8125rem; font-weight: 700; color: var(--text-muted); cursor: pointer; transition: all 0.15s ease;
+  &.accept:hover, &.accept.on { background: #e7f6f1; border-color: #0f766e; color: #0f766e; }
+  &.reject:hover, &.reject.on { background: #fdecec; border-color: #b91c1c; color: #b91c1c; }
+}
