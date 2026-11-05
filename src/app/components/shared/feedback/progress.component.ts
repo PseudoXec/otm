@@ -29,18 +29,18 @@ import { Component, computed, input } from '@angular/core';
   `,
   styles: [`
     :host { display: block; }
-    .pr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin-bottom: 0.35rem; font-size: 0.78rem; }
-    .pr-label { font-weight: 600; color: var(--text-slate-700, #334155); }
-    .pr-count { color: var(--text-muted, #6b7280); font-variant-numeric: tabular-nums; }
-    .pr-track { height: 8px; border-radius: 999px; background: var(--bg-secondary, #f1f5f9); overflow: hidden; }
+    .pr-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); margin-bottom: var(--space-xs); font-size: var(--font-size-compact); }
+    .pr-label { font-weight: 600; color: var(--text-slate-700); }
+    .pr-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .pr-track { height: 8px; border-radius: var(--radius-full); background: var(--bg-secondary); overflow: hidden; }
     .compact .pr-track { height: 5px; }
     .pr-fill {
       height: 100%;
       border-radius: inherit;
-      background: linear-gradient(90deg, var(--color-primary-light, #0ea99b), var(--color-primary, #00796b));
+      background: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
       transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .done .pr-fill { background: var(--color-primary-accent, #059669); }
+    .done .pr-fill { background: var(--color-primary-accent); }
     @media (prefers-reduced-motion: reduce) { .pr-fill { transition: none; } }
   `]
 })

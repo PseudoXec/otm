@@ -1,6 +1,9 @@
+import { IconComponent } from '../../shared/icon/icon.component';
 import { DialogDirective } from '../../shared/a11y/dialog.directive';
-import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
+import { StackTableDirective } from '../../shared/table/stack-table.directive';
+import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { PageTrailService } from '../../../services/page-trail.service';
+import { Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
 import { BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -14,6 +17,7 @@ import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { ExamSchedule, ExamBatch, ExamAttendee, Applicant, ApplicantBatch } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
+import { RecordModalComponent, RecordField } from '../../shared/record-modal/record-modal.component';
 import { ToggleGroupComponent, ToggleOption } from '../../shared/toggle-group/toggle-group.component';
 import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
 import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
@@ -24,11 +28,11 @@ import { ProgressComponent } from '../../shared/feedback/progress.component';
 @Component({
   selector: 'app-exam-management',
   standalone: true,
-  imports: [DialogDirective, BreadcrumbsComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent],
+  imports: [IconComponent, StackTableDirective, DialogDirective, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent, RecordModalComponent],
   templateUrl: './exam-management.component.html',
   styleUrls: ['./exam-management.component.scss']
 })
-export class ExamManagementComponent implements OnInit {
+export class ExamManagementComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly adminDataService = inject(AdminDataService);
 
@@ -116,8 +120,38 @@ export class ExamManagementComponent implements OnInit {
   // Modals Visibility Signals
   readonly isScheduleModalOpen = signal<boolean>(false);
   readonly isAddBatchModalOpen = signal<boolean>(false);
+  /** Set while the batch form is editing an existing batch (null = adding a new one). */
+  readonly editingBatch = signal<ExamBatch | null>(null);
   readonly isAssignModalOpen = signal<boolean>(false);
   readonly isResultsModalOpen = signal<boolean>(false);
+  /** Set while the schedule form is editing an existing exam (null = scheduling a new one). */
+  readonly editingExam = signal<ExamSchedule | null>(null);
+  /** Records shown in the "view details" popups. */
+  readonly viewExam = signal<ExamSchedule | null>(null);
+  readonly viewBatch = signal<ExamBatch | null>(null);
+  readonly viewExamFields = computed<RecordField[]>(() => {
+    const e = this.viewExam();
+    return e ? [
+      { label: 'Date', value: e.dateScheduled },
+      { label: 'Venue', value: e.venue },
+      { label: 'Passing score', value: e.passingScore },
+      { label: 'Batches', value: e.batchesCount },
+      { label: 'Assigned', value: e.assignedApplicants },
+      { label: 'Present', value: e.presentAttendance },
+      { label: 'Results', value: e.resultsStatus }
+    ] : [];
+  });
+  readonly viewBatchFields = computed<RecordField[]>(() => {
+    const b = this.viewBatch();
+    return b ? [
+      { label: 'Date', value: b.dateScheduled },
+      { label: 'Time', value: b.timeOfExam },
+      { label: 'Venue', value: b.venue },
+      { label: 'Status', value: b.status },
+      { label: 'Assigned', value: b.assignedCount },
+      { label: 'Present', value: b.presentCount }
+    ] : [];
+  });
 
   // Assign Applicants State
   readonly assignSearchQuery = signal<string>('');
@@ -192,12 +226,23 @@ export class ExamManagementComponent implements OnInit {
 
   // Pagination State
   readonly currentPage = signal<number>(1);
-  /** Trail for the exam drill-down (replaces the old back button). */
-  readonly examCrumbs = computed<Crumb[]>(() => [
-    { label: 'Exam Management', action: () => this.backToExamList() },
-    { label: this.selectedExam()?.examName ?? '' }
-  ]);
-  readonly pageSize = 10;
+  private readonly pageTrail = inject(PageTrailService);
+  /** The exam drill-down extends the page header's breadcrumb trail (no second breadcrumb). */
+  private readonly publishTrail = effect(() => {
+    if (this.viewMode() === 'detail') {
+      this.pageTrail.set({
+        section: 'exam',
+        sectionAction: () => this.backToExamList(),
+        items: [{ label: this.selectedExam()?.examName ?? '' }]
+      });
+    } else {
+      this.pageTrail.clear();
+    }
+  });
+
+  ngOnDestroy(): void {
+    this.pageTrail.clear();
+  }  readonly pageSize = 10;
   readonly pagedExams = computed(() => paginate(this.filteredExams(), this.currentPage(), this.pageSize));
   readonly pagedBatches = computed(() => paginate(this.examBatches(), this.currentPage(), this.pageSize));
   /** Batch cards: the batch plus its (memoised) detail rows. */
@@ -236,6 +281,7 @@ export class ExamManagementComponent implements OnInit {
   // Schedule Exam Flow (Modal 1)
   // ==========================================
   openScheduleExam(): void {
+    this.editingExam.set(null);
     this.scheduleExamForm.reset({
       examName: '',
       dateScheduled: this.localIso(),
@@ -245,7 +291,26 @@ export class ExamManagementComponent implements OnInit {
     this.isScheduleModalOpen.set(true);
   }
 
+  /** The form takes ISO dates; stored exams keep display text like "Sep 20, 2026". */
+  private toIsoDate(display: string): string {
+    const d = new Date((display ?? '').replace(/Sept\./i, 'Sep').replace(/\./g, ''));
+    return isNaN(d.getTime()) ? this.localIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  openEditExam(exam: ExamSchedule, event?: Event): void {
+    event?.stopPropagation();
+    this.editingExam.set(exam);
+    this.scheduleExamForm.reset({
+      examName: exam.examName,
+      dateScheduled: this.toIsoDate(exam.dateScheduled),
+      venue: exam.venue,
+      passingScore: exam.passingScore
+    });
+    this.isScheduleModalOpen.set(true);
+  }
+
   closeScheduleExam(): void {
+    this.editingExam.set(null);
     this.isScheduleModalOpen.set(false);
   }
 
@@ -268,29 +333,89 @@ export class ExamManagementComponent implements OnInit {
 
     if (this.saving()) return;
     this.saving.set(true);
-    this.adminDataService
-      .createExamSchedule({
-        examName: val.examName!,
-        dateScheduled: formattedDate,
-        venue: val.venue!,
-        passingScore: Number(val.passingScore)
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.isScheduleModalOpen.set(false);
-          this.flash(`${val.examName} was scheduled.`);
-          this.loadExams();
-        },
-        error: (e) => {
-          this.saving.set(false);
-          this.fail(e);
-        }
-      });
+    const editing = this.editingExam();
+    const payload = {
+      examName: val.examName!,
+      dateScheduled: formattedDate,
+      venue: val.venue!,
+      passingScore: Number(val.passingScore)
+    };
+    const request$ = editing
+      ? this.adminDataService.updateExamSchedule(editing.id, payload)
+      : this.adminDataService.createExamSchedule(payload);
+    request$.subscribe({
+      next: (saved) => {
+        this.saving.set(false);
+        this.isScheduleModalOpen.set(false);
+        this.editingExam.set(null);
+        if (editing && this.selectedExam()?.id === editing.id) this.selectedExam.set(saved);
+        this.flash(editing ? `${val.examName} was updated.` : `${val.examName} was scheduled.`);
+        this.loadExams();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.fail(e);
+      }
+    });
   }
 
-  async deleteExam(exam: ExamSchedule, event: Event): Promise<void> {
-    event.stopPropagation();
+  // View-details popups (name + eye in the list, everything else in here)
+  openExamView(exam: ExamSchedule, event?: Event): void {
+    event?.stopPropagation();
+    this.viewExam.set(exam);
+  }
+  closeExamView(): void { this.viewExam.set(null); }
+  editViewedExam(): void {
+    const e = this.viewExam();
+    if (!e) return;
+    this.closeExamView();
+    this.openEditExam(e);
+  }
+  async deleteViewedExam(): Promise<void> {
+    const e = this.viewExam();
+    if (!e) return;
+    this.closeExamView();
+    await this.deleteExam(e);
+  }
+  openViewedExamBatches(): void {
+    const e = this.viewExam();
+    if (!e) return;
+    this.closeExamView();
+    this.openExamDetail(e);
+  }
+
+  openBatchView(batch: ExamBatch, event?: Event): void {
+    event?.stopPropagation();
+    this.viewBatch.set(batch);
+  }
+  closeBatchView(): void { this.viewBatch.set(null); }
+  editViewedBatch(): void {
+    const b = this.viewBatch();
+    if (!b) return;
+    this.closeBatchView();
+    this.openEditBatch(b);
+  }
+  async deleteViewedBatch(): Promise<void> {
+    const b = this.viewBatch();
+    if (!b) return;
+    this.closeBatchView();
+    await this.deleteBatch(b);
+  }
+  assignViewedBatch(): void {
+    const b = this.viewBatch();
+    if (!b) return;
+    this.closeBatchView();
+    this.openAssignApplicants(b);
+  }
+  resultsViewedBatch(): void {
+    const b = this.viewBatch();
+    if (!b) return;
+    this.closeBatchView();
+    this.openBatchResults(b);
+  }
+
+  async deleteExam(exam: ExamSchedule, event?: Event): Promise<void> {
+    event?.stopPropagation();
     const ok = await this.confirm.danger({
       title: 'Delete exam schedule?',
       message: `Delete "${exam.examName}" and everything scheduled under it?`,
@@ -358,6 +483,7 @@ export class ExamManagementComponent implements OnInit {
   // Add Batch Flow (Modal 2)
   // ==========================================
   openAddBatch(): void {
+    this.editingBatch.set(null);
     const exam = this.selectedExam();
     if (!exam) return;
 
@@ -371,7 +497,25 @@ export class ExamManagementComponent implements OnInit {
     this.isAddBatchModalOpen.set(true);
   }
 
+  openEditBatch(batch: ExamBatch, event?: Event): void {
+    event?.stopPropagation();
+    // the form takes 24h "HH:mm" and ISO dates, the stored batch has display text
+    const d = new Date(batch.dateScheduled);
+    const iso = isNaN(d.getTime()) ? this.localIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const m = /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(batch.timeOfExam ?? '');
+    let time = '08:00';
+    if (m) {
+      let h = parseInt(m[1], 10);
+      if (m[3]) h = (h % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+      time = `${String(h).padStart(2, '0')}:${m[2]}`;
+    }
+    this.editingBatch.set(batch);
+    this.addBatchForm.reset({ batchName: batch.batchName, dateScheduled: iso, timeOfExam: time, venue: batch.venue });
+    this.isAddBatchModalOpen.set(true);
+  }
+
   closeAddBatch(): void {
+    this.editingBatch.set(null);
     this.isAddBatchModalOpen.set(false);
   }
 
@@ -402,24 +546,25 @@ export class ExamManagementComponent implements OnInit {
       formattedTime = `${h12}:${mStr} ${ampm}`;
     }
 
+    const editing = this.editingBatch();
     if (this.saving()) return;
     this.saving.set(true);
-    this.adminDataService
-      .createExamBatch(
-        exam.id,
-        {
+    const payload = {
           batchName: val.batchName!,
           dateScheduled: formattedDate,
           timeOfExam: formattedTime,
           venue: val.venue!
-        },
-        []
-      )
+        };
+    const request$ = editing
+      ? this.adminDataService.updateExamBatch(exam.id, editing.id, payload)
+      : this.adminDataService.createExamBatch(exam.id, payload, []);
+    request$
       .subscribe({
         next: () => {
           this.saving.set(false);
           this.isAddBatchModalOpen.set(false);
-          this.flash(`${val.batchName} was added.`);
+          this.editingBatch.set(null);
+          this.flash(editing ? `${val.batchName} was updated.` : `${val.batchName} was added.`);
           this.refreshDetail();
         },
         error: (e) => {
@@ -429,8 +574,8 @@ export class ExamManagementComponent implements OnInit {
       });
   }
 
-  async deleteBatch(batch: ExamBatch, event: Event): Promise<void> {
-    event.stopPropagation();
+  async deleteBatch(batch: ExamBatch, event?: Event): Promise<void> {
+    event?.stopPropagation();
     const exam = this.selectedExam();
     if (!exam) return;
     const ok = await this.confirm.danger({

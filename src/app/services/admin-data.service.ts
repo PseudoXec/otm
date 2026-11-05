@@ -110,6 +110,20 @@ export class AdminDataService {
     });
   }
 
+  renameApplicantBatch(id: string, name: string): Observable<ApplicantBatch> {
+    return this.run(() => {
+      const b = this.applicantBatches.find((x) => x.id === id);
+      if (!b) throw new Error('Batch not found.');
+      const clean = name.trim();
+      if (!clean) throw new Error('Please enter a batch name.');
+      if (this.applicantBatches.some((x) => x.id !== id && x.name.toLowerCase() === clean.toLowerCase())) {
+        throw new Error(`A batch named "${clean}" already exists.`);
+      }
+      b.name = clean;
+      return { ...b, applicantCount: 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 };
+    });
+  }
+
   deleteApplicantBatch(id: string): Observable<boolean> {
     return this.run(() => {
       const b = this.applicantBatches.find((x) => x.id === id);
@@ -256,6 +270,21 @@ export class AdminDataService {
     });
   }
 
+  updateExamSchedule(examId: string, payload: { examName: string; dateScheduled: string; venue: string; passingScore: number }): Observable<ExamSchedule> {
+    return this.run(() => {
+      const exam = this.exams.find((e) => e.id === examId);
+      if (!exam) throw new Error('Exam not found.');
+      if (!payload.examName.trim()) throw new Error('Please enter the exam name.');
+      const score = Number(payload.passingScore);
+      if (!Number.isFinite(score) || score < 1 || score > 100) throw new Error('Passing score must be between 1 and 100.');
+      if (score !== exam.passingScore && this.examBatches.some((b) => b.examId === examId && b.completed)) {
+        throw new Error('This exam already has saved results, so its passing score can\'t be changed.');
+      }
+      Object.assign(exam, { examName: payload.examName.trim(), dateScheduled: payload.dateScheduled, venue: payload.venue.trim(), passingScore: score });
+      return this.examView(exam);
+    });
+  }
+
   deleteExamSchedule(examId: string): Observable<boolean> {
     return this.run(() => {
       const batches = this.examBatches.filter((b) => b.examId === examId);
@@ -344,6 +373,21 @@ export class AdminDataService {
       }
       this.attendees = this.attendees.filter((a) => a.id !== att.id);
       return true;
+    });
+  }
+
+  updateExamBatch(
+    examId: string,
+    batchId: string,
+    payload: { batchName: string; dateScheduled: string; timeOfExam: string; venue: string }
+  ): Observable<ExamBatch> {
+    return this.run(() => {
+      const batch = this.examBatches.find((b) => b.id === batchId && b.examId === examId);
+      if (!batch) throw new Error('Batch not found.');
+      if (batch.completed) throw new Error('This batch already has saved results and can\'t be edited.');
+      if (!payload.batchName.trim()) throw new Error('Please enter a batch name.');
+      Object.assign(batch, payload, { batchName: payload.batchName.trim() });
+      return this.examBatchView(batch);
     });
   }
 
@@ -600,9 +644,15 @@ export class AdminDataService {
   }
 
   // ───────────────────────────── payouts ─────────────────────────────
+  /** Payout claims that count: scholars tagged as disqualified are hidden from every payout screen and total. */
+  private activeClaims(): PayoutClaim[] {
+    const out = new Set(this.scholars.filter((x) => x.disqualification).map((x) => x.id));
+    return this.claims.filter((c) => !out.has(c.scholarId));
+  }
+
   private payoutView(p: PayoutRaw): PayoutSchedule {
     const batchIds = new Set(this.payoutBatches.filter((b) => b.payoutId === p.id).map((b) => b.id));
-    const claims = this.claims.filter((c) => batchIds.has(c.payoutBatchId));
+    const claims = this.activeClaims().filter((c) => batchIds.has(c.payoutBatchId));
     const claimed = claims.filter((c) => c.claimStatus === 'Claimed').length;
     return {
       id: p.id,
@@ -617,7 +667,7 @@ export class AdminDataService {
     };
   }
   private payoutBatchView(b: PayoutBatchRaw): PayoutBatch {
-    const claims = this.claims.filter((c) => c.payoutBatchId === b.id);
+    const claims = this.activeClaims().filter((c) => c.payoutBatchId === b.id);
     const claimed = claims.filter((c) => c.claimStatus === 'Claimed').length;
     return {
       id: b.id,
@@ -642,6 +692,16 @@ export class AdminDataService {
       const raw: PayoutRaw = { id: this.uid('payout'), payoutName: payload.payoutName.trim(), dateStarted: payload.dateStarted, venue: payload.venue.trim() };
       this.payouts.push(raw);
       return this.payoutView(raw);
+    });
+  }
+
+  updatePayoutSchedule(payoutId: string, payload: { payoutName: string; dateStarted: string; venue: string }): Observable<PayoutSchedule> {
+    return this.run(() => {
+      const payout = this.payouts.find((p) => p.id === payoutId);
+      if (!payout) throw new Error('Payout not found.');
+      if (!payload.payoutName.trim()) throw new Error('Please enter the payout name.');
+      Object.assign(payout, { payoutName: payload.payoutName.trim(), dateStarted: payload.dateStarted, venue: payload.venue.trim() });
+      return this.payoutView(payout);
     });
   }
 
@@ -674,6 +734,20 @@ export class AdminDataService {
       this.payoutBatches.push(raw);
       if (assignedScholarIds.length) this.assignToPayoutBatch(raw, assignedScholarIds);
       return this.payoutBatchView(raw);
+    });
+  }
+
+  updatePayoutBatch(
+    payoutId: string,
+    batchId: string,
+    payload: { batchName: string; dateScheduled: string; timeOfPayout: string; venue: string }
+  ): Observable<PayoutBatch> {
+    return this.run(() => {
+      const batch = this.payoutBatches.find((b) => b.id === batchId && b.payoutId === payoutId);
+      if (!batch) throw new Error('Batch not found.');
+      if (!payload.batchName.trim()) throw new Error('Please enter a batch name.');
+      Object.assign(batch, payload, { batchName: payload.batchName.trim() });
+      return this.payoutBatchView(batch);
     });
   }
 
@@ -746,7 +820,7 @@ export class AdminDataService {
   }
 
   getPayoutClaims(batchId: string): Observable<PayoutClaim[]> {
-    return this.run(() => this.claims.filter((c) => c.payoutBatchId === batchId));
+    return this.run(() => this.activeClaims().filter((c) => c.payoutBatchId === batchId));
   }
 
   /** Saves the uploaded files and the claim state of every claim in a batch. */
@@ -815,7 +889,7 @@ export class AdminDataService {
           applicationsAwaitingReview: this.applicants.filter((a) => a.status === 'Pending Review').length,
           enrollmentDocsPending: active.filter((s) => Object.values(s.documentsComplied).some((v) => !v)).length,
           scholarsFlagged: views.filter((s) => s.status === 'Disqualified' || s.gradeRequirement === 'Failed').length,
-          payoutsOnHold: this.claims.filter((c) => c.claimStatus === 'On Hold').length
+          payoutsOnHold: this.activeClaims().filter((c) => c.claimStatus === 'On Hold').length
         },
         barangayDistribution,
         upcomingExams

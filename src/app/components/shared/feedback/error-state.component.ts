@@ -18,14 +18,14 @@ import { Component, input, output } from '@angular/core';
   `,
   styles: [`
     :host { display: block; }
-    .er { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2.25rem 1.25rem; }
-    .er-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.85rem; color: var(--color-danger, #dc2626); background: var(--color-danger-bg, #fee2e2); }
-    .er-title { font-size: 1rem; font-weight: 700; color: var(--text-slate-900, #0f172a); }
-    .er-desc { margin-top: 0.3rem; max-width: 42ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted, #6b7280); }
+    .er { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2.25rem var(--space-xl); }
+    .er-icon { width: 56px; height: 56px; border-radius: var(--radius-circle); display: grid; place-items: center; margin-bottom: 0.85rem; color: var(--color-danger); background: var(--color-danger-bg); }
+    .er-title { font-size: var(--font-size-lg); font-weight: 700; color: var(--text-slate-900); }
+    .er-desc { margin-top: 0.3rem; max-width: 42ch; font-size: var(--font-size-subhead); line-height: 1.5; color: var(--text-muted); }
     .er-retry {
-      margin-top: 1rem; padding: 0.5rem 1.1rem; border-radius: var(--radius-md, 10px); font-size: 0.85rem; font-weight: 600;
-      color: var(--text-slate-700, #334155); background: var(--bg-card, #fff); border: 1px solid var(--border-slate-medium, #cbd5e1);
-      &:hover:not(:disabled) { background: var(--bg-hover, #f1f5f9); border-color: var(--color-primary, #00796b); color: var(--color-primary-dark, #004d40); }
+      margin-top: var(--space-lg); padding: var(--space-sm) 1.1rem; border-radius: var(--radius-md, 10px); font-size: var(--font-size-subhead); font-weight: 600;
+      color: var(--text-slate-700); background: var(--bg-card); border: 1px solid var(--border-slate-medium);
+      &:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--color-primary); color: var(--color-primary-dark); }
       &:active:not(:disabled) { transform: scale(0.97); }
       &:disabled { opacity: 0.6; cursor: progress; }
     }

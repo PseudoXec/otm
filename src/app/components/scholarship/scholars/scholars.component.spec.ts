@@ -119,4 +119,58 @@ describe('ScholarsComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('app-empty-state')).toBeNull();
   });
+
+  describe('disqualify / reinstate', () => {
+    const svc = mockAdminDataService as Record<string, ReturnType<typeof vi.fn>>;
+    beforeEach(() => {
+      svc['disqualifyScholar'] = vi.fn().mockReturnValue(of(void 0));
+      svc['reinstateScholar'] = vi.fn().mockReturnValue(of(void 0));
+    });
+
+    function open() {
+      const fixture = TestBed.createComponent(ScholarsComponent);
+      const c = fixture.componentInstance;
+      fixture.detectChanges();
+      c.viewScholarProfile(mockScholar);
+      return c;
+    }
+
+    it('sends the reason, then closes the form and reloads', () => {
+      const c = open();
+      c.startDisqualify();
+      expect(c.isDisqualifying()).toBe(true);
+      c.dqReason.set('Fell below required grade');
+      const before = mockAdminDataService.getScholars.mock.calls.length;
+      c.confirmDisqualify();
+      expect(svc['disqualifyScholar']).toHaveBeenCalledWith('sch-001', 'Fell below required grade');
+      expect(c.isDisqualifying()).toBe(false);
+      expect(c.saving()).toBe(false);
+      expect(mockAdminDataService.getScholars.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it('keeps the form open and clears the saving flag when the request fails', () => {
+      const c = open();
+      svc['disqualifyScholar'].mockReturnValueOnce(throwError(() => new Error('nope')));
+      c.startDisqualify();
+      c.confirmDisqualify();
+      expect(c.saving()).toBe(false);
+      expect(c.isDisqualifying()).toBe(true);
+    });
+
+    it('cancel discards the reason', () => {
+      const c = open();
+      c.startDisqualify();
+      c.dqReason.set('typed');
+      c.cancelDisqualify();
+      expect(c.isDisqualifying()).toBe(false);
+      expect(c.dqReason()).toBe('');
+    });
+
+    it('reinstate calls the service with the scholar id', () => {
+      const c = open();
+      c.reinstate(mockScholar);
+      expect(svc['reinstateScholar']).toHaveBeenCalledWith('sch-001');
+      expect(c.saving()).toBe(false);
+    });
+  });
 });

@@ -180,7 +180,7 @@
       <div *ngIf="activeSection() === 'application'" class="staff-body animate-fade-in">
 
         <!-- Application Summary KPI Cards -->
-        <div class="kpi-grid">
+        <div class="kpi-grid kpi-4">
           <app-stat-card title="Total Received" [value]="totalApplicants()"></app-stat-card>
           <app-stat-card title="Pending Review" [value]="pendingCount()"></app-stat-card>
           <app-stat-card title="Exam Eligible" [value]="eligibleCount()"></app-stat-card>
@@ -200,16 +200,6 @@
               </div>
             </div>
             <div class="batch-panel-tools" *ngIf="batches().length">
-              <select
-                class="filter-select"
-                id="app-batch-filter"
-                aria-label="Filter by batch"
-                [value]="filterBatch()"
-                (change)="selectBatch($any($event.target).value)"
-              >
-                <option value="" [selected]="!filterBatch()">All batches ({{ allApplicants().length }})</option>
-                <option *ngFor="let b of batches()" [value]="b.id" [selected]="filterBatch() === b.id">{{ b.name }} ({{ b.applicantCount }})</option>
-              </select>
               <button type="button" class="btn-primary btn-sm" (click)="openBatchModal()" id="btn-new-batch">+ New Batch</button>
             </div>
           </div>
@@ -223,30 +213,43 @@
               <strong>No batches yet</strong>
               <span>Create your first batch (for example &ldquo;Batch 1&rdquo;), then start adding applicants to it.</span>
             </div>
-            <button type="button" class="btn-primary" (click)="openBatchModal()" id="btn-new-batch">+ Create first batch</button>
+            <button type="button" class="btn-primary" (click)="openBatchModal()" id="btn-new-batch-empty">+ Create first batch</button>
           </div>
 
-          <!-- Selected batch -->
-          <app-batch-card
-            *ngIf="selectedBatchInfo() as b"
-            [name]="b.name"
-            [meta]="selectedBatchMeta()"
-            progressLabel="Approved for exam"
-            [done]="b.eligibleCount"
-            [total]="b.applicantCount"
-          >
-            <div actions class="batch-action-buttons">
-              <button type="button" class="btn-secondary btn-sm" [disabled]="!b.readyToApproveCount" (click)="approveBatchComplete()" id="btn-approve-batch">
-                Approve {{ b.readyToApproveCount }} with complete documents
+          <!-- Every batch is always listed: just its name, and one button to open it -->
+          <ul class="batch-list" *ngIf="batches().length">
+            <li class="batch-row" *ngFor="let b of batches()" [class.is-filtered]="filterBatch() === b.id">
+              <span class="batch-row-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+              </span>
+              <div class="batch-row-text">
+                <strong class="batch-row-name">{{ b.name }}</strong>
+                <span class="batch-row-sub">{{ b.applicantCount }} applicant{{ b.applicantCount === 1 ? '' : 's' }}</span>
+              </div>
+              <button type="button" class="icon-btn" (click)="openBatchView(b.id)" [attr.id]="'btn-view-batch-' + b.id" title="View batch" [attr.aria-label]="'View ' + b.name">
+                <app-icon name="eye"></app-icon>
               </button>
-              <button type="button" class="btn-secondary btn-sm" [disabled]="b.applicantCount > 0" (click)="deleteSelectedBatch()" id="btn-delete-batch">
-                Delete batch
-              </button>
-            </div>
-          </app-batch-card>
-          <p class="batch-hint" *ngIf="batches().length && !selectedBatchInfo()">
-            Showing every applicant. Pick a batch to review it and approve it as a group.
+            </li>
+          </ul>
+          <p class="batch-hint" *ngIf="unbatchedCount()">
+            {{ unbatchedCount() }} applicant{{ unbatchedCount() === 1 ? ' is' : 's are' }} not in any batch. Edit the applicant to put them in a batch.
           </p>
+
+          <app-record-modal
+            [isOpen]="isBatchViewOpen()"
+            [title]="selectedBatchInfo()?.name ?? 'Batch'"
+            subtitle="Application batch"
+            [fields]="selectedBatchFields()"
+            [deleteBlockedReason]="(selectedBatchInfo()?.applicantCount ?? 0) > 0 ? 'Move or delete its applicants before deleting this batch.' : ''"
+            (closed)="closeBatchView()"
+            (edit)="openEditBatchModal()"
+            (remove)="deleteSelectedBatch()"
+          >
+            <button primary type="button" class="btn-secondary" (click)="showBatchApplicants()" id="btn-show-batch-applicants">Show applicants</button>
+            <button primary type="button" class="btn-primary" [disabled]="!selectedBatchInfo()?.readyToApproveCount" (click)="approveBatchComplete()" id="btn-approve-batch">
+              Approve {{ selectedBatchInfo()?.readyToApproveCount ?? 0 }} with complete documents
+            </button>
+          </app-record-modal>
         </section>
 
         <!-- Application Table Container -->
@@ -259,6 +262,11 @@
             <button type="button" class="btn-primary" (click)="openAddModal()" id="btn-add-applicant">
               + Add Applicant
             </button>
+          </div>
+
+          <div class="batch-filter-chip" *ngIf="filterBatchName()">
+            <span>Showing applicants of <strong>{{ filterBatchName() }}</strong></span>
+            <button type="button" class="batch-filter-clear" (click)="selectBatch('')">Show all</button>
           </div>
 
           <!-- Filter Toolbar matching shared design system -->
@@ -353,31 +361,31 @@
                     <div class="action-btn-group">
                       <button
                         type="button"
-                        class="btn-icon view"
+                        class="icon-btn"
                         (click)="viewApplicant(a)"
                         title="View Applicant"
                         [id]="'btn-view-' + a.id"
                        aria-label="View Applicant">
-                        👁️
-                      </button>
+<app-icon name="eye"></app-icon>
+</button>
                       <button
                         type="button"
-                        class="btn-icon edit"
+                        class="icon-btn"
                         (click)="openEditModal(a)"
                         title="Edit Applicant"
                         [id]="'btn-edit-' + a.id"
                        aria-label="Edit Applicant">
-                        ✏️
-                      </button>
+<app-icon name="edit"></app-icon>
+</button>
                       <button
                         type="button"
-                        class="btn-icon delete"
+                        class="icon-btn danger"
                         (click)="openDeleteConfirm(a)"
                         title="Delete Applicant"
                         [id]="'btn-delete-' + a.id"
                        aria-label="Delete Applicant">
-                        🗑️
-                      </button>
+<app-icon name="trash"></app-icon>
+</button>
                     </div>
                   </td>
                 </tr>
@@ -763,8 +771,8 @@
 <!-- ==================== NEW BATCH MODAL ==================== -->
 <app-modal
   [isOpen]="isBatchModalOpen()"
-  title="New Batch"
-  subtitle="Applicants are encoded into a batch, so a whole batch can be assigned to an exam at once"
+  [title]="editingBatchId() ? 'Edit Batch' : 'New Batch'"
+  [subtitle]="editingBatchId() ? 'Rename this batch. Its applicants stay in it.' : 'Applicants are encoded into a batch, so a whole batch can be assigned to an exam at once'"
   maxWidth="460px"
   (closed)="isBatchModalOpen.set(false)"
 >
@@ -784,6 +792,6 @@
   </div>
   <div modal-footer>
     <button type="button" class="btn-secondary" (click)="isBatchModalOpen.set(false)">Cancel</button>
-    <button type="button" class="btn-primary" (click)="submitBatch()" [appBusy]="saving()" [disabled]="saving()" id="create-batch-btn">Create Batch</button>
+    <button type="button" class="btn-primary" (click)="submitBatch()" [appBusy]="saving()" [disabled]="saving()" id="create-batch-btn">{{ editingBatchId() ? 'Save Changes' : 'Create Batch' }}</button>
   </div>
 </app-modal>

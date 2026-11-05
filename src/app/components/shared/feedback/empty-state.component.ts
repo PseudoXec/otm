@@ -33,16 +33,16 @@ export type EmptyIcon = 'list' | 'search' | 'users' | 'calendar' | 'wallet' | 'c
   `,
   styles: [`
     :host { display: block; }
-    .es { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2.5rem 1.25rem; }
-    .es.compact { padding: 1.5rem 1rem; }
+    .es { display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-5xl) var(--space-xl); }
+    .es.compact { padding: var(--space-2xl) var(--space-lg); }
     .es-icon {
-      width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.85rem;
-      color: var(--color-primary, #00796b); background: var(--color-primary-soft, #e6f7f3);
+      width: 56px; height: 56px; border-radius: var(--radius-circle); display: grid; place-items: center; margin-bottom: 0.85rem;
+      color: var(--color-primary); background: var(--color-primary-soft);
     }
     .compact .es-icon { width: 44px; height: 44px; margin-bottom: 0.6rem; }
-    .es-title { font-size: 1rem; font-weight: 700; color: var(--text-slate-900, #0f172a); }
-    .es-desc { margin-top: 0.3rem; max-width: 38ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted, #6b7280); }
-    .es-actions { margin-top: 1rem; display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+    .es-title { font-size: var(--font-size-lg); font-weight: 700; color: var(--text-slate-900); }
+    .es-desc { margin-top: 0.3rem; max-width: 38ch; font-size: var(--font-size-subhead); line-height: 1.5; color: var(--text-muted); }
+    .es-actions { margin-top: var(--space-lg); display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
     .es-actions:empty { display: none; }
   `]
 })

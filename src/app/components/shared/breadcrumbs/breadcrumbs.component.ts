@@ -16,13 +16,16 @@ export interface Crumb {
   template: `
     <nav class="crumbs" aria-label="Breadcrumb" *ngIf="items.length > 0">
       <ol>
-        <li *ngFor="let c of items; let last = last">
+        <li *ngFor="let c of items; let first = first; let last = last">
           <ng-container *ngIf="!last; else current">
-            <a *ngIf="c.route; else step" [routerLink]="c.route">{{ c.label }}</a>
+            <a *ngIf="c.route; else step" [routerLink]="c.route">
+              <svg *ngIf="first" class="home" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>
+              {{ c.label }}
+            </a>
             <ng-template #step>
               <button type="button" (click)="c.action?.()">{{ c.label }}</button>
             </ng-template>
-            <span class="sep" aria-hidden="true">/</span>
+            <svg class="sep" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
           </ng-container>
           <ng-template #current>
             <span class="current" aria-current="page">{{ c.label }}</span>
@@ -32,14 +35,29 @@ export interface Crumb {
     </nav>
   `,
   styles: [`
-    :host { display: block; }
-    ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 0.8125rem; }
-    li { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
-    a, button { color: var(--color-primary-dark); background: none; border: none; padding: 0.1rem 0.15rem; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; border-radius: 4px; }
-    a:hover, button:hover { text-decoration: underline; text-underline-offset: 3px; }
-    a:focus-visible, button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-    .sep { color: var(--text-muted); user-select: none; }
-    .current { color: var(--text-muted); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+    :host { display: block; max-width: 100%; }
+    .crumbs { display: inline-block; max-width: 100%; }
+    ol {
+      list-style: none; margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3xs) 0.1rem;
+      padding: 0.3rem var(--space-sm); font-size: var(--font-size-sm);
+      background: var(--bg-card); border: 1px solid var(--border-slate-medium); border-radius: var(--radius-full);
+    }
+    li { display: inline-flex; align-items: center; min-width: 0; }
+    li:last-child { flex: 0 1 auto; min-width: 0; }
+    a, button {
+      display: inline-flex; align-items: center; gap: var(--space-xs);
+      color: var(--text-muted); background: none; border: none; padding: var(--space-2xs) 0.6rem; border-radius: var(--radius-full);
+      font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    a:hover, button:hover { background: var(--bg-secondary); color: var(--color-primary-dark); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+    .sep { color: var(--text-muted); opacity: 0.55; flex-shrink: 0; }
+    .current {
+      padding: var(--space-2xs) 0.7rem; border-radius: var(--radius-full); background: var(--bg-secondary);
+      color: var(--color-primary-dark); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26ch; min-width: 0;
+    }
+    .home { flex-shrink: 0; }
+    @media (max-width: 600px) { .crumbs { display: block; } ol { padding: 0.25rem var(--space-xs); } a, button { padding: var(--space-2xs) var(--space-xs); } .current { max-width: none; } }
   `]
 })
 export class BreadcrumbsComponent {

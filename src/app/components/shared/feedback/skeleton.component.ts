@@ -15,8 +15,8 @@ import { Component, computed, input } from '@angular/core';
   `,
   styles: [`
     :host { display: block; }
-    .sk { padding: 0.5rem 0.25rem; display: grid; gap: 1rem; }
-    .sk-row { display: grid; gap: 1.25rem; align-items: center; }
+    .sk { padding: var(--space-sm) var(--space-2xs); display: grid; gap: var(--space-lg); }
+    .sk-row { display: grid; gap: var(--space-xl); align-items: center; }
   `]
 })
 export class SkeletonComponent {

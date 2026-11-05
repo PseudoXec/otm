@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal, computed, effect } from '@angular/core';
+import { StackTableDirective } from '../shared/table/stack-table.directive';
 import { CommonModule } from '@angular/common';
 import { SelectEnhanceDirective } from '../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
@@ -8,6 +9,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SectionUrlService } from '../../services/section-url.service';
 import { DialogDirective } from '../shared/a11y/dialog.directive';
+import { AccountBarComponent } from '../shared/account-bar/account-bar.component';
 import { BreadcrumbsComponent, Crumb } from '../shared/breadcrumbs/breadcrumbs.component';
 import { AuthService } from '../../services/auth.service';
 import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
@@ -104,7 +106,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 @Component({
   selector: 'app-scheduling',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
+  imports: [AccountBarComponent, StackTableDirective, DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="sched-shell">
 
@@ -113,7 +115,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
       <!-- ══ Main Content ══ -->
       <main class="sched-main" id="main-content" tabindex="-1">
-        <app-breadcrumbs [items]="crumbs()"></app-breadcrumbs>
+        <app-breadcrumbs style="margin-bottom: 1.25rem" [items]="crumbs()"></app-breadcrumbs>
+        <app-account-bar></app-account-bar>
 
         <!-- ─── Schedule & Task Tab ─── -->
         <ng-container *ngIf="activeTab() === 'schedule'">
@@ -260,7 +263,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
           <!-- ── CALENDAR VIEW ── -->
           <div class="calendar-wrap" *ngIf="viewMode() === 'calendar'">
             <div class="cal-grid">
-              <div class="cal-day-header" *ngFor="let d of dayHeaders">{{ d }}</div>
+              <div class="cal-day-header" *ngFor="let d of dayHeaders" [attr.title]="d"><span class="d-full">{{ d }}</span><span class="d-short">{{ d.slice(0, 3) }}</span></div>
               <div
                 class="cal-cell"
                 *ngFor="let cell of calendarCells()"
@@ -362,7 +365,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
             </div>
 
             <div class="settings-save-row">
-              <button class="btn-save-settings" (click)="saveSettings()">SAVE</button>
+              <button class="btn-save-settings" (click)="saveSettings()">Save</button>
             </div>
           </div>
         </ng-container>
@@ -505,7 +508,9 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 .sched-shell {
       display: flex;
       height: 100vh;
+      height: 100dvh;
       max-height: 100vh;
+      max-height: 100dvh;
       overflow: hidden;
       background: var(--bg-page-brand);
       font-family: var(--font-family);
@@ -518,13 +523,32 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       min-width: 0;
       height: 100%;
       box-sizing: border-box;
-      padding: 2rem 2.25rem;
+      padding: var(--space-4xl) 2.25rem;
       overflow-y: auto;
     }
 
-    .form-error { margin: 0 0 0.75rem; color: #b91c1c; font-size: 0.8125rem; font-weight: 600; }
-    .notif-empty { padding: 0.75rem 0; color: #6b7280; font-size: 0.8125rem; }
+    .form-error { margin: 0 0 var(--space-md); color: var(--color-danger-dark); font-size: var(--font-size-sm); font-weight: 600; }
+    .notif-empty { padding: var(--space-md) 0; color: var(--text-muted); font-size: var(--font-size-sm); }
+    .d-short { display: none; }
     @media (max-width: 720px) {
+      .sched-main { padding-inline: var(--space-xl); padding-top: var(--space-2xl); }
+      .page-header { align-items: center; }
+      .page-title { font-size: var(--font-size-3xl); }
+      .filter-bar { padding: var(--space-md); gap: var(--space-md); }
+      .search-box { flex: 1 1 100%; min-width: 0; }
+      .filter-controls { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+      .filter-controls .filter-select { flex: 1 1 8rem; min-width: 0; min-height: 2.5rem; }
+      .filter-chip { min-height: 2.25rem; }
+      .view-toggle { flex: 1 1 100%; }
+      .view-btn { flex: 1; min-height: 2.5rem; }
+      .calendar-wrap { padding: var(--space-sm); }
+      .d-full { display: none; }
+      .d-short { display: inline; }
+      .cal-day-header { font-size: var(--font-size-2xs); padding: var(--space-sm) 0; }
+      .cal-cell { min-height: 56px; padding: var(--space-2xs); }
+      .cal-task-dots { gap: 2px; }
+      .settings-card { padding: var(--space-xl); max-width: none; }
+      .settings-save-row .btn-save-settings { width: 100%; min-height: 2.75rem; }
       .sched-shell { flex-direction: column; height: auto; max-height: none; overflow: visible; min-height: 100vh; }
       .sched-main { height: auto; overflow-y: visible; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
     }
@@ -534,20 +558,20 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 1.5rem;
-      gap: 1rem;
+      margin-bottom: var(--space-2xl);
+      gap: var(--space-lg);
     }
 
     .page-title {
-      font-size: 1.5rem;
+      font-size: var(--font-size-3xl);
       font-weight: 800;
-      color: #1f2937;
+      color: var(--text-main);
       line-height: 1.2;
     }
 
     .page-subtitle {
-      font-size: 0.825rem;
-      color: #6b7280;
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
       margin-top: 0.2rem;
     }
 
@@ -555,12 +579,12 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      background: #00796b;
-      color: #ffffff;
-      font-size: 0.8125rem;
+      background: var(--color-primary);
+      color: var(--text-white);
+      font-size: var(--font-size-sm);
       font-weight: 700;
       padding: 0.6rem 1.1rem;
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       border: none;
       cursor: pointer;
       white-space: nowrap;
@@ -569,7 +593,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       box-shadow: 0 2px 6px rgba(0, 121, 107, 0.3);
 
       &:hover {
-        background: #00695c;
+        background: var(--color-primary-deeper);
         transform: translateY(-1px);
         box-shadow: 0 4px 10px rgba(0, 121, 107, 0.4);
       }
@@ -584,19 +608,19 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .filter-bar {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      gap: var(--space-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
       padding: 0.6rem 0.85rem;
-      margin-bottom: 1rem;
+      margin-bottom: var(--space-lg);
       flex-wrap: wrap;
     }
 
     .search-box {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--space-sm);
       flex: 1;
       min-width: 160px;
     }
@@ -604,76 +628,76 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .search-icon {
       width: 15px;
       height: 15px;
-      color: #9ca3af;
+      color: var(--text-light);
       flex-shrink: 0;
     }
 
     .search-input {
       border: none;
       outline: none;
-      font-size: 0.8125rem;
-      color: #374151;
+      font-size: var(--font-size-sm);
+      color: var(--text-dark);
       background: transparent;
       width: 100%;
 
       &::placeholder {
-        color: #9ca3af;
+        color: var(--text-light);
       }
     }
 
     .filter-controls {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--space-sm);
     }
 
     .filter-select {
-      border: 1px solid #e5e7eb;
-      border-radius: 6px;
-      font-size: 0.8rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: var(--font-size-label);
       padding: 0.3rem 0.6rem;
-      color: #374151;
-      background: #fafafa;
+      color: var(--text-dark);
+      background: var(--bg-subtle-gray);
       cursor: pointer;
       outline: none;
     }
 
     .filter-chip {
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       font-weight: 600;
-      padding: 0.3rem 0.75rem;
-      border-radius: 20px;
-      border: 1px solid #e5e7eb;
+      padding: 0.3rem var(--space-md);
+      border-radius: var(--radius-5xl);
+      border: 1px solid var(--border-color);
       background: transparent;
-      color: #6b7280;
+      color: var(--text-muted);
       cursor: pointer;
       transition: var(--transition-ui);
 
       &.active-chip {
-        background: #00796b;
+        background: var(--color-primary);
         color: white;
-        border-color: #00796b;
+        border-color: var(--color-primary);
       }
 
       &:hover:not(.active-chip) {
-        border-color: #9ca3af;
-        color: #374151;
+        border-color: var(--text-light);
+        color: var(--text-dark);
       }
     }
 
     .view-toggle {
       display: flex;
-      border: 1px solid #e5e7eb;
-      border-radius: 7px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-base);
       overflow: hidden;
       flex-shrink: 0;
     }
 
     .view-btn {
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: 600;
-      padding: 0.35rem 0.85rem;
-      color: #6b7280;
+      padding: var(--space-xs) 0.85rem;
+      color: var(--text-muted);
       background: transparent;
       border: none;
       cursor: pointer;
@@ -681,12 +705,12 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       white-space: nowrap;
 
       &.active {
-        background: #00796b;
+        background: var(--color-primary);
         color: white;
       }
 
       &:hover:not(.active) {
-        background: #f3f4f6;
+        background: var(--bg-gray);
       }
     }
 
@@ -694,7 +718,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .list-view-grid {
       display: grid;
       grid-template-columns: 1fr 280px;
-      gap: 1rem;
+      gap: var(--space-lg);
       align-items: start;
 
       @media (max-width: 1100px) {
@@ -704,33 +728,33 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
     /* ─── Task Table ─── */
     .task-table-wrap {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
       overflow: hidden;
     }
 
     .task-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
 
       th {
-        padding: 0.75rem 1rem;
-        font-size: 0.775rem;
+        padding: var(--space-md) var(--space-lg);
+        font-size: var(--font-size-label-sm);
         font-weight: 700;
-        color: #6b7280;
-        background: #f9fafb;
-        border-bottom: 1px solid #e5e7eb;
+        color: var(--text-muted);
+        background: var(--bg-alt);
+        border-bottom: 1px solid var(--border-color);
         text-align: left;
         white-space: nowrap;
       }
 
       td {
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid #f3f4f6;
+        padding: var(--space-md) var(--space-lg);
+        border-bottom: 1px solid var(--bg-gray);
         vertical-align: middle;
-        color: #374151;
+        color: var(--text-dark);
       }
 
       tbody tr:last-child td {
@@ -738,7 +762,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       }
 
       tbody tr:hover {
-        background: #fafbfc;
+        background: var(--bg-header);
       }
     }
 
@@ -751,29 +775,29 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .task-dot {
       width: 8px;
       height: 8px;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       flex-shrink: 0;
 
-      &.dot-low { background: #10b981; }
-      &.dot-medium { background: #f59e0b; }
-      &.dot-high { background: #ef4444; }
+      &.dot-low { background: var(--color-emerald); }
+      &.dot-medium { background: var(--status-warning); }
+      &.dot-high { background: var(--color-danger-light); }
     }
 
     .task-name {
       font-weight: 600;
-      font-size: 0.8125rem;
-      color: #1f2937;
+      font-size: var(--font-size-sm);
+      color: var(--text-main);
     }
 
     .task-sub {
-      font-size: 0.72rem;
-      color: #9ca3af;
+      font-size: var(--font-size-caption);
+      color: var(--text-light);
       margin-top: 0.1rem;
     }
 
     .task-date, .task-time {
-      font-size: 0.775rem;
-      color: #374151;
+      font-size: var(--font-size-label-sm);
+      color: var(--text-dark);
       white-space: nowrap;
     }
 
@@ -781,33 +805,33 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: inline-flex;
       align-items: center;
       padding: 0.2rem 0.6rem;
-      border-radius: 20px;
-      font-size: 0.7rem;
+      border-radius: var(--radius-5xl);
+      font-size: var(--font-size-mini);
       font-weight: 700;
       white-space: nowrap;
 
       &.status-completed {
-        background: #d1fae5;
-        color: #065f46;
+        background: var(--color-success-pale);
+        color: var(--color-success-deep);
       }
       &.status-past-due {
-        background: #fef3c7;
-        color: #92400e;
+        background: var(--status-pending-bg);
+        color: var(--status-pending-text);
       }
       &.status-overdue {
-        background: #fee2e2;
-        color: #991b1b;
+        background: var(--color-danger-bg);
+        color: var(--status-rejected-text);
       }
       &.status-upcoming {
-        background: #dbeafe;
-        color: #1e40af;
+        background: var(--color-info-pale);
+        color: var(--color-info-deep);
       }
     }
 
     .actions-cell {
       display: flex;
       align-items: center;
-      gap: 0.25rem;
+      gap: var(--space-2xs);
     }
 
     .action-btn {
@@ -818,9 +842,9 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       justify-content: center;
       border: none;
       background: transparent;
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      color: #9ca3af;
+      color: var(--text-light);
       transition: var(--transition-ui);
 
       svg {
@@ -829,70 +853,70 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       }
 
       &:hover {
-        background: #f3f4f6;
-        color: #374151;
+        background: var(--bg-gray);
+        color: var(--text-dark);
       }
 
       &.danger:hover {
-        background: #fee2e2;
-        color: #b91c1c;
+        background: var(--color-danger-bg);
+        color: var(--color-danger-dark);
       }
     }
 
     .empty-row {
       text-align: center;
-      color: #9ca3af;
-      font-size: 0.8rem;
-      padding: 2rem !important;
+      color: var(--text-light);
+      font-size: var(--font-size-label);
+      padding: var(--space-4xl) !important;
     }
 
     /* ─── Notification Log ─── */
     .notif-log {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
     }
 
     .notif-log-title {
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       font-weight: 700;
-      color: #374151;
-      margin-bottom: 0.75rem;
+      color: var(--text-dark);
+      margin-bottom: var(--space-md);
     }
 
     .notif-list {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: var(--space-sm);
     }
 
     .notif-item {
       display: flex;
       align-items: flex-start;
-      gap: 0.5rem;
-      padding: 0.6rem 0.5rem;
-      border-radius: 7px;
-      background: #f9fafb;
-      border: 1px solid #f3f4f6;
+      gap: var(--space-sm);
+      padding: 0.6rem var(--space-sm);
+      border-radius: var(--radius-base);
+      background: var(--bg-alt);
+      border: 1px solid var(--bg-gray);
       transition: background 0.12s ease;
 
       &:hover {
-        background: #f0fdf9;
-        border-color: #a7f3d0;
+        background: var(--color-primary-subtle);
+        border-color: var(--color-primary-ring);
       }
     }
 
     .notif-icon {
       width: 28px;
       height: 28px;
-      background: #e8f5f2;
-      border-radius: 6px;
+      background: var(--color-primary-pale);
+      border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #00796b;
+      color: var(--color-primary);
 
       svg {
         width: 14px;
@@ -906,14 +930,14 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .notif-name {
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: 600;
-      color: #1f2937;
+      color: var(--text-main);
     }
 
     .notif-meta {
-      font-size: 0.7rem;
-      color: #9ca3af;
+      font-size: var(--font-size-mini);
+      color: var(--text-light);
       margin-top: 0.05rem;
     }
 
@@ -927,52 +951,53 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .notif-badge {
       display: inline-flex;
       align-items: center;
-      padding: 0.1rem 0.5rem;
-      border-radius: 20px;
-      font-size: 0.65rem;
+      padding: 0.1rem var(--space-sm);
+      border-radius: var(--radius-5xl);
+      font-size: var(--font-size-3xs);
       font-weight: 700;
       letter-spacing: 0.03em;
 
-      &.sms   { background: #dbeafe; color: #1d4ed8; }
-      &.email { background: #d1fae5; color: #065f46; }
-      &.none  { background: #f3f4f6; color: #6b7280; }
+      &.sms   { background: var(--color-info-pale); color: var(--color-info-cobalt); }
+      &.email { background: var(--color-success-pale); color: var(--color-success-deep); }
+      &.none  { background: var(--bg-gray); color: var(--text-muted); }
     }
 
     // Icon tint overrides for different event types
-    .notif-icon.cancelled { background: #fee2e2; color: #b91c1c; }
-    .notif-icon.rescheduled { background: #fef3c7; color: #d97706; }
-    .notif-icon.reminder  { background: #fef3c7; color: #d97706; }
-    .notif-icon.created   { background: #e8f5f2; color: #00796b; }
-    .notif-icon.updated   { background: #ede9fe; color: #7c3aed; }
+    .notif-icon.cancelled { background: var(--color-danger-bg); color: var(--color-danger-dark); }
+    .notif-icon.rescheduled { background: var(--status-pending-bg); color: var(--status-warning-text); }
+    .notif-icon.reminder  { background: var(--status-pending-bg); color: var(--status-warning-text); }
+    .notif-icon.created   { background: var(--color-primary-pale); color: var(--color-primary); }
+    .notif-icon.updated   { background: var(--color-violet-bg); color: var(--color-violet); }
 
     /* ─── Calendar ─── */
     .calendar-wrap {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
     }
 
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 0;
     }
 
     .cal-day-header {
       text-align: center;
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       font-weight: 700;
-      color: #6b7280;
-      padding: 0.6rem 0.25rem;
-      border-bottom: 1px solid #e5e7eb;
+      color: var(--text-muted);
+      padding: 0.6rem var(--space-2xs);
+      border-bottom: 1px solid var(--border-color);
     }
 
     .cal-cell {
+      min-width: 0;
       min-height: 90px;
-      border-right: 1px solid #f3f4f6;
-      border-bottom: 1px solid #f3f4f6;
-      padding: 0.4rem 0.5rem;
+      border-right: 1px solid var(--bg-gray);
+      border-bottom: 1px solid var(--bg-gray);
+      padding: 0.4rem var(--space-sm);
       cursor: pointer;
       transition: background 0.1s ease;
 
@@ -981,21 +1006,21 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       }
 
       &:hover:not(.empty) {
-        background: #f0fdf9;
+        background: var(--color-primary-subtle);
       }
 
       &.empty {
-        background: #fafbfc;
+        background: var(--bg-header);
         cursor: default;
       }
 
       &.today {
-        background: #e8f5f2;
+        background: var(--color-primary-pale);
 
         .cal-date {
-          background: #00796b;
+          background: var(--color-primary);
           color: white;
-          border-radius: 50%;
+          border-radius: var(--radius-circle);
           width: 22px;
           height: 22px;
           display: inline-flex;
@@ -1007,26 +1032,26 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .cal-date {
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 600;
-      color: #374151;
+      color: var(--text-dark);
     }
 
     .cal-task-dots {
       display: flex;
       flex-wrap: wrap;
       gap: 3px;
-      margin-top: 0.35rem;
+      margin-top: var(--space-xs);
     }
 
     .cal-task-dot {
       width: 7px;
       height: 7px;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
 
-      &.dot-low { background: #10b981; }
-      &.dot-medium { background: #f59e0b; }
-      &.dot-high { background: #ef4444; }
+      &.dot-low { background: var(--color-emerald); }
+      &.dot-medium { background: var(--status-warning); }
+      &.dot-high { background: var(--color-danger-light); }
     }
 
     /* ─── Calendar Day Preview ─── */
@@ -1045,20 +1070,20 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       justify-content: center;
       border: none;
       background: transparent;
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      color: #9ca3af;
+      color: var(--text-light);
       transition: var(--transition-ui);
       flex-shrink: 0;
 
       svg { width: 14px; height: 14px; }
 
-      &:hover { background: #fee2e2; color: #b91c1c; }
+      &:hover { background: var(--color-danger-bg); color: var(--color-danger-dark); }
     }
 
     .cal-preview-count {
-      font-size: 0.775rem;
-      color: #6b7280;
+      font-size: var(--font-size-label-sm);
+      color: var(--text-muted);
       margin-bottom: 0.9rem;
     }
 
@@ -1072,13 +1097,13 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: flex;
       align-items: center;
       gap: 0.6rem;
-      padding: 0.6rem 0.75rem;
-      border-radius: 8px;
-      background: #f9fafb;
-      border: 1px solid #f3f4f6;
+      padding: 0.6rem var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-alt);
+      border: 1px solid var(--bg-gray);
       transition: background 0.12s ease;
 
-      &:hover { background: #f0fdf9; border-color: #a7f3d0; }
+      &:hover { background: var(--color-primary-subtle); border-color: var(--color-primary-ring); }
     }
 
     .cal-preview-item-body {
@@ -1090,21 +1115,21 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .people-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 1rem;
+      gap: var(--space-lg);
     }
 
     .person-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: var(--space-md);
       transition: box-shadow 0.15s ease, border-color 0.15s ease;
 
       &:hover {
-        border-color: #a7f3d0;
+        border-color: var(--color-primary-ring);
         box-shadow: 0 4px 12px rgba(0, 121, 107, 0.08);
       }
     }
@@ -1118,12 +1143,12 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .person-avatar {
       width: 44px;
       height: 44px;
-      background: linear-gradient(135deg, #00796b, #0ea99b);
-      border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+      border-radius: var(--radius-circle);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.875rem;
+      font-size: var(--font-size-base);
       font-weight: 700;
       color: white;
       letter-spacing: -0.02em;
@@ -1131,7 +1156,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
     .person-card-actions {
       display: flex;
-      gap: 0.15rem;
+      gap: var(--space-3xs);
     }
 
     .person-action-btn {
@@ -1144,7 +1169,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       background: transparent;
       border-radius: 5px;
       cursor: pointer;
-      color: #9ca3af;
+      color: var(--text-light);
       transition: var(--transition-ui);
 
       svg {
@@ -1153,27 +1178,27 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       }
 
       &:hover {
-        background: #f3f4f6;
-        color: #374151;
+        background: var(--bg-gray);
+        color: var(--text-dark);
       }
 
       &.danger:hover {
-        background: #fee2e2;
-        color: #b91c1c;
+        background: var(--color-danger-bg);
+        color: var(--color-danger-dark);
       }
     }
 
     .person-info {
       .person-name {
-        font-size: 0.875rem;
+        font-size: var(--font-size-base);
         font-weight: 700;
-        color: #1f2937;
+        color: var(--text-main);
         margin-bottom: 0.2rem;
       }
 
       .person-detail {
-        font-size: 0.75rem;
-        color: #6b7280;
+        font-size: var(--font-size-xs);
+        color: var(--text-muted);
         margin-top: 0.1rem;
         word-break: break-all;
       }
@@ -1185,24 +1210,24 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       justify-content: center;
       cursor: pointer;
       min-height: 130px;
-      background: #fafbfc;
+      background: var(--bg-header);
 
       &:hover {
-        background: #f0fdf9;
-        border-color: #00796b;
+        background: var(--color-primary-subtle);
+        border-color: var(--color-primary);
       }
     }
 
     .add-person-icon {
       width: 36px;
       height: 36px;
-      background: #e8f5f2;
-      border-radius: 50%;
+      background: var(--color-primary-pale);
+      border-radius: var(--radius-circle);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #00796b;
-      margin-bottom: 0.5rem;
+      color: var(--color-primary);
+      margin-bottom: var(--space-sm);
 
       svg {
         width: 18px;
@@ -1211,80 +1236,88 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .add-person-label {
-      font-size: 0.75rem;
-      color: #6b7280;
+      font-size: var(--font-size-xs);
+      color: var(--text-muted);
       text-align: center;
     }
 
     /* ─── Settings ─── */
     .settings-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: var(--space-2xl);
       max-width: 560px;
     }
 
     .settings-section-title {
-      font-size: 0.9375rem;
+      font-size: var(--font-size-md);
       font-weight: 700;
-      color: #1f2937;
+      color: var(--text-main);
       margin-bottom: 0.2rem;
     }
 
     .settings-section-sub {
-      font-size: 0.8rem;
-      color: #6b7280;
-      margin-bottom: 1.25rem;
+      font-size: var(--font-size-label);
+      color: var(--text-muted);
+      margin-bottom: var(--space-xl);
     }
 
     .settings-field {
-      margin-bottom: 1rem;
+      margin-bottom: var(--space-lg);
     }
 
     .settings-field-row {
       display: flex;
-      gap: 1rem;
+      gap: var(--space-lg);
       flex-wrap: wrap;
     }
 
     .settings-label {
       display: block;
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 600;
-      color: #374151;
-      margin-bottom: 0.35rem;
+      color: var(--text-dark);
+      margin-bottom: var(--space-xs);
     }
 
     .settings-row-inline {
-      display: flex;
-      gap: 0.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: var(--space-sm);
+      min-width: 0;
+      > * { min-width: 0; max-width: 100%; }
+      .settings-select { width: 100%; box-sizing: border-box; }
     }
 
     .settings-input {
       width: 100%;
-      border: 1px solid #e5e7eb;
-      border-radius: 7px;
-      padding: 0.5rem 0.75rem;
-      font-size: 0.8125rem;
-      color: #374151;
-      background: #fafafa;
+      min-height: 2.5rem;
+      box-sizing: border-box;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-base);
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--font-size-sm);
+      color: var(--text-dark);
+      background: var(--bg-subtle-gray);
       outline: none;
       transition: border-color 0.15s ease;
 
       &:focus {
-        border-color: #00796b;
-        background: #fff;
+        border-color: var(--color-primary);
+        background: var(--bg-card);
       }
     }
 
     .settings-select {
-      border: 1px solid #e5e7eb;
-      border-radius: 7px;
-      padding: 0.5rem 0.75rem;
-      font-size: 0.8125rem;
-      color: #374151;
-      background: #fafafa;
+      max-width: 100%;
+      min-height: 2.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-base);
+      padding: var(--space-sm) var(--space-md);
+      font-size: var(--font-size-sm);
+      color: var(--text-dark);
+      background: var(--bg-subtle-gray);
       outline: none;
       cursor: pointer;
       flex-shrink: 0;
@@ -1293,23 +1326,22 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .settings-save-row {
       display: flex;
       justify-content: flex-end;
-      margin-top: 1.25rem;
+      margin-top: var(--space-xl);
     }
 
     .btn-save-settings {
-      background: #00796b;
+      background: var(--color-primary);
       color: white;
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 700;
-      letter-spacing: 0.05em;
-      padding: 0.6rem 2rem;
+      padding: 0.6rem var(--space-4xl);
       border: none;
-      border-radius: 7px;
+      border-radius: var(--radius-base);
       cursor: pointer;
       transition: var(--transition-ui);
 
       &:hover {
-        background: #00695c;
+        background: var(--color-primary-deeper);
         transform: translateY(-1px);
       }
     }
@@ -1324,7 +1356,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: var(--space-2xl);
       animation: fadeInBd 0.15s ease;
     }
 
@@ -1338,7 +1370,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       border-radius: var(--radius-lg);
       width: 100%;
       max-width: 460px;
-      padding: 1.75rem;
+      padding: var(--space-3xl);
       box-shadow: var(--shadow-2xl);
       animation: slideUpMd 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       max-height: 90vh;
@@ -1354,7 +1386,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       font-size: var(--heading-modal-size);
       font-weight: var(--heading-modal-weight);
       color: var(--text-slate-900);
-      margin-bottom: 1.25rem;
+      margin-bottom: var(--space-xl);
     }
 
     /* ─── Form ─── */
@@ -1364,24 +1396,24 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 
     .form-label {
       display: block;
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 600;
       color: var(--text-slate-800);
-      margin-bottom: 0.35rem;
+      margin-bottom: var(--space-xs);
     }
 
     .form-help {
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       color: var(--text-light);
-      margin-bottom: 0.5rem;
+      margin-bottom: var(--space-sm);
     }
 
     .form-input {
       width: 100%;
       border: 1px solid var(--border-medium);
       border-radius: var(--radius-md);
-      padding: 0.55rem 0.75rem;
-      font-size: 0.8125rem;
+      padding: 0.55rem var(--space-md);
+      font-size: var(--font-size-sm);
       color: var(--text-primary);
       background: var(--bg-card);
       outline: none;
@@ -1407,58 +1439,58 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .form-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.75rem;
+      gap: var(--space-md);
     }
 
     /* Priority Buttons */
     .priority-group {
       display: flex;
-      gap: 0.5rem;
+      gap: var(--space-sm);
     }
 
     .priority-btn {
       flex: 1;
-      padding: 0.45rem 0.5rem;
-      border-radius: 7px;
-      font-size: 0.775rem;
+      padding: 0.45rem var(--space-sm);
+      border-radius: var(--radius-base);
+      font-size: var(--font-size-label-sm);
       font-weight: 700;
       border: 2px solid transparent;
       cursor: pointer;
       transition: var(--transition-ui);
 
       &.low {
-        background: #f0fdf4;
-        color: #16a34a;
-        border-color: #bbf7d0;
+        background: var(--color-primary-mint-light);
+        color: var(--status-success-bright);
+        border-color: var(--status-active-border);
 
         &.active, &:hover {
-          background: #16a34a;
+          background: var(--status-success-bright);
           color: white;
-          border-color: #16a34a;
+          border-color: var(--status-success-bright);
         }
       }
 
       &.medium {
-        background: #fffbeb;
-        color: #d97706;
-        border-color: #fde68a;
+        background: var(--status-warning-warm);
+        color: var(--status-warning-text);
+        border-color: var(--status-warning-border);
 
         &.active, &:hover {
-          background: #d97706;
+          background: var(--status-warning-text);
           color: white;
-          border-color: #d97706;
+          border-color: var(--status-warning-text);
         }
       }
 
       &.high {
-        background: #fef2f2;
-        color: #dc2626;
-        border-color: #fecaca;
+        background: var(--color-danger-subtle);
+        color: var(--color-danger);
+        border-color: var(--color-danger-border);
 
         &.active, &:hover {
-          background: #dc2626;
+          background: var(--color-danger);
           color: white;
-          border-color: #dc2626;
+          border-color: var(--color-danger);
         }
       }
     }
@@ -1468,8 +1500,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid #f3f4f6;
+      padding: var(--space-sm) 0;
+      border-bottom: 1px solid var(--bg-gray);
 
       &:last-child {
         border-bottom: none;
@@ -1477,8 +1509,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .toggle-label {
-      font-size: 0.8125rem;
-      color: #374151;
+      font-size: var(--font-size-sm);
+      color: var(--text-dark);
     }
 
     .toggle-switch {
@@ -1498,7 +1530,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .toggle-slider {
       position: absolute;
       inset: 0;
-      background: #d1d5db;
+      background: var(--border-medium);
       border-radius: 22px;
       transition: 0.2s ease;
 
@@ -1510,14 +1542,14 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
         left: 3px;
         top: 3px;
         background: white;
-        border-radius: 50%;
+        border-radius: var(--radius-circle);
         transition: 0.2s ease;
         box-shadow: 0 1px 3px rgba(0,0,0,0.2);
       }
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background: #00796b;
+      background: var(--color-primary);
     }
 
     .toggle-switch input:checked + .toggle-slider::before {
@@ -1527,20 +1559,20 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     .btn-test {
       width: 100%;
       padding: 0.55rem;
-      background: #f0fdf9;
-      color: #00796b;
-      border: 1px solid #a7f3d0;
-      border-radius: 7px;
-      font-size: 0.8rem;
+      background: var(--color-primary-subtle);
+      color: var(--color-primary);
+      border: 1px solid var(--color-primary-ring);
+      border-radius: var(--radius-base);
+      font-size: var(--font-size-label);
       font-weight: 700;
       letter-spacing: 0.04em;
       cursor: pointer;
-      margin-top: 0.5rem;
+      margin-top: var(--space-sm);
       transition: var(--transition-ui);
 
       &:hover {
-        background: #ccfbef;
-        border-color: #00796b;
+        background: var(--color-primary-glow);
+        border-color: var(--color-primary);
       }
     }
 
@@ -1549,8 +1581,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       display: flex;
       justify-content: flex-end;
       gap: 0.65rem;
-      margin-top: 1.25rem;
-      padding-top: 1rem;
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
       border-top: 1px solid var(--border-light);
     }
 
@@ -1560,7 +1592,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       color: var(--text-secondary);
       border: 1px solid var(--border-medium);
       border-radius: var(--radius-sm);
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -1573,12 +1605,12 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .btn-save {
-      padding: 0.55rem 1.25rem;
+      padding: 0.55rem var(--space-xl);
       background: var(--color-primary);
       color: var(--bg-card);
       border: none;
       border-radius: var(--radius-sm);
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -1816,11 +1848,12 @@ export class SchedulingComponent {
       if (tab !== this.activeTab()) this.sections.switch(TAB_ORDER, this.activeTab(), tab, () => this.activeTab.set(tab));
     });
 
-  readonly crumbs = computed<Crumb[]>(() => [
-    { label: 'Dashboards', route: '/portal' },
-    { label: 'Scheduling', action: () => this.setTab('schedule') },
-    { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }
-  ]);
+  /** On the first tab the module itself is the current page; elsewhere "Scheduling" links back to that first tab. */
+  readonly crumbs = computed<Crumb[]>(() => {
+    const trail: Crumb[] = [{ label: 'Dashboards', route: '/portal' }];
+    if (this.activeTab() === 'schedule') return [...trail, { label: 'Scheduling' }];
+    return [...trail, { label: 'Scheduling', action: () => this.setTab('schedule') }, { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }];
+  });
 
   setView(v: ViewMode): void {
     this.viewMode.set(v);

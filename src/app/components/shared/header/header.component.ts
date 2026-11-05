@@ -10,11 +10,13 @@ import { AuthService } from '../../../services/auth.service';
   standalone: true,
   imports: [CommonModule, BreadcrumbsComponent],
   template: `
+    <!-- Trail sits above the title, same as Scheduling and Travel Order -->
+    <app-breadcrumbs class="header-crumbs" *ngIf="crumbs.length > 0" [items]="crumbs"></app-breadcrumbs>
+
     <header class="app-header">
       <div class="header-brand">
         <div class="header-titles">
-        <app-breadcrumbs *ngIf="crumbs.length > 0; else eyebrowOnly" class="header-crumbs" [items]="crumbs"></app-breadcrumbs>
-        <ng-template #eyebrowOnly><span class="eyebrow">Victoria MEAP</span></ng-template>
+        <span class="eyebrow" *ngIf="crumbs.length === 0">Victoria MEAP</span>
         <h1 class="page-title">{{ title }}</h1>
         <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
         </div>
@@ -23,6 +25,7 @@ import { AuthService } from '../../../services/auth.service';
       <div class="header-actions">
         <!-- Account block: shown on phones only (desktop/tablet keep it in the sidebar footer) -->
         <div class="user-profile-menu" *ngIf="authService.currentUser() as user">
+          <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
           <div class="user-info">
             <span class="name">{{ user.name }}</span>
             <span class="designation">{{ user.designation || (user.role | uppercase) }}</span>
@@ -50,21 +53,21 @@ import { AuthService } from '../../../services/auth.service';
     <span class="ledger-rule" aria-hidden="true"></span>
   `,
   styles: [`
-    :host { display: block; margin-bottom: 2rem; }
+    :host { display: block; margin-bottom: var(--space-4xl); }
 
     .app-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 1.5rem 2rem;
+      gap: var(--space-2xl) var(--space-4xl);
       flex-wrap: wrap;
-      margin-bottom: 1.5rem;
+      margin-bottom: var(--space-2xl);
     }
 
     .header-brand {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: var(--space-lg);
       min-width: 0;
     }
 
@@ -74,13 +77,13 @@ import { AuthService } from '../../../services/auth.service';
       min-width: 0;
     }
 
-    .header-crumbs { margin-bottom: 0.5rem; }
+    .header-crumbs { margin-bottom: var(--space-xl); }
 
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.5rem;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
       font-size: var(--font-size-2xs);
       font-weight: 700;
       letter-spacing: 0.16em;
@@ -106,7 +109,7 @@ import { AuthService } from '../../../services/auth.service';
     }
 
     .page-subtitle {
-      margin-top: 0.5rem;
+      margin-top: var(--space-sm);
       max-width: 60ch;
       font-size: var(--font-size-base);
       color: var(--text-muted);
@@ -116,13 +119,13 @@ import { AuthService } from '../../../services/auth.service';
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: var(--space-lg);
     }
 
     .user-profile-menu {
       display: none;
       align-items: center;
-      gap: 0.75rem;
+      gap: var(--space-md);
     }
 
     .user-info {
@@ -143,7 +146,20 @@ import { AuthService } from '../../../services/auth.service';
       }
     }
 
+    .avatar {
+      display: none;
+      width: 42px; height: 42px; flex-shrink: 0;
+      align-items: center; justify-content: center;
+      border-radius: var(--radius-circle);
+      border: 2px solid var(--color-primary-ring);
+      background: var(--color-primary-subtle);
+      color: var(--color-primary);
+      font-size: var(--font-size-sm);
+      font-weight: 800;
+    }
+
     .btn-logout {
+      flex-shrink: 0;
       display: grid;
       place-items: center;
       width: 44px;
@@ -161,9 +177,12 @@ import { AuthService } from '../../../services/auth.service';
     .btn-switch { color: var(--color-primary); &:hover { background: var(--brand-yellow-wash); border-color: var(--brand-yellow-deep); } }
 
     @media (max-width: 720px) {
-      .app-header { margin-bottom: 1.25rem; padding-bottom: 1rem; align-items: flex-start; }
+      .app-header { margin-bottom: var(--space-xl); padding-bottom: var(--space-lg); align-items: flex-start; }
       .header-actions { width: 100%; justify-content: space-between; }
-      .user-profile-menu { display: flex; }
+      .user-profile-menu { display: flex; width: 100%; }
+      .avatar { display: inline-flex; }
+      .user-info { text-align: left; flex: 1; }
+      .user-info .name, .user-info .designation { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
   `]
 })
@@ -182,6 +201,11 @@ export class HeaderComponent implements OnChanges {
   }
   @Input() subtitle?: string;
   @Output() logout = new EventEmitter<void>();
+
+  initials(name: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+  }
 
   goToDashboards(): void {
     this.router.navigate(['/portal']);

@@ -1,4 +1,6 @@
 import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { StackTableDirective } from '../../shared/table/stack-table.directive';
 import { CommonModule } from '@angular/common';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
@@ -18,7 +20,7 @@ import { paginate } from '../../../utils/paginate';
 @Component({
   selector: 'app-scholars',
   standalone: true,
-  imports: [
+  imports: [IconComponent, StackTableDirective,
     EmptyStateComponent,
     ErrorStateComponent,
     SkeletonComponent,

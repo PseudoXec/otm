@@ -39,13 +39,14 @@ import { CommonModule } from '@angular/common';
       left: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       background: rgba(15, 23, 42, 0.55);
       backdrop-filter: blur(4px);
       z-index: 1000;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: var(--space-2xl);
       animation: fadeIn 0.18s ease-out;
     }
 
@@ -63,7 +64,7 @@ import { CommonModule } from '@angular/common';
     }
 
     .modal-header {
-      padding: 1.5rem 1.75rem 1.25rem;
+      padding: var(--space-2xl) var(--space-3xl) var(--space-xl);
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -80,7 +81,7 @@ import { CommonModule } from '@angular/common';
     .modal-subtitle {
       font-size: var(--font-size-base);
       color: var(--text-muted);
-      margin-top: 0.25rem;
+      margin-top: var(--space-2xs);
     }
 
     .btn-close {
@@ -91,7 +92,7 @@ import { CommonModule } from '@angular/common';
       justify-content: center;
       border-radius: var(--radius-md);
       color: var(--text-light);
-      font-size: 1.1rem;
+      font-size: var(--font-size-title-2xs);
       transition: var(--transition-ui);
 
       &:hover {
@@ -101,17 +102,17 @@ import { CommonModule } from '@angular/common';
     }
 
     .modal-body {
-      padding: 1.5rem 1.75rem;
+      padding: var(--space-2xl) var(--space-3xl);
       overflow-y: auto;
       flex: 1;
     }
 
     .modal-footer {
-      padding: 1rem 1.75rem 1.5rem;
+      padding: var(--space-lg) var(--space-3xl) var(--space-2xl);
       border-top: 1px solid var(--border-light);
       display: flex;
       justify-content: flex-end;
-      gap: 0.75rem;
+      gap: var(--space-md);
       background-color: var(--bg-secondary);
     }
 

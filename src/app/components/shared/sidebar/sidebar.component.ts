@@ -69,7 +69,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       </button>
 
       <!-- Navigation -->
-      <nav class="nav-menu" aria-label="Sections">
+      <nav class="nav-menu" aria-label="Sections" (keydown)="onNavKeydown($event)">
         <span class="nav-eyebrow">{{ eyebrow }}</span>
         <button
           *ngFor="let item of visibleItems"
@@ -132,7 +132,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     .sidebar {
       --rail-bg: var(--color-primary-dark);
       --rail-text: rgba(255, 255, 255, 0.74);
-      --rail-text-strong: #ffffff;
+      --rail-text-strong: var(--bg-card);
       --rail-hover: rgba(255, 255, 255, 0.09);
       --rail-line: rgba(255, 255, 255, 0.12);
 
@@ -141,10 +141,12 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       width: 264px;
       min-width: 264px;
       height: 100vh;
+      height: 100dvh;
       max-height: 100vh;
+      max-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 1.5rem 1rem 1rem;
+      padding: var(--space-2xl) var(--space-lg) var(--space-lg);
       background: var(--rail-bg);
       color: var(--rail-text);
       user-select: none;
@@ -174,9 +176,9 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.25rem 0.5rem 1.5rem;
-      margin-bottom: 0.5rem;
+      gap: var(--space-md);
+      padding: var(--space-2xs) var(--space-sm) var(--space-2xl);
+      margin-bottom: var(--space-sm);
       border-bottom: 1px solid var(--rail-line);
       color: var(--color-primary-glow);
       text-align: left;
@@ -196,14 +198,14 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     .brand-text { display: flex; flex-direction: column; min-width: 0; }
     .brand-title {
       font-weight: 800;
-      font-size: 1.05rem;
+      font-size: var(--font-size-title-sm);
       letter-spacing: 0.04em;
       color: var(--rail-text-strong);
       line-height: 1.1;
     }
     .brand-sub {
       margin-top: 0.2rem;
-      font-size: 0.625rem;
+      font-size: var(--font-size-3xs);
       font-weight: 700;
       letter-spacing: 0.14em;
       color: var(--brand-yellow);
@@ -214,19 +216,19 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     .nav-menu {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: var(--space-2xs);
       flex: 1;
       overflow-y: auto;
-      padding-top: 0.75rem;
+      padding-top: var(--space-md);
     }
 
     .nav-eyebrow {
-      padding: 0 0.75rem 0.5rem;
-      font-size: 0.625rem;
+      padding: 0 var(--space-md) var(--space-sm);
+      font-size: var(--font-size-3xs);
       font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(255, 241, 0, 0.6);
+      color: rgba(255, 241, 0, 0.85);
     }
 
     .nav-link {
@@ -239,7 +241,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       padding: 0.6rem 0.85rem;
       border-radius: var(--radius-lg);
       text-align: left;
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       font-weight: 600;
       letter-spacing: 0.02em;
       color: var(--rail-text);
@@ -272,8 +274,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
     .sidebar-footer {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
       padding-top: 0.9rem;
       border-top: 1px solid var(--rail-line);
       flex-shrink: 0;
@@ -297,10 +299,10 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       width: 36px;
       height: 36px;
       flex-shrink: 0;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background: var(--color-primary);
-      color: #ffffff;
-      font-size: 0.75rem;
+      color: var(--text-white);
+      font-size: var(--font-size-xs);
       font-weight: 700;
       letter-spacing: 0.02em;
       overflow: hidden;
@@ -317,15 +319,15 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
 
     .user-meta { display: flex; flex-direction: column; min-width: 0; }
     .user-name {
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       font-weight: 600;
-      color: #ffffff;
+      color: var(--text-white);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .user-role-badge {
-      font-size: 0.625rem;
+      font-size: var(--font-size-3xs);
       font-weight: 700;
       letter-spacing: 0.1em;
       color: var(--color-primary-ring);
@@ -352,14 +354,14 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
 
     /* ---------- Tablet: collapse to an icon rail ---------- */
     @media (max-width: 1100px) and (min-width: 721px) {
-      .sidebar { width: 76px; min-width: 76px; padding-inline: 0.75rem; align-items: center; }
+      .sidebar { width: 76px; min-width: 76px; padding-inline: var(--space-md); align-items: center; }
       .brand { padding-inline: 0; justify-content: center; width: 100%; }
       .brand-text, .nav-eyebrow, .nav-label, .user-meta { display: none; }
       .nav-menu { width: 100%; }
       .nav-link { min-height: 48px; }
       .nav-link { justify-content: center; padding-inline: 0; }
       .sidebar-footer { flex-direction: column; border-top: 1px solid var(--rail-line); }
-      .user-chip { flex: none; padding: 0.25rem; background: transparent; }
+      .user-chip { flex: none; padding: var(--space-2xs); background: transparent; }
       .sidebar::after { display: none; }
     }
 
@@ -382,7 +384,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       .nav-menu {
         flex-direction: row;
         justify-content: space-between;
-        gap: 0.15rem;
+        gap: var(--space-3xs);
         padding: 0;
         overflow: visible;
         width: 100%;
@@ -394,8 +396,8 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
         gap: 0.2rem;
         min-height: 52px;
         min-width: 0;
-        padding: 0.4rem 0.15rem;
-        font-size: 0.625rem;
+        padding: 0.4rem var(--space-3xs);
+        font-size: var(--font-size-3xs);
         text-align: center;
         border-radius: var(--radius-md);
       }
@@ -428,6 +430,22 @@ export class SidebarComponent {
   get visibleItems(): NavItem[] {
     const role = this.authService.currentUser()?.role as 'admin' | 'staff' | undefined;
     return this.items.filter((i) => !i.allowedRoles || (!!role && i.allowedRoles.includes(role)));
+  }
+
+  /** Arrow keys / Home / End move focus between section links (Enter or Space still activates). */
+  onNavKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const links = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('.nav-link'));
+    if (!links.length) return;
+    const at = links.indexOf(document.activeElement as HTMLElement);
+    let next = at;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = links.length - 1;
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = at < 0 ? 0 : (at + 1) % links.length;
+    else next = at < 0 ? links.length - 1 : (at - 1 + links.length) % links.length;
+    event.preventDefault();
+    links[next].focus();
   }
 
   selectSection(section: string): void {

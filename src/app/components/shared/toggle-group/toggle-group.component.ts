@@ -36,7 +36,10 @@ export interface ToggleOption {
     }
 
     .toggle-btn {
-      padding: 0.35rem 0.75rem;
+      padding: var(--space-xs) var(--space-md);
+      flex: 1 1 auto;
+      white-space: nowrap;
+      min-height: 40px;
       font-size: var(--font-size-compact);
       font-weight: var(--font-weight-semibold);
       color: var(--text-gray-600);

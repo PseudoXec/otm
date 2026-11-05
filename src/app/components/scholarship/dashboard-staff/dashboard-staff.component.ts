@@ -1,7 +1,9 @@
 import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { StackTableDirective } from '../../shared/table/stack-table.directive';
 import { CommonModule } from '@angular/common';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
-import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
+import { RecordModalComponent, RecordField } from '../../shared/record-modal/record-modal.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
@@ -9,6 +11,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SectionUrlService } from '../../../services/section-url.service';
+import { PageTrailService } from '../../../services/page-trail.service';
 import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { tap } from 'rxjs/operators';
 import { SidebarComponent, NavSection } from '../../shared/sidebar/sidebar.component';
@@ -37,8 +40,8 @@ const SECTION_ORDER: readonly NavSection[] = ['dashboard', 'application', 'exam'
 @Component({
   selector: 'app-dashboard-staff',
   standalone: true,
-  imports: [
-    BatchCardComponent,
+  imports: [IconComponent, StackTableDirective,
+    RecordModalComponent,
     DateTimeEnhanceDirective,
     SelectEnhanceDirective,
     PaginationComponent,
@@ -68,6 +71,7 @@ export class DashboardStaffComponent implements OnInit {
   private readonly sections = inject(SectionTransitionService);
   private readonly route = inject(ActivatedRoute);
   private readonly sectionUrl = inject(SectionUrlService);
+  private readonly pageTrail = inject(PageTrailService);
   readonly adminDataService = inject(AdminDataService);
   readonly authService = inject(AuthService);
 
@@ -97,17 +101,28 @@ export class DashboardStaffComponent implements OnInit {
   readonly filterBarangay = signal<string>('All Barangay');
   readonly filterStatus = signal<string>('All Status');
 
-  readonly selectedBatchInfo = computed(() => this.batches().find((b) => b.id === this.filterBatch()) ?? null);
-  readonly selectedBatchMeta = computed<BatchMeta[]>(() => {
+  /** Batch shown in the "view batch" popup ('' = none open). Separate from the table filter above. */
+  readonly viewBatchId = signal<string>('');
+  readonly isBatchViewOpen = signal<boolean>(false);
+  readonly selectedBatchInfo = computed(() => this.batches().find((b) => b.id === this.viewBatchId()) ?? null);
+  readonly selectedBatchFields = computed<RecordField[]>(() => {
     const b = this.selectedBatchInfo();
     if (!b) return [];
     return [
-      { icon: 'calendar', label: 'Created', value: b.createdAt },
-      { icon: 'users', label: 'Applicants', value: b.applicantCount },
-      { icon: 'clipboard', label: 'Pending review', value: b.pendingCount },
-      { icon: 'check', label: 'Eligible', value: b.eligibleCount },
-      { icon: 'cross', label: 'Rejected', value: b.rejectedCount }
+      { label: 'Created', value: b.createdAt },
+      { label: 'Applicants', value: b.applicantCount },
+      { label: 'Pending review', value: b.pendingCount },
+      { label: 'Eligible', value: b.eligibleCount },
+      { label: 'Rejected', value: b.rejectedCount },
+      { label: 'Ready to approve', value: b.readyToApproveCount }
     ];
+  });
+  /** Name of the batch the applicants table is currently narrowed to ('' when showing everyone). */
+  readonly filterBatchName = computed(() => this.batches().find((b) => b.id === this.filterBatch())?.name ?? '');
+  /** Applicants whose batch no longer exists, so they would never show under any batch card. */
+  readonly unbatchedCount = computed(() => {
+    const ids = new Set(this.batches().map((b) => b.id));
+    return this.allApplicants().filter((a) => !ids.has(a.batchId)).length;
   });
   /** Applicants of the selected batch (or everyone). */
   readonly scopedApplicants = computed(() =>
@@ -306,6 +321,7 @@ export class DashboardStaffComponent implements OnInit {
       next: (d) => {
         this.batches.set(d);
         if (this.filterBatch() && !d.some((b) => b.id === this.filterBatch())) this.filterBatch.set('');
+        if (this.viewBatchId() && !d.some((b) => b.id === this.viewBatchId())) this.closeBatchView();
       },
       error: this.fail
     });
@@ -360,29 +376,82 @@ export class DashboardStaffComponent implements OnInit {
   readonly crumbs = computed<Crumb[]>(() => {
     const trail: Crumb[] = [{ label: 'Dashboards', route: '/portal' }];
     if (this.activeSection() === 'dashboard') return [...trail, { label: 'MEAP' }];
-    return [...trail, { label: 'MEAP', action: () => this.onSectionChanged('dashboard') }, { label: this.sectionTitle }];
+    const mid: Crumb = { label: 'MEAP', action: () => this.onSectionChanged('dashboard') };
+    // A drill-down (one exam's batches, one payout's claims...) extends this same trail.
+    const drill = this.pageTrail.drill();
+    if (drill && drill.section === this.activeSection()) {
+      return [...trail, mid, { label: this.sectionTitle, action: drill.sectionAction }, ...drill.items];
+    }
+    return [...trail, mid, { label: this.sectionTitle }];
   });
 
   // ─── Application batches ─────────────────────────────────────────────────────
   readonly isBatchModalOpen = signal<boolean>(false);
   readonly batchNameInput = signal<string>('');
+  /** Batch being renamed; null while creating a new one. */
+  readonly editingBatchId = signal<string | null>(null);
   private openAddAfterBatch = false;
 
   openBatchModal(thenAddApplicant = false): void {
+    this.editingBatchId.set(null);
     this.openAddAfterBatch = thenAddApplicant;
     this.batchNameInput.set(`Batch ${this.batches().length + 1}`);
     this.isBatchModalOpen.set(true);
   }
 
+  openBatchView(id: string): void {
+    this.viewBatchId.set(id);
+    this.isBatchViewOpen.set(true);
+  }
+
+  closeBatchView(): void {
+    this.isBatchViewOpen.set(false);
+    this.viewBatchId.set('');
+  }
+
+  /** "Show applicants": narrow the table below to this batch. */
+  showBatchApplicants(): void {
+    const id = this.viewBatchId();
+    this.closeBatchView();
+    if (id) this.selectBatch(id);
+  }
+
+  openEditBatchModal(): void {
+    const b = this.selectedBatchInfo();
+    if (!b) return;
+    this.isBatchViewOpen.set(false);
+    this.openAddAfterBatch = false;
+    this.editingBatchId.set(b.id);
+    this.batchNameInput.set(b.name);
+    this.isBatchModalOpen.set(true);
+  }
+
   submitBatch(): void {
     if (this.saving()) return;
+    const editId = this.editingBatchId();
+    if (editId) {
+      this.saving.set(true);
+      this.adminDataService.renameApplicantBatch(editId, this.batchNameInput()).subscribe({
+        next: (batch) => {
+          this.saving.set(false);
+          this.isBatchModalOpen.set(false);
+          this.editingBatchId.set(null);
+          this.reloadApplicantData();
+          this.flash(`${batch.name} updated.`);
+        },
+        error: (e) => {
+          this.saving.set(false);
+          this.fail(e);
+        }
+      });
+      return;
+    }
     this.saving.set(true);
     this.adminDataService.createApplicantBatch(this.batchNameInput()).subscribe({
       next: (batch) => {
         this.saving.set(false);
         this.isBatchModalOpen.set(false);
         this.reloadApplicantData();
-        this.selectBatch(batch.id);
         this.flash(`${batch.name} created.`);
         if (this.openAddAfterBatch) {
           this.openAddAfterBatch = false;
@@ -408,7 +477,8 @@ export class DashboardStaffComponent implements OnInit {
     });
     if (!ok) return;
     this.flash(`${info.name} deleted.`);
-    this.filterBatch.set('');
+    if (this.filterBatch() === info.id) this.filterBatch.set('');
+    this.closeBatchView();
     this.reloadApplicantData();
   }
 

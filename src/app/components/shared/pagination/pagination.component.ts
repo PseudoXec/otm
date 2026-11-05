@@ -60,13 +60,13 @@ import { CommonModule } from '@angular/common';
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 0.75rem 1rem;
-      padding: 1rem 1.5rem;
+      gap: var(--space-md) var(--space-lg);
+      padding: var(--space-lg) var(--space-2xl);
       border-top: 1px solid var(--bg-secondary);
     }
-    .pager-info { font-size: 0.8125rem; color: var(--text-muted); }
+    .pager-info { font-size: var(--font-size-sm); color: var(--text-muted); }
     .pager-info strong { color: var(--text-main); font-weight: 700; }
-    .pager-controls { display: flex; align-items: center; gap: 0.35rem; margin-left: auto; }
+    .pager-controls { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
     .pager-btn {
       min-width: 34px;
       height: 34px;
@@ -75,11 +75,11 @@ import { CommonModule } from '@angular/common';
       align-items: center;
       justify-content: center;
       border: 1.5px solid var(--border-color);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
       background: var(--bg-card);
       color: var(--text-main);
       font: inherit;
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -92,13 +92,13 @@ import { CommonModule } from '@angular/common';
     .pager-btn.active {
       background: var(--color-primary);
       border-color: var(--color-primary);
-      color: #fff;
+      color: var(--text-white);
       box-shadow: 0 4px 10px -3px rgba(0, 122, 108, 0.45);
       cursor: default;
     }
     .pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .pager-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-primary-ring); }
-    .pager-gap { padding: 0 0.15rem; color: var(--text-muted); user-select: none; }
+    .pager-gap { padding: 0 var(--space-3xs); color: var(--text-muted); user-select: none; }
   `]
 })
 export class PaginationComponent {

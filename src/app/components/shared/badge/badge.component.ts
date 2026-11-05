@@ -15,8 +15,8 @@ import { CommonModule } from '@angular/common';
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.25rem 0.65rem;
+      gap: var(--space-xs);
+      padding: var(--space-2xs) 0.65rem;
       border-radius: var(--radius-pill);
       font-size: var(--font-size-xs);
       font-weight: var(--font-weight-semibold);
@@ -36,7 +36,7 @@ import { CommonModule } from '@angular/common';
     .dot {
       width: 6px;
       height: 6px;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       background-color: currentColor;
     }
 

@@ -12,7 +12,7 @@ import { Component, input } from '@angular/core';
   `,
   styles: [`
     :host { display: block; }
-    .sp { display: flex; align-items: center; justify-content: center; gap: 0.65rem; padding: 2rem 1rem; color: var(--text-muted, #6b7280); font-size: 0.875rem; }
+    .sp { display: flex; align-items: center; justify-content: center; gap: 0.65rem; padding: var(--space-4xl) var(--space-lg); color: var(--text-muted); font-size: var(--font-size-base); }
   `]
 })
 export class SpinnerComponent {

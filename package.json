@@ -2,6 +2,9 @@
   "name": "otm",
   "version": "0.0.0",
   "scripts": {
+    "lint:design": "node scripts/check-design-tokens.mjs",
+    "shots": "python3 scripts/screenshots.py",
+    "check:contrast": "python3 scripts/check-contrast.py",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",

@@ -49,9 +49,9 @@
   --text-dark: #374151;
   --text-secondary: #475569;
   --text-gray-600: #4b5563;
-  --text-muted: #6b7280;
-  --text-slate-muted: #64748b;
-  --text-light: #9ca3af;
+  --text-muted: #5f6877;
+  --text-slate-muted: #566478;
+  --text-light: #6b7280;
   --text-slate-light: #94a3b8;
   --text-white: #ffffff;
 
@@ -82,7 +82,7 @@
   --status-warning: #f59e0b;
   --status-warning-text: #d97706;
   --status-warning-deep: #854d0e;
-  --status-warning-orange: #c2410c;
+  --status-warning-orange: #9a3412;
   --status-warning-rust: #9a3412;
   --status-warning-peach: #fed7aa;
   --status-warning-pale: #fef08a;
@@ -95,6 +95,7 @@
   --status-rejected-text: #991b1b;
   --color-danger: #dc2626;
   --color-danger-dark: #b91c1c;
+  --color-danger-deeper: #991b1b;
   --color-danger-light: #ef4444;
   --color-danger-bg: #fee2e2;
   --color-danger-border: #fecaca;
@@ -114,6 +115,21 @@
   --color-purple: #7e22ce;
   --color-purple-bg: #f3e8ff;
   --color-purple-border: #e9d5ff;
+
+  /* ---------------- Consolidated extras (previously hard-coded in components) ---------------- */
+  --color-primary-pale: #e8f5f2;
+  --color-primary-deeper: #00695c;
+  --color-success-deep: #065f46;
+  --color-success-pale: #d1fae5;
+  --status-success-bright: #16a34a;
+  --color-teal-dark: #0f766e;
+  --color-info-pale: #dbeafe;
+  --bg-subtle-gray: #fafafa;
+  --color-seal-blue: #003087; /* municipal seal stamp on official documents */
+  --color-emerald: #10b981;
+  --color-info-deep: #1e40af;
+  --color-violet: #7c3aed;
+  --color-violet-bg: #ede9fe;
 
   /* ---------------- Spacing Scale ---------------- */
   --space-3xs: 0.15rem;

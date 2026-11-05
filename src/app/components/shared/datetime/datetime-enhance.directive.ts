@@ -149,6 +149,10 @@ export class DateTimeEnhanceDirective implements AfterViewInit, AfterViewChecked
     const panel = document.createElement('div');
     panel.className = 'cp-panel' + (this.isTime ? ' cp-time-panel' : '');
     panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', this.isTime ? 'Choose time' : 'Choose date');
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); this.trigger.focus(); }
+    });
     panel.addEventListener('click', (e) => this.onPanelClick(e));
     this.panel = panel;
 

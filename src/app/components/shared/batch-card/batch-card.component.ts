@@ -66,39 +66,46 @@ export interface BatchMeta {
   styles: [`
     :host { display: block; min-width: 0; }
     .bc {
-      display: flex; flex-direction: column; gap: 1rem; height: 100%; box-sizing: border-box;
+      display: flex; flex-direction: column; gap: var(--space-lg); height: 100%; box-sizing: border-box;
       padding: 1.15rem 1.3rem; background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 18px; box-shadow: var(--shadow-soft); transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      border-radius: var(--radius-4xl); box-shadow: var(--shadow-soft); transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .bc:hover { border-color: var(--color-primary); }
     .bc-header { padding: 1.4rem 1.6rem; gap: 1.2rem; }
-    .bc-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; }
-    .bc-title { display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex-wrap: wrap; }
+    .bc-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md) var(--space-lg); }
+    .bc-title { display: flex; align-items: center; gap: var(--space-md); min-width: 0; flex-wrap: wrap; }
     .bc-icon {
       width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
-      border-radius: 12px; background: var(--color-primary-subtle); color: var(--color-primary);
+      border-radius: var(--radius-xl); background: var(--color-primary-subtle); color: var(--color-primary);
     }
-    .bc-name { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); letter-spacing: 0.01em; }
-    .bc-header .bc-name { font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    .bc-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .bc-name { margin: 0; font-size: var(--font-size-title-sm); font-weight: 700; color: var(--text-main); letter-spacing: 0.01em; }
+    .bc-header .bc-name { font-size: var(--font-size-title-lg); text-transform: uppercase; letter-spacing: 0.03em; }
+    .bc-actions { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
     .bc-actions:empty { display: none; }
     .bc-meta {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem 1.25rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem var(--space-xl);
       margin: 0; padding: 0; list-style: none;
     }
     .bc-meta li { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
     .bc-meta-icon {
       width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center;
-      border-radius: 10px; background: var(--bg-muted); color: var(--text-muted);
+      border-radius: var(--radius-lg); background: var(--bg-muted); color: var(--text-muted);
     }
     .bc-meta-icon svg { width: 16px; height: 16px; }
     .bc-meta-text { display: flex; flex-direction: column; min-width: 0; }
-    .bc-k { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
-    .bc-v { font-size: 0.875rem; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bc-k { font-size: var(--font-size-2xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+    .bc-v { font-size: var(--font-size-base); font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 600px) {
+      .bc, .bc-header { padding: var(--space-lg); gap: var(--space-md); }
+      .bc-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+      .bc-meta-icon { display: none; }
+      .bc-actions { width: 100%; }
+      .bc-actions > * { flex: 1 1 auto; }
+    }
     .bc-progress { display: flex; align-items: center; gap: 0.85rem; }
-    .bc-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--bg-muted); overflow: hidden; }
-    .bc-fill { height: 100%; border-radius: 999px; background: var(--color-primary); transition: width 0.3s ease; }
-    .bc-progress-text { font-size: 0.8125rem; color: var(--text-muted); white-space: nowrap; }
+    .bc-bar { flex: 1; height: 8px; border-radius: var(--radius-full); background: var(--bg-muted); overflow: hidden; }
+    .bc-fill { height: 100%; border-radius: var(--radius-full); background: var(--color-primary); transition: width 0.3s ease; }
+    .bc-progress-text { font-size: var(--font-size-sm); color: var(--text-muted); white-space: nowrap; }
     .bc-progress-text strong { color: var(--text-main); font-weight: 700; }
   `]
 })

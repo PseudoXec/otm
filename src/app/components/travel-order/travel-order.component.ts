@@ -8,6 +8,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SectionUrlService } from '../../services/section-url.service';
 import { DialogDirective } from '../shared/a11y/dialog.directive';
+import { AccountBarComponent } from '../shared/account-bar/account-bar.component';
 import { BreadcrumbsComponent, Crumb } from '../shared/breadcrumbs/breadcrumbs.component';
 import { AuthService } from '../../services/auth.service';
 import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
@@ -59,7 +60,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 @Component({
   selector: 'app-travel-order',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
+  imports: [AccountBarComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="to-shell">
 
@@ -68,7 +69,8 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
       <!-- ══ Main Content ══ -->
       <main class="to-main" id="main-content" tabindex="-1">
-        <app-breadcrumbs [items]="crumbs()"></app-breadcrumbs>
+        <app-breadcrumbs style="margin-bottom: 1.25rem" [items]="crumbs()"></app-breadcrumbs>
+        <app-account-bar></app-account-bar>
 
         <!-- ─── Travel Records Tab ─── -->
         <ng-container *ngIf="activeTab() === 'travel-records'">
@@ -558,7 +560,9 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 .to-shell {
       display: flex;
       height: 100vh;
+      height: 100dvh;
       max-height: 100vh;
+      max-height: 100dvh;
       overflow: hidden;
       background: var(--bg-page-brand);
       font-family: var(--font-family);
@@ -569,12 +573,15 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       min-width: 0;
       height: 100%;
       box-sizing: border-box;
-      padding: 2rem 2.25rem;
+      padding: var(--space-4xl) 2.25rem;
       overflow-y: auto;
     }
 
-    .form-error { margin: 0 0 0.75rem; color: #b91c1c; font-size: 0.8125rem; font-weight: 600; }
+    .form-error { margin: 0 0 var(--space-md); color: var(--color-danger-dark); font-size: var(--font-size-sm); font-weight: 600; }
     @media (max-width: 720px) {
+      .page-header { flex-wrap: wrap; }
+      .page-header-text { flex: 1 1 100%; }
+      .page-header .btn-create { width: 100%; justify-content: center; min-height: 2.75rem; }
       .to-shell { flex-direction: column; height: auto; max-height: none; overflow: visible; min-height: 100vh; }
       .to-main { height: auto; overflow-y: visible; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
     }
@@ -583,30 +590,30 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 1.5rem;
-      gap: 1rem;
+      margin-bottom: var(--space-2xl);
+      gap: var(--space-lg);
     }
 
-    .page-title { font-size: 1.5rem; font-weight: 800; color: #1f2937; line-height: 1.2; }
-    .page-subtitle { font-size: 0.825rem; color: #6b7280; margin-top: 0.2rem; }
+    .page-title { font-size: var(--font-size-3xl); font-weight: 800; color: var(--text-main); line-height: 1.2; }
+    .page-subtitle { font-size: var(--font-size-sm); color: var(--text-muted); margin-top: 0.2rem; }
 
     .btn-create {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      background: #00796b;
-      color: #ffffff;
-      font-size: 0.8125rem;
+      background: var(--color-primary);
+      color: var(--text-white);
+      font-size: var(--font-size-sm);
       font-weight: 700;
       padding: 0.6rem 1.1rem;
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       border: none;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
       transition: var(--transition-ui);
       box-shadow: 0 2px 6px rgba(0,121,107,0.3);
-      &:hover { background: #00695c; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,121,107,0.4); }
+      &:hover { background: var(--color-primary-deeper); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,121,107,0.4); }
     }
 
     .btn-icon { width: 14px; height: 14px; }
@@ -614,34 +621,34 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     .records-layout {
       display: grid;
       grid-template-columns: 320px 1fr;
-      gap: 1.25rem;
+      gap: var(--space-xl);
       align-items: start;
 
-      @media (max-width: 960px) { grid-template-columns: 1fr; }
+      @media (max-width: 959px) { grid-template-columns: 1fr; }
     }
 
     .left-column {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: var(--space-lg);
       width: 100%;
     }
 
     .log-panel-header {
-      padding: 0.75rem 1rem 0;
+      padding: var(--space-md) var(--space-lg) 0;
     }
 
     .log-panel-title {
-      font-size: 0.875rem;
+      font-size: var(--font-size-base);
       font-weight: 700;
-      color: #1f2937;
+      color: var(--text-main);
       margin: 0;
     }
 
     .log-panel {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -651,40 +658,40 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
-      padding: 0.75rem;
-      border-bottom: 1px solid #f3f4f6;
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--bg-gray);
     }
 
     .log-filter-top {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--space-sm);
     }
 
     .search-box-framed {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--space-sm);
       flex: 1;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 7px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-base);
       padding: 0.4rem 0.65rem;
       transition: border-color 0.15s ease;
-      &:focus-within { border-color: #00796b; background: #fff; box-shadow: 0 0 0 2px rgba(0,121,107,0.06); }
+      &:focus-within { border-color: var(--color-primary); background: var(--bg-card); box-shadow: 0 0 0 2px rgba(0,121,107,0.06); }
     }
 
     .search-box {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--space-sm);
     }
 
-    .search-icon { width: 14px; height: 14px; color: #9ca3af; flex-shrink: 0; }
+    .search-icon { width: 14px; height: 14px; color: var(--text-light); flex-shrink: 0; }
 
     .search-input {
-      border: none; outline: none; font-size: 0.8rem; color: #374151; background: transparent; width: 100%;
-      &::placeholder { color: #9ca3af; }
+      border: none; outline: none; font-size: var(--font-size-label); color: var(--text-dark); background: transparent; width: 100%;
+      &::placeholder { color: var(--text-light); }
     }
 
     .btn-clear-filter {
@@ -692,19 +699,19 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       align-items: center;
       gap: 0.3rem;
       padding: 0.38rem 0.65rem;
-      font-size: 0.72rem;
+      font-size: var(--font-size-caption);
       font-weight: 600;
-      color: #9ca3af;
+      color: var(--text-light);
       background: transparent;
-      border: 1px solid #e5e7eb;
-      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
       transition: var(--transition-ui);
       svg { width: 11px; height: 11px; }
-      &:hover { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
-      &.active { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+      &:hover { background: var(--bg-gray); color: var(--text-dark); border-color: var(--border-medium); }
+      &.active { background: var(--color-danger-bg); color: var(--color-danger-dark); border-color: var(--color-danger-soft); }
     }
 
     .registry-search-box {
@@ -713,22 +720,22 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       gap: 0.6rem;
       flex: 1;
       max-width: 520px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 0.5rem 0.85rem;
+      background: var(--bg-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: var(--space-sm) 0.85rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      &:focus-within { border-color: #00796b; background: #fff; box-shadow: 0 0 0 3px rgba(0,121,107,0.08); }
+      &:focus-within { border-color: var(--color-primary); background: var(--bg-card); box-shadow: 0 0 0 3px rgba(0,121,107,0.08); }
       .search-icon { width: 15px; height: 15px; }
     }
 
     .filter-select {
-      border: 1px solid #e5e7eb;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      padding: 0.35rem 0.5rem;
-      color: #374151;
-      background: #fafafa;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: var(--font-size-xs);
+      padding: var(--space-xs) var(--space-sm);
+      color: var(--text-dark);
+      background: var(--bg-subtle-gray);
       cursor: pointer;
       outline: none;
       width: 100%;
@@ -737,10 +744,10 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     .filter-bar {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      gap: var(--space-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
       padding: 0.6rem 0.85rem;
       flex-wrap: wrap;
     }
@@ -748,13 +755,13 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     .log-list { overflow-y: auto; max-height: calc(100vh - 300px); }
 
     .log-item {
-      padding: 0.85rem 1rem;
-      border-bottom: 1px solid #f3f4f6;
+      padding: 0.85rem var(--space-lg);
+      border-bottom: 1px solid var(--bg-gray);
       cursor: pointer;
       transition: background 0.12s ease;
       &:last-child { border-bottom: none; }
-      &:hover { background: #f9fafb; }
-      &.selected { background: #e8f5f2; border-left: 3px solid #00796b; }
+      &:hover { background: var(--bg-alt); }
+      &.selected { background: var(--color-primary-pale); border-left: 3px solid var(--color-primary); }
     }
 
     .log-item-top {
@@ -767,36 +774,36 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     .log-item-right {
       display: flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: var(--space-xs);
     }
 
     .log-delete-btn {
       width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
-      border: none; background: transparent; border-radius: 4px; cursor: pointer; color: #d1d5db;
+      border: none; background: transparent; border-radius: var(--radius-xs); cursor: pointer; color: var(--border-medium);
       padding: 0; flex-shrink: 0; opacity: 0; transition: var(--transition-ui);
       svg { width: 11px; height: 11px; }
-      &:hover { background: #fee2e2; color: #b91c1c; }
+      &:hover { background: var(--color-danger-bg); color: var(--color-danger-dark); }
     }
 
     .log-item:hover .log-delete-btn { opacity: 1; }
-    .log-item.selected .log-delete-btn { opacity: 1; color: #9ca3af; }
+    .log-item.selected .log-delete-btn { opacity: 1; color: var(--text-light); }
 
-    .log-ref { font-size: 0.75rem; font-weight: 700; color: #374151; }
+    .log-ref { font-size: var(--font-size-xs); font-weight: 700; color: var(--text-dark); }
 
     .log-status {
-      font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 20px; text-transform: capitalize;
-      &.status-completed { background: #d1fae5; color: #065f46; }
-      &.status-pending { background: #dbeafe; color: #1e40af; }
+      font-size: var(--font-size-3xs); font-weight: 700; padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-5xl); text-transform: capitalize;
+      &.status-completed { background: var(--color-success-pale); color: var(--color-success-deep); }
+      &.status-pending { background: var(--color-info-pale); color: var(--color-info-deep); }
     }
 
-    .log-driver { font-size: 0.8125rem; font-weight: 600; color: #1f2937; margin-bottom: 0.15rem; }
-    .log-meta { font-size: 0.72rem; color: #9ca3af; margin-top: 0.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .log-empty { padding: 2rem; text-align: center; color: #9ca3af; font-size: 0.8rem; }
+    .log-driver { font-size: var(--font-size-sm); font-weight: 600; color: var(--text-main); margin-bottom: var(--space-3xs); }
+    .log-meta { font-size: var(--font-size-caption); color: var(--text-light); margin-top: 0.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .log-empty { padding: var(--space-4xl); text-align: center; color: var(--text-light); font-size: var(--font-size-label); }
 
     .preview-panel {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
       overflow: visible;
       min-height: 400px;
       display: flex;
@@ -804,49 +811,49 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     }
 
     .preview-toolbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-      padding: 0.7rem 1rem; border-bottom: 1px solid #f3f4f6; background: #f9fafb; flex-wrap: wrap; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+      padding: 0.7rem var(--space-lg); border-bottom: 1px solid var(--bg-gray); background: var(--bg-alt); flex-wrap: wrap; flex-shrink: 0;
     }
 
-    .preview-ref { font-size: 0.8rem; font-weight: 700; color: #374151; }
-    .preview-toolbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .preview-ref { font-size: var(--font-size-label); font-weight: 700; color: var(--text-dark); }
+    .preview-toolbar-actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
 
     .preview-btn {
       display: inline-flex; align-items: center; gap: 0.3rem;
-      &.danger-btn { border-color: #fca5a5; color: #b91c1c; background: #fff1f2; &:hover { background: #fee2e2; } }
-      font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.75rem;
-      border-radius: 6px; border: 1px solid #e5e7eb; background: #ffffff; color: #374151;
+      &.danger-btn { border-color: var(--color-danger-soft); color: var(--color-danger-dark); background: var(--color-danger-pale); &:hover { background: var(--color-danger-bg); } }
+      font-size: var(--font-size-xs); font-weight: 600; padding: 0.4rem var(--space-md);
+      border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-dark);
       cursor: pointer; white-space: nowrap; transition: var(--transition-ui);
       svg { width: 13px; height: 13px; }
-      &:hover { background: #f3f4f6; }
-      &.primary { background: #00796b; color: white; border-color: #00796b; &:hover { background: #00695c; } }
+      &:hover { background: var(--bg-gray); }
+      &.primary { background: var(--color-primary); color: white; border-color: var(--color-primary); &:hover { background: var(--color-primary-deeper); } }
     }
 
-    .doc-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; margin: 1rem; }
-    .doc-header-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-    .doc-no { font-size: 0.7rem; font-weight: 700; background: #e8f5f2; color: #00796b; padding: 0.2rem 0.5rem; border-radius: 4px; white-space: nowrap; }
-    .doc-title { font-size: 0.9375rem; font-weight: 700; color: #1f2937; }
-    .doc-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .doc-card { border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-xl); margin: var(--space-lg); }
+    .doc-header-row { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg); }
+    .doc-no { font-size: var(--font-size-mini); font-weight: 700; background: var(--color-primary-pale); color: var(--color-primary); padding: 0.2rem var(--space-sm); border-radius: var(--radius-xs); white-space: nowrap; }
+    .doc-title { font-size: var(--font-size-md); font-weight: 700; color: var(--text-main); }
+    .doc-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
     .doc-field { display: flex; flex-direction: column; gap: 0.2rem; }
     .doc-field-full { grid-column: 1 / -1; }
-    .doc-label { font-size: 0.7rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.04em; }
-    .doc-value { font-size: 0.8125rem; color: #1f2937; font-weight: 500; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 5px; padding: 0.45rem 0.65rem; }
-    .doc-cert { margin-top: 1rem; padding: 0.6rem 0.75rem; background: #e8f5f2; border-radius: 6px; font-size: 0.775rem; color: #065f46; font-style: italic; text-align: center; }
-    .doc-sig-row { display: flex; gap: 1rem; margin-top: 1rem; }
+    .doc-label { font-size: var(--font-size-mini); font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.04em; }
+    .doc-value { font-size: var(--font-size-sm); color: var(--text-main); font-weight: 500; background: var(--bg-alt); border: 1px solid var(--bg-gray); border-radius: 5px; padding: 0.45rem 0.65rem; }
+    .doc-cert { margin-top: var(--space-lg); padding: 0.6rem var(--space-md); background: var(--color-primary-pale); border-radius: var(--radius-sm); font-size: var(--font-size-label-sm); color: var(--color-success-deep); font-style: italic; text-align: center; }
+    .doc-sig-row { display: flex; gap: var(--space-lg); margin-top: var(--space-lg); }
     .doc-sig { flex: 1; }
-    .doc-sig-line { font-size: 0.8rem; font-weight: 700; color: #1f2937; border-bottom: 1px solid #d1d5db; padding-bottom: 0.25rem; margin-bottom: 0.2rem; }
-    .doc-sig-sub { font-size: 0.68rem; color: #9ca3af; }
+    .doc-sig-line { font-size: var(--font-size-label); font-weight: 700; color: var(--text-main); border-bottom: 1px solid var(--border-medium); padding-bottom: var(--space-2xs); margin-bottom: 0.2rem; }
+    .doc-sig-sub { font-size: var(--font-size-tiny); color: var(--text-light); }
 
     .no-selection {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 1rem; color: #9ca3af; font-size: 0.8rem; text-align: center; padding: 2rem;
+      gap: var(--space-lg); color: var(--text-light); font-size: var(--font-size-label); text-align: center; padding: var(--space-4xl);
       svg { width: 52px; height: 52px; opacity: 0.7; }
     }
 
     .summary-card {
-      background: #00796b;
-      border-radius: 10px;
-      padding: 1.25rem;
+      background: var(--color-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
       color: white;
       width: 100%;
       box-sizing: border-box;
@@ -859,42 +866,42 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     }
     .print-confirm-panel { max-width: 420px; }
     .print-confirm-icon {
-      width: 48px; height: 48px; border-radius: 12px; background: #e8f5f2; color: #00796b;
-      display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;
+      width: 48px; height: 48px; border-radius: var(--radius-xl); background: var(--color-primary-pale); color: var(--color-primary);
+      display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-lg);
       svg { width: 24px; height: 24px; }
     }
-    .print-confirm-body { font-size: 0.8375rem; color: #374151; text-align: center; margin-bottom: 1rem; line-height: 1.6; }
-    .print-confirm-fields { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
-    .pcf-row { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid #f3f4f6; font-size: 0.8rem; }
+    .print-confirm-body { font-size: var(--font-size-sm); color: var(--text-dark); text-align: center; margin-bottom: var(--space-lg); line-height: 1.6; }
+    .print-confirm-fields { background: var(--bg-alt); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg); }
+    .pcf-row { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--bg-gray); font-size: var(--font-size-label); }
     .pcf-row:last-child { border-bottom: none; }
-    .pcf-label { color: #6b7280; font-weight: 600; }
-    .pcf-value { color: #1f2937; font-weight: 700; }
+    .pcf-label { color: var(--text-muted); font-weight: 600; }
+    .pcf-value { color: var(--text-main); font-weight: 700; }
 
-    .po-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+    .po-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-lg); margin-top: var(--space-2xl); }
     .po-foot .doc-sig { flex: 0 1 50%; }
     .po-stamp {
-      flex-shrink: 0; width: 132px; height: 132px; border-radius: 50%;
-      border: 3px double #003087; color: #003087; background: #fff;
+      flex-shrink: 0; width: 132px; height: 132px; border-radius: var(--radius-circle);
+      border: 3px double var(--color-seal-blue); color: var(--color-seal-blue); background: var(--bg-card);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 0.5rem; box-sizing: border-box;
+      text-align: center; padding: var(--space-sm); box-sizing: border-box;
       transform: rotate(-6deg); opacity: 0.92;
     }
     .po-stamp-logo { height: 38px; width: auto; max-width: 38px; object-fit: contain; }
-    .po-stamp-brand { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; margin-top: 0.2rem; }
-    .po-stamp-name { font-size: 0.6rem; font-weight: 800; border-top: 1px solid #003087; margin-top: 0.2rem; padding-top: 0.2rem; }
-    .po-stamp-addr { font-size: 0.5rem; line-height: 1.25; max-width: 96px; }
+    .po-stamp-brand { font-size: var(--font-size-mini); font-weight: 900; letter-spacing: 0.1em; margin-top: 0.2rem; }
+    .po-stamp-name { font-size: var(--font-size-micro); font-weight: 800; border-top: 1px solid var(--color-seal-blue); margin-top: 0.2rem; padding-top: 0.2rem; }
+    .po-stamp-addr { font-size: var(--font-size-nano); line-height: 1.25; max-width: 96px; }
     .summary-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
     }
 
     .summary-header-left {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: var(--space-3xs);
     }
 
     .summary-header-actions {
@@ -907,10 +914,10 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     .summary-clear-btn {
       width: 24px;
       height: 24px;
-      border-radius: 50%;
+      border-radius: var(--radius-circle);
       border: none;
       background: rgba(255,255,255,0.22);
-      color: #fff;
+      color: var(--text-white);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -921,69 +928,69 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       &:hover { background: rgba(255,80,80,0.4); }
     }
 
-    .summary-date-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
-    .summary-date { font-size: 1.15rem; font-weight: 800; margin-top: 0.1rem; }
-    .summary-row { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-top: 1px solid rgba(255,255,255,0.15); font-size: 0.8rem; }
+    .summary-date-label { font-size: var(--font-size-mini); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+    .summary-date { font-size: var(--font-size-title-md); font-weight: 800; margin-top: 0.1rem; }
+    .summary-row { display: flex; align-items: center; justify-content: space-between; padding: var(--space-sm) 0; border-top: 1px solid rgba(255,255,255,0.15); font-size: var(--font-size-label); }
     .summary-label { opacity: 0.85; }
-    .summary-value { font-weight: 700; font-size: 0.9rem; }
-    .summary-bar-wrap { display: flex; align-items: center; gap: 0.5rem; }
+    .summary-value { font-weight: 700; font-size: var(--font-size-body-sm); }
+    .summary-bar-wrap { display: flex; align-items: center; gap: var(--space-sm); }
     .summary-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.3); border-radius: 3px; overflow: hidden; }
     .summary-bar-fill { height: 100%; background: white; border-radius: 3px; transition: width 0.4s ease; }
 
-    .registry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .registry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl); }
 
     .reg-card {
-      background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem;
-      display: flex; flex-direction: column; gap: 0.75rem; transition: box-shadow 0.15s ease, border-color 0.15s ease;
-      &:hover:not(.add-card) { border-color: #a7f3d0; box-shadow: 0 4px 12px rgba(0,121,107,0.08); }
+      background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-lg);
+      display: flex; flex-direction: column; gap: var(--space-md); transition: box-shadow 0.15s ease, border-color 0.15s ease;
+      &:hover:not(.add-card) { border-color: var(--color-primary-ring); box-shadow: 0 4px 12px rgba(0,121,107,0.08); }
     }
 
     .reg-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
 
     .reg-avatar {
-      width: 44px; height: 44px; background: linear-gradient(135deg, #00796b, #0ea99b);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 0.875rem; font-weight: 700; color: white;
+      width: 44px; height: 44px; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+      border-radius: var(--radius-circle); display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-base); font-weight: 700; color: white;
     }
 
     .vehicle-plate-badge {
-      background: #fef3c7; color: #92400e; font-size: 0.875rem; font-weight: 800;
-      padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #fde68a;
+      background: var(--status-pending-bg); color: var(--status-pending-text); font-size: var(--font-size-base); font-weight: 800;
+      padding: 0.3rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--status-warning-border);
     }
 
-    .reg-card-actions { display: flex; gap: 0.15rem; }
+    .reg-card-actions { display: flex; gap: var(--space-3xs); }
 
     .reg-action-btn {
       width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
-      border: none; background: transparent; border-radius: 5px; cursor: pointer; color: #9ca3af; transition: var(--transition-ui);
+      border: none; background: transparent; border-radius: 5px; cursor: pointer; color: var(--text-light); transition: var(--transition-ui);
       svg { width: 13px; height: 13px; }
-      &:hover { background: #f3f4f6; color: #374151; }
-      &.danger:hover { background: #fee2e2; color: #b91c1c; }
+      &:hover { background: var(--bg-gray); color: var(--text-dark); }
+      &.danger:hover { background: var(--color-danger-bg); color: var(--color-danger-dark); }
     }
 
     .reg-info {
-      .reg-name { font-size: 0.875rem; font-weight: 700; color: #1f2937; margin-bottom: 0.2rem; }
-      .reg-detail { font-size: 0.75rem; color: #6b7280; word-break: break-all; }
+      .reg-name { font-size: var(--font-size-base); font-weight: 700; color: var(--text-main); margin-bottom: 0.2rem; }
+      .reg-detail { font-size: var(--font-size-xs); color: var(--text-muted); word-break: break-all; }
     }
 
-    .reg-badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 20px; background: #e8f5f2; color: #00796b; }
+    .reg-badge { display: inline-block; font-size: var(--font-size-mini); font-weight: 700; padding: var(--space-3xs) 0.55rem; border-radius: var(--radius-5xl); background: var(--color-primary-pale); color: var(--color-primary); }
 
     .add-card {
-      border-style: dashed; align-items: center; justify-content: center; cursor: pointer; min-height: 130px; background: #fafbfc;
-      &:hover { background: #f0fdf9; border-color: #00796b; }
+      border-style: dashed; align-items: center; justify-content: center; cursor: pointer; min-height: 130px; background: var(--bg-header);
+      &:hover { background: var(--color-primary-subtle); border-color: var(--color-primary); }
     }
 
     .add-icon {
-      width: 36px; height: 36px; background: #e8f5f2; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; color: #00796b; margin-bottom: 0.5rem;
+      width: 36px; height: 36px; background: var(--color-primary-pale); border-radius: var(--radius-circle); display: flex; align-items: center;
+      justify-content: center; color: var(--color-primary); margin-bottom: var(--space-sm);
       svg { width: 18px; height: 18px; }
     }
 
-    .add-label { font-size: 0.75rem; color: #6b7280; text-align: center; }
+    .add-label { font-size: var(--font-size-xs); color: var(--text-muted); text-align: center; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(3px);
-      z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+      z-index: 1000; display: flex; align-items: center; justify-content: center; padding: var(--space-2xl);
       animation: fadeInBd 0.15s ease;
     }
 
@@ -994,7 +1001,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       border-radius: var(--radius-lg);
       width: 100%;
       max-width: 480px;
-      padding: 1.75rem;
+      padding: var(--space-3xl);
       box-shadow: var(--shadow-2xl);
       animation: slideUpMd 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       max-height: 90vh;
@@ -1012,39 +1019,39 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       font-size: var(--heading-modal-size);
       font-weight: var(--heading-modal-weight);
       color: var(--text-slate-900);
-      margin-bottom: 0.25rem;
+      margin-bottom: var(--space-2xs);
     }
     .modal-sub {
       font-size: var(--font-size-base);
       color: var(--text-muted);
-      margin-bottom: 1.25rem;
+      margin-bottom: var(--space-xl);
     }
 
     .modal-section-label {
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 700;
       color: var(--color-primary-dark);
       border-bottom: 1px solid var(--border-light);
       padding-bottom: 0.4rem;
-      margin-bottom: 0.75rem;
+      margin-bottom: var(--space-md);
     }
 
     .form-field { margin-bottom: 0.9rem; }
 
     .form-label {
       display: block;
-      font-size: 0.8rem;
+      font-size: var(--font-size-label);
       font-weight: 600;
       color: var(--text-slate-800);
-      margin-bottom: 0.35rem;
+      margin-bottom: var(--space-xs);
     }
 
     .form-input {
       width: 100%;
       border: 1px solid var(--border-medium);
       border-radius: var(--radius-md);
-      padding: 0.55rem 0.75rem;
-      font-size: 0.8125rem;
+      padding: 0.55rem var(--space-md);
+      font-size: var(--font-size-sm);
       color: var(--text-primary);
       background: var(--bg-card);
       outline: none;
@@ -1062,14 +1069,14 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     .form-textarea { resize: vertical; min-height: 70px; }
 
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
 
     .modal-footer {
       display: flex;
       justify-content: flex-end;
       gap: 0.65rem;
-      margin-top: 1.25rem;
-      padding-top: 1rem;
+      margin-top: var(--space-xl);
+      padding-top: var(--space-lg);
       border-top: 1px solid var(--border-light);
     }
 
@@ -1079,7 +1086,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       color: var(--text-secondary);
       border: 1px solid var(--border-medium);
       border-radius: var(--radius-sm);
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -1092,12 +1099,12 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
     }
 
     .btn-save {
-      padding: 0.55rem 1.25rem;
+      padding: 0.55rem var(--space-xl);
       background: var(--color-primary);
       color: var(--bg-card);
       border: none;
       border-radius: var(--radius-sm);
-      font-size: 0.775rem;
+      font-size: var(--font-size-label-sm);
       font-weight: var(--font-weight-bold);
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -1146,11 +1153,12 @@ export class TravelOrderComponent {
       if (t !== this.activeTab()) this.sections.switch(TAB_ORDER, this.activeTab(), t, () => this.activeTab.set(t));
     });
 
-  readonly crumbs = computed<Crumb[]>(() => [
-    { label: 'Dashboards', route: '/portal' },
-    { label: 'Travel Order', action: () => this.setTab('travel-records') },
-    { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }
-  ]);
+  /** On the first tab the module itself is the current page; elsewhere "Travel Order" links back to that first tab. */
+  readonly crumbs = computed<Crumb[]>(() => {
+    const trail: Crumb[] = [{ label: 'Dashboards', route: '/portal' }];
+    if (this.activeTab() === 'travel-records') return [...trail, { label: 'Travel Order' }];
+    return [...trail, { label: 'Travel Order', action: () => this.setTab('travel-records') }, { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }];
+  });
 
   /* ─── Today ─── */
   private readonly localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

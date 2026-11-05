@@ -7,7 +7,7 @@
   background-color: var(--bg-secondary);
   position: relative;
   overflow: hidden;
-  padding: 1.5rem;
+  padding: var(--space-2xl);
 }
 
 .ambient-glow {
@@ -41,13 +41,13 @@
   border-radius: var(--radius-4xl);
   box-shadow: var(--shadow-card-elevated);
   border: 1px solid var(--border-slate);
-  padding: 2.5rem;
+  padding: var(--space-5xl);
   text-align: center;
   animation: fadeIn 0.25s ease-out;
 
   .brand-badge {
     display: inline-flex;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--space-xl);
 
     .diamond-icon {
       width: 36px;
@@ -64,7 +64,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--space-xl);
 
     svg {
       width: 32px;
@@ -76,14 +76,14 @@
     font-size: var(--font-size-title-lg);
     font-weight: var(--font-weight-bold);
     color: var(--text-slate-900);
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-sm);
   }
 
   .card-subtitle {
     font-size: var(--font-size-base);
     color: var(--text-secondary);
     line-height: var(--line-height-normal);
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-sm);
 
     strong {
       color: var(--text-slate-900);
@@ -94,7 +94,7 @@
     font-size: var(--font-size-sm);
     color: var(--text-slate-muted);
     line-height: var(--line-height-normal);
-    margin-bottom: 1.75rem;
+    margin-bottom: var(--space-3xl);
   }
 }
 
@@ -102,9 +102,9 @@
   background: var(--bg-muted);
   border: 1px solid var(--border-slate);
   border-radius: var(--radius-xl);
-  padding: 1rem 1.25rem;
+  padding: var(--space-lg) var(--space-xl);
   text-align: left;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-2xl);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -128,7 +128,7 @@
     .badge-pending {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: var(--space-xs);
       background: var(--status-warning-bg);
       color: var(--status-warning-dark);
       padding: 0.2rem 0.6rem;
@@ -147,27 +147,27 @@
 }
 
 .feedback-alert {
-  padding: 0.75rem 1rem;
+  padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
   background: var(--color-primary-mint-light);
   border: 1px solid var(--status-active-border);
   color: var(--status-active-text);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-xl);
 }
 
 .button-group {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-md);
 
   .btn-refresh {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: var(--space-sm);
   }
 
   .btn-secondary {

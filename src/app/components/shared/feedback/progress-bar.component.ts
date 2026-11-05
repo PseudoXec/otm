@@ -27,8 +27,8 @@ import { LoadingService } from '../../../services/loading.service';
       height: 100%;
       transform-origin: left center;
       transition: transform 0.2s ease-out;
-      background: linear-gradient(90deg, var(--color-primary-light, #0ea99b), var(--color-primary, #00796b));
-      box-shadow: 0 0 8px var(--color-primary-light, #0ea99b);
+      background: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
+      box-shadow: 0 0 8px var(--color-primary-light);
     }
     @media (prefers-reduced-motion: reduce) { .pb, .pb-fill { transition: none; } }
   `],

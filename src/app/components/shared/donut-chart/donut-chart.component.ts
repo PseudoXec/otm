@@ -97,7 +97,7 @@ interface SvgSlice {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-xl);
-      padding: 1.5rem;
+      padding: var(--space-2xl);
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
@@ -108,9 +108,9 @@ interface SvgSlice {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1rem;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+      padding-bottom: var(--space-lg);
       border-bottom: 1px solid var(--border-subtle);
 
       h3 {
@@ -137,7 +137,7 @@ interface SvgSlice {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1.5rem;
+      gap: var(--space-2xl);
       flex: 1;
     }
 
@@ -159,21 +159,21 @@ interface SvgSlice {
     .center-count {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
-      font-size: 1.6rem;
+      font-size: var(--font-size-3xl);
       font-weight: 800;
       fill: var(--text-slate-900);
     }
     .center-label {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
-      font-size: 0.72rem;
+      font-size: var(--font-size-caption);
       font-weight: 500;
       fill: var(--text-muted);
     }
     .center-sub {
       transform: rotate(90deg);
       transform-origin: 100px 100px;
-      font-size: 0.72rem;
+      font-size: var(--font-size-caption);
       font-weight: 700;
       fill: var(--color-primary);
     }
@@ -189,7 +189,7 @@ interface SvgSlice {
     .legend-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.25rem 1rem;
+      gap: var(--space-2xs) var(--space-lg);
       width: 100%;
     }
 
@@ -198,7 +198,7 @@ interface SvgSlice {
       align-items: center;
       gap: 0.6rem;
       min-width: 0;
-      padding: 0.5rem 0.65rem;
+      padding: var(--space-sm) 0.65rem;
       border-radius: var(--radius-md);
       font-size: var(--font-size-sm);
       color: var(--text-gray-600);
@@ -223,7 +223,7 @@ interface SvgSlice {
 
     /* Wide panel: ring on the left, legend as a list on the right */
     @container (min-width: 560px) {
-      .chart-content { flex-direction: row; align-items: center; gap: 2.5rem; }
+      .chart-content { flex-direction: row; align-items: center; gap: var(--space-5xl); }
       .legend-grid { grid-template-columns: 1fr; flex: 1; align-content: center; }
       .chart-empty { text-align: left; }
     }

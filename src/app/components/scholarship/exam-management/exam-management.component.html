@@ -5,7 +5,7 @@
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'list'">
     <!-- 4 KPI Stat Cards -->
-    <div class="counter-cards-grid">
+    <div class="counter-cards-grid counter-cards-grid--4">
       <app-stat-card title="Total Exam Takers" [value]="totalExamTakers()"></app-stat-card>
       <app-stat-card title="No. of Batches"    [value]="totalBatches()"></app-stat-card>
       <app-stat-card title="Passed"            [value]="totalPassed()"></app-stat-card>
@@ -72,7 +72,7 @@
       </div>
 
       <button type="button" class="btn-teal-primary" (click)="openScheduleExam()">
-        <span class="plus-icon">+</span> SCHEDULE EXAM
+        <span class="plus-icon">+</span> Schedule Exam
       </button>
     </div>
 
@@ -105,32 +105,9 @@
               </td>
               <td class="text-center" (click)="$event.stopPropagation()">
                 <div class="action-btn-group">
-                  <!-- Teal Eye Action -->
-                  <button
-                    type="button"
-                    class="btn-icon view-eye"
-                    (click)="openExamDetail(exam)"
-                    title="View Batches & Candidates"
-                   aria-label="View Batches & Candidates">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                  </button>
-
-                  <!-- Red Trash Action -->
-                  <button
-                    type="button"
-                    class="btn-icon delete-trash"
-                    (click)="deleteExam(exam, $event)"
-                    title="Delete Exam"
-                   aria-label="Delete Exam">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                      <line x1="10" y1="11" x2="10" y2="17"></line>
-                      <line x1="14" y1="11" x2="14" y2="17"></line>
-                    </svg>
+                  <button type="button" class="btn-pill-teal" (click)="openExamDetail(exam)">Batches</button>
+                  <button type="button" class="icon-btn" (click)="openExamView(exam, $event)" title="View details" [attr.aria-label]="'View ' + exam.examName">
+                    <app-icon name="eye"></app-icon>
                   </button>
                 </div>
               </td>
@@ -165,7 +142,6 @@
   <!-- 2. EXAM DETAIL / BATCHES DRILL-DOWN VIEW                     -->
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'detail'">
-    <app-breadcrumbs class="drill-crumbs" [items]="examCrumbs()"></app-breadcrumbs>
 
     <!-- Exam Overview Card -->
     <div class="exam-detail-header-card">
@@ -193,7 +169,7 @@
 
       <div class="detail-actions-right">
         <button type="button" class="btn-teal-primary" (click)="openAddBatch()">
-          <span class="plus-icon">+</span> CREATE EXAM BATCH
+          <span class="plus-icon">+</span> Create Exam Batch
         </button>
       </div>
     </div>
@@ -223,17 +199,12 @@
               <td>{{ b.batch.assignedCount }}</td>
               <td>{{ b.batch.presentCount }}</td>
               <td><app-badge [label]="b.batch.status"></app-badge></td>
-              <td class="text-center">
+              <td class="text-center row-actions-full">
                 <div class="action-btn-group">
                   <button type="button" class="btn-pill-teal" (click)="openAssignApplicants(b.batch)">Assign</button>
                   <button type="button" class="btn-pill-teal" (click)="openBatchResults(b.batch)">Results</button>
-                  <button type="button" class="btn-icon delete-trash" (click)="deleteBatch(b.batch, $event)" title="Delete Exam Batch" aria-label="Delete Exam Batch">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                      <line x1="10" y1="11" x2="10" y2="17"></line>
-                      <line x1="14" y1="11" x2="14" y2="17"></line>
-                    </svg>
+                  <button type="button" class="icon-btn" (click)="openBatchView(b.batch, $event)" title="View details" [attr.aria-label]="'View ' + b.batch.batchName">
+                    <app-icon name="eye"></app-icon>
                   </button>
                 </div>
               </td>
@@ -264,8 +235,8 @@
   <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeScheduleExam()">
     <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeScheduleExam()">
       <div class="modal-top-header">
-        <h2 class="modal-main-title">Schedule Exam</h2>
-        <p class="modal-sub-title">Set up a new qualifying exam for scholars</p>
+        <h2 class="modal-main-title">{{ editingExam() ? 'Edit Exam' : 'Schedule Exam' }}</h2>
+        <p class="modal-sub-title">{{ editingExam() ? 'Update this exam\'s details' : 'Set up a new qualifying exam for scholars' }}</p>
       </div>
 
       <div class="modal-divider"></div>
@@ -320,7 +291,7 @@
             Cancel
           </button>
           <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            Schedule Exam
+            {{ editingExam() ? 'Save Changes' : 'Schedule Exam' }}
           </button>
         </div>
       </form>
@@ -333,8 +304,8 @@
   <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
     <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAddBatch()">
       <div class="modal-top-header">
-        <h2 class="modal-main-title">Add Exam Batch</h2>
-        <p class="modal-sub-title">Add a new exam batch under &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
+        <h2 class="modal-main-title">{{ editingBatch() ? 'Edit Exam Batch' : 'Add Exam Batch' }}</h2>
+        <p class="modal-sub-title">{{ editingBatch() ? 'Update this batch under' : 'Add a new exam batch under' }} &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
       </div>
 
       <div class="modal-divider"></div>
@@ -387,7 +358,7 @@
             Cancel
           </button>
           <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            Add Batch
+            {{ editingBatch() ? 'Save Changes' : 'Add Batch' }}
           </button>
         </div>
       </form>
@@ -547,50 +518,38 @@
           </div>
         </div>
 
-        <div class="results-table-container">
-          <table class="meap-table">
-            <thead>
-              <tr>
-                <th scope="col">Applicant Name</th>
-                <th scope="col">School / Barangay</th>
-                <th scope="col">Attendance</th>
-                <th scope="col">Score</th>
-                <th scope="col">Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let att of filteredAttendees()">
-                <td class="font-bold cell-dark">{{ att.applicantName }}</td>
-                <td>
-                  {{ att.school }} ({{ att.barangay }})
-                  <span class="cell-sub">{{ att.applicantBatchName }}</span>
-                </td>
-                <td>
-                  <app-toggle-group
-                    [options]="attendanceToggleOptions"
-                    [value]="att.status"
-                    (valueChange)="toggleAttendeeStatus(att, $event)"
-                  ></app-toggle-group>
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    [attr.aria-label]="'Score for ' + att.applicantName"
-                    [ngModel]="att.score"
-                    (ngModelChange)="onScoreChange(att, $event)"
-                    [disabled]="att.status !== 'Present'"
-                    min="0"
-                    max="100"
-                    class="score-number-input"
-                  />
-                </td>
-                <td>
-                  <app-badge [label]="att.remarks"></app-badge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <ul class="result-list">
+          <li class="result-row" *ngFor="let att of filteredAttendees()">
+            <div class="result-who">
+              <span class="result-name">{{ att.applicantName }}</span>
+              <span class="result-sub">{{ att.school }} ({{ att.barangay }}) · {{ att.applicantBatchName }}</span>
+            </div>
+            <app-badge class="result-remarks" [label]="att.remarks"></app-badge>
+            <div class="result-field result-attendance">
+              <span class="result-label">Attendance</span>
+              <app-toggle-group
+                class="result-toggle"
+                [options]="attendanceToggleOptions"
+                [value]="att.status"
+                (valueChange)="toggleAttendeeStatus(att, $event)"
+              ></app-toggle-group>
+            </div>
+            <div class="result-field result-score">
+              <span class="result-label">Score</span>
+              <input
+                type="number"
+                [attr.aria-label]="'Score for ' + att.applicantName"
+                [ngModel]="att.score"
+                (ngModelChange)="onScoreChange(att, $event)"
+                [disabled]="att.status !== 'Present'"
+                min="0"
+                max="100"
+                class="score-number-input"
+              />
+            </div>
+          </li>
+          <li class="result-empty" *ngIf="filteredAttendees().length === 0">No applicants match your search.</li>
+        </ul>
       </div>
 
       <div class="modal-divider"></div>
@@ -605,5 +564,33 @@
       </div>
     </div>
   </div>
+
+  <!-- ============================================================ -->
+  <!-- VIEW DETAILS: EXAM + EXAM BATCH                              -->
+  <!-- ============================================================ -->
+  <app-record-modal
+    [isOpen]="!!viewExam()"
+    [title]="viewExam()?.examName ?? 'Exam'"
+    subtitle="Exam schedule"
+    [fields]="viewExamFields()"
+    (closed)="closeExamView()"
+    (edit)="editViewedExam()"
+    (remove)="deleteViewedExam()"
+  >
+    <button primary type="button" class="btn-primary" (click)="openViewedExamBatches()">View batches</button>
+  </app-record-modal>
+
+  <app-record-modal
+    [isOpen]="!!viewBatch()"
+    [title]="viewBatch()?.batchName ?? 'Batch'"
+    [subtitle]="'Exam batch under ' + (selectedExam()?.examName ?? 'this exam')"
+    [fields]="viewBatchFields()"
+    (closed)="closeBatchView()"
+    (edit)="editViewedBatch()"
+    (remove)="deleteViewedBatch()"
+  >
+    <button primary type="button" class="btn-secondary" (click)="assignViewedBatch()">Assign</button>
+    <button primary type="button" class="btn-primary" (click)="resultsViewedBatch()">Results</button>
+  </app-record-modal>
 
 </div>

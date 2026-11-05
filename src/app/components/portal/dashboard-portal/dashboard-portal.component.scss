@@ -9,7 +9,7 @@
 .portal-header {
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-slate);
-  padding: 1rem 2rem;
+  padding: var(--space-lg) var(--space-4xl);
 
   .portal-header-content {
     max-width: 1200px;
@@ -56,7 +56,7 @@
   .user-meta-group {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: var(--space-xl);
 
     .user-info {
       display: flex;
@@ -98,10 +98,10 @@
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
-  padding: 3rem 2rem;
+  padding: var(--space-6xl) var(--space-4xl);
 
   .portal-hero {
-    margin-bottom: 2.5rem;
+    margin-bottom: var(--space-5xl);
     text-align: center;
 
     .hero-title {
@@ -109,7 +109,7 @@
       font-weight: var(--font-weight-extrabold);
       color: var(--text-slate-900);
       letter-spacing: -0.02em;
-      margin-bottom: 0.5rem;
+      margin-bottom: var(--space-sm);
     }
 
     .hero-subtitle {
@@ -122,14 +122,14 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.75rem;
+  gap: var(--space-3xl);
 }
 
 .dashboard-card {
   background: var(--bg-card);
   border: 1px solid var(--border-slate);
   border-radius: var(--radius-2xl);
-  padding: 1.75rem;
+  padding: var(--space-3xl);
   display: flex;
   flex-direction: column;
   transition: var(--transition-ui);
@@ -150,7 +150,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--space-xl);
 
     .dash-icon-box {
       width: 48px;
@@ -178,7 +178,7 @@
       font-weight: var(--font-weight-bold);
       text-transform: uppercase;
       letter-spacing: 0.02em;
-      padding: 0.25rem 0.6rem;
+      padding: var(--space-2xs) 0.6rem;
       border-radius: var(--radius-full);
       background: var(--bg-secondary);
       color: var(--text-slate-muted);
@@ -194,7 +194,7 @@
     font-size: var(--font-size-title-md);
     font-weight: var(--font-weight-bold);
     color: var(--text-slate-900);
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-sm);
   }
 
   .dash-card-desc {
@@ -202,12 +202,12 @@
     color: var(--text-slate-muted);
     line-height: var(--line-height-normal);
     flex: 1;
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--space-2xl);
   }
 
   .card-footer {
     border-top: 1px solid var(--bg-secondary);
-    padding-top: 1rem;
+    padding-top: var(--space-lg);
 
     .action-link {
       font-size: var(--font-size-base);
@@ -231,7 +231,7 @@
   align-items: center;
   justify-content: center;
   z-index: 100;
-  padding: 1.5rem;
+  padding: var(--space-2xl);
   animation: fadeIn 0.15s ease-out;
 }
 
@@ -247,7 +247,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.25rem 1.5rem;
+    padding: var(--space-xl) var(--space-2xl);
     border-bottom: 1px solid var(--bg-secondary);
 
     .modal-title {
@@ -259,7 +259,7 @@
     .btn-close-modal {
       font-size: var(--font-size-2xl);
       color: var(--text-slate-light);
-      padding: 0.2rem 0.5rem;
+      padding: 0.2rem var(--space-sm);
 
       &:hover {
         color: var(--text-slate-900);
@@ -268,7 +268,7 @@
   }
 
   .modal-body {
-    padding: 1.5rem;
+    padding: var(--space-2xl);
 
     .figma-status-badge {
       display: inline-block;
@@ -276,15 +276,15 @@
       color: var(--color-info-cobalt);
       font-size: var(--font-size-sm);
       font-weight: var(--font-weight-semibold);
-      padding: 0.35rem 0.75rem;
+      padding: var(--space-xs) var(--space-md);
       border-radius: var(--radius-sm);
-      margin-bottom: 1rem;
+      margin-bottom: var(--space-lg);
     }
 
     .modal-text {
       font-size: var(--font-size-base);
       color: var(--text-slate-800);
-      margin-bottom: 0.5rem;
+      margin-bottom: var(--space-sm);
       line-height: var(--line-height-normal);
     }
 
@@ -298,7 +298,7 @@
   .modal-footer {
     display: flex;
     justify-content: flex-end;
-    padding: 1rem 1.5rem;
+    padding: var(--space-lg) var(--space-2xl);
     background: var(--bg-header);
     border-top: 1px solid var(--bg-secondary);
   }
@@ -324,7 +324,7 @@
 .portal-main .portal-hero {
   text-align: left;
   display: grid;
-  gap: 1rem;
+  gap: var(--space-lg);
   margin: 0;
   .hero-title {
     font-size: clamp(2.4rem, 1.4rem + 4.6vw, 4.6rem);
@@ -348,7 +348,7 @@
   position: relative;
   display: grid;
   grid-template-columns: clamp(2.75rem, 8vw, 4.5rem) minmax(0, 1fr);
-  column-gap: 0.5rem;
+  column-gap: var(--space-sm);
   background: transparent;
   border: 0;
   border-bottom: 1px solid rgba(0, 77, 64, 0.16);
@@ -382,8 +382,8 @@
   }
   isolation: isolate;
 
-  .dash-card-title { font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.7rem); font-weight: 560; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
-  .card-footer { border-top: 0; padding-top: 0.5rem; .action-link { display: inline-block; transition: transform var(--dur-base) var(--ease-out-expo); } }
+  .dash-card-title { font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.7rem); font-weight: 560; letter-spacing: -0.02em; margin: var(--space-sm) 0 var(--space-2xs); }
+  .card-footer { border-top: 0; padding-top: var(--space-sm); .action-link { display: inline-block; transition: transform var(--dur-base) var(--ease-out-expo); } }
 
   &:hover, &:focus-visible {
     box-shadow: inset 3px 0 0 var(--color-primary);
@@ -431,7 +431,7 @@
   aspect-ratio: 1;
   right: -12vw;
   top: -18vh;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: radial-gradient(closest-side, rgba(255, 241, 0, 0.3), transparent 72%);
   translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
 }
@@ -451,15 +451,15 @@
 .portal-user-bar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-md);
 }
 .portal-avatar-btn {
-  width: 42px; height: 42px; border-radius: 50%;
-  border: 2px solid var(--color-primary-ring, #a7f3d0);
+  width: 42px; height: 42px; border-radius: var(--radius-circle);
+  border: 2px solid var(--color-primary-ring);
   overflow: hidden; cursor: pointer; padding: 0;
-  background: var(--color-primary-subtle, #e8f5f2);
+  background: var(--color-primary-subtle);
   flex-shrink: 0; transition: border-color 0.15s ease;
-  &:hover { border-color: var(--color-primary, #00796b); }
+  &:hover { border-color: var(--color-primary); }
 }
 .portal-avatar-img {
   width: 100%; height: 100%; object-fit: cover; display: block;
@@ -467,107 +467,122 @@
 .portal-avatar-initials {
   width: 100%; height: 100%; display: flex;
   align-items: center; justify-content: center;
-  font-size: 0.8rem; font-weight: 800;
-  color: var(--color-primary, #00796b);
+  font-size: var(--font-size-label); font-weight: 800;
+  color: var(--color-primary);
 }
 .portal-user-info {
   display: flex; flex-direction: column; gap: 0.1rem;
 }
 .portal-user-name {
-  font-size: 0.875rem; font-weight: 700;
-  color: var(--text-main, #1f2937);
+  font-size: var(--font-size-base); font-weight: 700;
+  color: var(--text-main);
 }
 .portal-user-role {
-  font-size: 0.72rem; color: var(--color-primary, #00796b); font-weight: 600;
+  font-size: var(--font-size-caption); color: var(--color-primary); font-weight: 600;
 }
 .portal-signout-btn {
   padding: 0.4rem 0.9rem;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 7px; background: transparent;
-  font-size: 0.775rem; font-weight: 600;
-  color: var(--text-secondary, #6b7280);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-base); background: transparent;
+  font-size: var(--font-size-label-sm); font-weight: 600;
+  color: var(--text-secondary);
   cursor: pointer; transition: background 0.15s ease;
-  &:hover { background: var(--bg-hover, #f3f4f6); }
+  &:hover { background: var(--bg-hover); }
 }
 
 /* Profile modal */
 .profile-modal-backdrop {
   position: fixed; inset: 0; z-index: 2000;
   background: rgba(15,23,42,0.5); backdrop-filter: blur(3px);
-  display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  display: flex; align-items: center; justify-content: center; padding: var(--space-2xl);
 }
 .profile-modal-panel {
-  background: var(--bg-card, #fff); border-radius: 16px;
-  width: 100%; max-width: 440px; padding: 1.75rem;
+  background: var(--bg-card); border-radius: var(--radius-3xl);
+  width: 100%; max-width: 440px; padding: var(--space-3xl);
   box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
   max-height: 90vh; overflow-y: auto;
 }
 .profile-modal-title {
-  font-size: 1.1rem; font-weight: 800;
-  color: var(--text-main, #1f2937); margin: 0 0 1.25rem;
+  font-size: var(--font-size-title-2xs); font-weight: 800;
+  color: var(--text-main); margin: 0 0 var(--space-xl);
 }
 .profile-avatar-section {
   display: flex; flex-direction: column;
-  align-items: center; gap: 0.5rem; margin-bottom: 1.25rem;
+  align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xl);
 }
 .profile-avatar-wrap { position: relative; width: 80px; height: 80px; }
 .profile-avatar-img {
-  width: 80px; height: 80px; border-radius: 50%;
-  object-fit: cover; border: 3px solid var(--color-primary-ring, #a7f3d0);
+  width: 80px; height: 80px; border-radius: var(--radius-circle);
+  object-fit: cover; border: 3px solid var(--color-primary-ring);
 }
 .profile-avatar-placeholder {
-  width: 80px; height: 80px; border-radius: 50%;
-  background: var(--color-primary-subtle, #e8f5f2);
-  border: 3px solid var(--color-primary-ring, #a7f3d0);
+  width: 80px; height: 80px; border-radius: var(--radius-circle);
+  background: var(--color-primary-subtle);
+  border: 3px solid var(--color-primary-ring);
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.5rem; font-weight: 800; color: var(--color-primary, #00796b);
+  font-size: var(--font-size-3xl); font-weight: 800; color: var(--color-primary);
 }
 .profile-avatar-upload {
-  position: absolute; inset: 0; border-radius: 50%;
+  position: absolute; inset: 0; border-radius: var(--radius-circle);
   background: rgba(0,0,0,0.42); display: flex;
   align-items: center; justify-content: center;
-  color: #fff; opacity: 0; cursor: pointer;
+  color: var(--text-white); opacity: 0; cursor: pointer;
   transition: opacity 0.15s ease;
 }
 .profile-avatar-wrap:hover .profile-avatar-upload { opacity: 1; }
-.profile-avatar-hint { font-size: 0.72rem; color: var(--text-muted, #9ca3af); }
+.profile-avatar-hint { font-size: var(--font-size-caption); color: var(--text-muted); }
 .profile-field { margin-bottom: 0.9rem; }
 .profile-label {
-  display: block; font-size: 0.8rem; font-weight: 600;
-  color: #374151; margin-bottom: 0.3rem;
+  display: block; font-size: var(--font-size-label); font-weight: 600;
+  color: var(--text-dark); margin-bottom: 0.3rem;
 }
 .profile-readonly {
-  font-size: 0.8125rem; color: #6b7280;
-  background: #f9fafb; border: 1px solid #e5e7eb;
-  border-radius: 8px; padding: 0.5rem 0.75rem;
+  font-size: var(--font-size-sm); color: var(--text-muted);
+  background: var(--bg-alt); border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); padding: var(--space-sm) var(--space-md);
 }
 .profile-input {
-  width: 100%; border: 1px solid #e5e7eb; border-radius: 8px;
-  padding: 0.55rem 0.75rem; font-size: 0.8125rem;
-  color: #1f2937; background: #fff; outline: none;
+  width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-md);
+  padding: 0.55rem var(--space-md); font-size: var(--font-size-sm);
+  color: var(--text-main); background: var(--bg-card); outline: none;
   font-family: inherit; box-sizing: border-box;
   transition: border-color 0.15s ease;
-  &:focus { border-color: #00796b; box-shadow: 0 0 0 2px rgba(0,121,107,0.15); }
+  &:focus { border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(0,121,107,0.15); }
 }
 .profile-error {
-  font-size: 0.8rem; color: #b91c1c;
-  font-weight: 600; margin: 0 0 0.75rem;
+  font-size: var(--font-size-label); color: var(--color-danger-dark);
+  font-weight: 600; margin: 0 0 var(--space-md);
 }
 .profile-modal-footer {
   display: flex; justify-content: flex-end; gap: 0.65rem;
-  margin-top: 1.25rem; padding-top: 1rem;
-  border-top: 1px solid #f3f4f6;
+  margin-top: var(--space-xl); padding-top: var(--space-lg);
+  border-top: 1px solid var(--bg-gray);
 }
 .profile-btn-cancel {
   padding: 0.55rem 1.1rem; background: transparent;
-  color: #6b7280; border: 1px solid #e5e7eb;
-  border-radius: 7px; font-size: 0.775rem;
+  color: var(--text-muted); border: 1px solid var(--border-color);
+  border-radius: var(--radius-base); font-size: var(--font-size-label-sm);
   font-weight: 700; cursor: pointer;
-  &:hover { background: #f3f4f6; }
+  &:hover { background: var(--bg-gray); }
 }
 .profile-btn-save {
-  padding: 0.55rem 1.25rem; background: #00796b;
-  color: #fff; border: none; border-radius: 7px;
-  font-size: 0.775rem; font-weight: 700; cursor: pointer;
-  &:hover { background: #00695c; }
+  padding: 0.55rem var(--space-xl); background: var(--color-primary);
+  color: var(--text-white); border: none; border-radius: var(--radius-base);
+  font-size: var(--font-size-label-sm); font-weight: 700; cursor: pointer;
+  &:hover { background: var(--color-primary-deeper); }
+}
+
+/* Phone: keep the header on one row (brand left, account right) */
+@media (max-width: 600px) {
+  .portal-header { padding: var(--space-md) var(--space-xl); }
+  .portal-header .portal-header-content { gap: var(--space-md); }
+  .portal-header .brand-group { min-width: 0; flex: 1 1 auto; gap: var(--space-md); }
+  .portal-header .brand-group > div:last-child { min-width: 0; }
+  .portal-header .brand-group .portal-title,
+  .portal-header .brand-group .portal-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .portal-header .brand-group .brand-emblem,
+  .portal-header .brand-group .brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
+  .portal-user-bar { flex-shrink: 0; gap: var(--space-sm); }
+  .portal-user-info { display: none; }
+  .portal-signout-btn { white-space: nowrap; min-height: 2.5rem; padding-inline: var(--space-lg); }
 }

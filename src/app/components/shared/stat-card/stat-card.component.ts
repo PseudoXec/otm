@@ -21,9 +21,9 @@ import { CommonModule } from '@angular/common';
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 1rem;
+      gap: var(--space-lg);
       min-height: 124px;
-      padding: 1.25rem 1.5rem 1.25rem 1.75rem;
+      padding: var(--space-xl) var(--space-2xl) var(--space-xl) var(--space-3xl);
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-xl);
@@ -49,7 +49,7 @@ import { CommonModule } from '@angular/common';
         right: -48px;
         width: 140px;
         height: 140px;
-        border-radius: 50%;
+        border-radius: var(--radius-circle);
         background: radial-gradient(closest-side, var(--color-primary-soft), transparent);
         opacity: 0.9;
         pointer-events: none;
@@ -101,7 +101,12 @@ import { CommonModule } from '@angular/common';
         padding-block: 0.9rem;
       }
       .stat-subtitle { display: none; }
-      .stat-value { font-size: 1.75rem; }
+      .stat-value { font-size: var(--font-size-4xl); }
+    }
+
+    @media (max-width: 600px) {
+      .stat-card { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-xs); min-height: 84px; padding: var(--space-md) var(--space-lg); }
+      .stat-value { font-size: var(--font-size-3xl); }
     }
 
     @media (prefers-reduced-motion: reduce) {
