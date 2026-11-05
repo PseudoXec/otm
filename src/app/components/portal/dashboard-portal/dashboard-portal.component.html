@@ -39,7 +39,7 @@
   </header>
 
   <!-- Main Hero & Grid -->
-  <main class="portal-main">
+  <main class="portal-main" id="main-content" tabindex="-1">
     <div class="portal-hero">
       <h1 class="hero-title reveal-lines">Select a Dashboard</h1>
       <p class="hero-subtitle">
@@ -100,10 +100,10 @@
 
   <!-- Preview Modal for Figma Ready modules -->
   <div class="modal-backdrop" *ngIf="previewModalDashboard() as modalDash" (click)="closePreviewModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card" (click)="$event.stopPropagation()" appDialog (dialogClose)="closePreviewModal()">
       <div class="modal-header">
         <h2 class="modal-title">{{ modalDash.name }}</h2>
-        <button type="button" class="btn-close-modal" (click)="closePreviewModal()">✕</button>
+        <button type="button" class="btn-close-modal" (click)="closePreviewModal()" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
         <div class="figma-status-badge">
@@ -126,7 +126,7 @@
 
   <!-- Profile Edit Modal -->
   <div class="profile-modal-backdrop" *ngIf="showProfile" (click)="closeProfile($event)">
-    <div class="profile-modal-panel" (click)="$event.stopPropagation()"
+    <div class="profile-modal-panel" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeProfileByKey()"
          *ngIf="authService.currentUser() as user">
 
       <!-- Avatar upload -->

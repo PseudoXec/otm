@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
@@ -109,6 +109,13 @@ export class ScholarsComponent implements OnInit {
     this.scholarFilterBatch.set('');
     this.currentPage.set(1);
   }
+
+
+  /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
+  private readonly resetPageOnFilter = effect(() => {
+    this.scholarSearch(); this.scholarFilterBarangay(); this.scholarFilterStatus(); this.scholarFilterBatch();
+    untracked(() => this.currentPage.set(1));
+  });
 
   setPage(page: number): void {
     this.currentPage.set(page);

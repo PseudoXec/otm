@@ -4,7 +4,11 @@ import { SelectEnhanceDirective } from '../shared/select/select-enhance.directiv
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
 import { SidebarComponent, NavItem } from '../shared/sidebar/sidebar.component';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SectionUrlService } from '../../services/section-url.service';
+import { DialogDirective } from '../shared/a11y/dialog.directive';
+import { BreadcrumbsComponent, Crumb } from '../shared/breadcrumbs/breadcrumbs.component';
 import { AuthService } from '../../services/auth.service';
 import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
 import { ToastService } from '../../services/toast.service';
@@ -100,7 +104,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 @Component({
   selector: 'app-scheduling',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, EmptyStateComponent, CommonModule, FormsModule],
+  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="sched-shell">
 
@@ -108,7 +112,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       <app-sidebar [items]="navItems" eyebrow="Scheduling" [activeSection]="activeTab()" (sectionChanged)="setTab($event)"></app-sidebar>
 
       <!-- ══ Main Content ══ -->
-      <main class="sched-main">
+      <main class="sched-main" id="main-content" tabindex="-1">
+        <app-breadcrumbs [items]="crumbs()"></app-breadcrumbs>
 
         <!-- ─── Schedule & Task Tab ─── -->
         <ng-container *ngIf="activeTab() === 'schedule'">
@@ -157,11 +162,11 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
               <table class="task-table">
                 <thead>
                   <tr>
-                    <th>Task</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th scope="col">Task</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -368,7 +373,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
          NEW TASK MODAL
     ══════════════════════════════════════ -->
     <div class="modal-backdrop" *ngIf="showNewTask" (click)="closeNewTask($event)">
-      <div class="modal-panel" id="new-task-modal">
+      <div class="modal-panel" id="new-task-modal" appDialog (dialogClose)="closeNewTask(null)">
         <h2 class="modal-title">{{ editingTaskId ? 'Edit Task' : 'New Task' }}</h2>
 
         <div class="form-field">
@@ -421,7 +426,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
          REGISTER PERSON MODAL
     ══════════════════════════════════════ -->
     <div class="modal-backdrop" *ngIf="showRegisterPerson" (click)="closeRegisterPerson($event)">
-      <div class="modal-panel" id="register-person-modal">
+      <div class="modal-panel" id="register-person-modal" appDialog (dialogClose)="closeRegisterPerson(null)">
         <h2 class="modal-title">{{ editingPersonId ? 'Edit Person' : 'Register Person' }}</h2>
 
         <div class="form-field">
@@ -474,7 +479,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
          CALENDAR DAY PREVIEW MODAL
     ══════════════════════════════════════ -->
     <div class="modal-backdrop" *ngIf="showCalDayPreview" (click)="closeCalDayPreview($event)">
-      <div class="modal-panel" id="cal-day-preview-modal">
+      <div class="modal-panel" id="cal-day-preview-modal" appDialog (dialogClose)="closeCalDayPreview(null)">
         <div class="cal-preview-header">
           <h2 class="modal-title" style="margin-bottom:0">{{ calPreviewLabel }}</h2>
           <button class="cal-preview-close" (click)="closeCalDayPreview(null)" title="Close" aria-label="Close">
@@ -1589,6 +1594,8 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
 export class SchedulingComponent {
   private readonly router = inject(Router);
   private readonly sections = inject(SectionTransitionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly sectionUrl = inject(SectionUrlService);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -1790,8 +1797,31 @@ export class SchedulingComponent {
 
   /* ─── Methods ─── */
   setTab(tab: ActiveTab): void {
-    this.sections.switch(TAB_ORDER, this.activeTab(), tab, () => this.activeTab.set(tab));
+    this.sectionUrl.go(this.route, tab, 'schedule');
   }
+
+  private firstTab = true;
+  /** Follows ?section= so refresh, Back / Forward and shared links all open the right tab. */
+  private readonly followUrl = this.sectionUrl
+    .watch(this.route, TAB_ORDER, 'schedule')
+    .pipe(takeUntilDestroyed())
+    .subscribe((t) => {
+      const tab = t as ActiveTab;
+      this.sectionUrl.setTitle(this.navItems.find((n) => n.id === tab)?.label ?? 'Scheduling');
+      if (this.firstTab) {
+        this.firstTab = false;
+        this.activeTab.set(tab);
+        return;
+      }
+      if (tab !== this.activeTab()) this.sections.switch(TAB_ORDER, this.activeTab(), tab, () => this.activeTab.set(tab));
+    });
+
+  readonly crumbs = computed<Crumb[]>(() => [
+    { label: 'Dashboards', route: '/portal' },
+    { label: 'Scheduling', action: () => this.setTab('schedule') },
+    { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }
+  ]);
+
   setView(v: ViewMode): void {
     this.viewMode.set(v);
   }

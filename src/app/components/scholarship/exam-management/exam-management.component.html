@@ -20,8 +20,7 @@
           class="search-input"
           placeholder="Search info ..."
           [value]="searchQuery()"
-          (input)="searchQuery.set($any($event.target).value)"
-        />
+          (input)="searchQuery.set($any($event.target).value)" aria-label="Search info" />
         <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -32,8 +31,7 @@
         <select
           class="filter-select"
           [value]="filterExam()"
-          (change)="filterExam.set($any($event.target).value)"
-        >
+          (change)="filterExam.set($any($event.target).value)" aria-label="All Exams">
           <option value="All Exams">All Exams</option>
           <option *ngFor="let ex of examSchedules()" [value]="ex.examName">{{ ex.examName }}</option>
         </select>
@@ -54,16 +52,14 @@
           class="date-filter-input"
           [value]="filterDate()"
           (change)="filterDate.set($any($event.target).value)"
-          title="Filter by date scheduled"
-        />
+          title="Filter by date scheduled" aria-label="Filter by date scheduled" />
       </div>
 
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterStatus()"
-          (change)="filterStatus.set($any($event.target).value)"
-        >
+          (change)="filterStatus.set($any($event.target).value)" aria-label="Status">
           <option value="All Status">Status</option>
           <option value="Upcoming">Upcoming</option>
           <option value="In Progress">In Progress</option>
@@ -86,14 +82,14 @@
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Exam Name</th>
-              <th>Date Scheduled</th>
-              <th>Venue</th>
-              <th>No. of Batches</th>
-              <th>Assigned</th>
-              <th>Attendance</th>
-              <th>Results</th>
-              <th class="text-center">Action</th>
+              <th scope="col">Exam Name</th>
+              <th scope="col">Date Scheduled</th>
+              <th scope="col">Venue</th>
+              <th scope="col">No. of Batches</th>
+              <th scope="col">Assigned</th>
+              <th scope="col">Attendance</th>
+              <th scope="col">Results</th>
+              <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -169,16 +165,7 @@
   <!-- 2. EXAM DETAIL / BATCHES DRILL-DOWN VIEW                     -->
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'detail'">
-    <!-- Top Back Arrow Link -->
-    <div class="back-link-wrapper">
-      <button type="button" class="back-nav-btn" (click)="backToExamList()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        <span>Exam Management</span>
-      </button>
-    </div>
+    <app-breadcrumbs class="drill-crumbs" [items]="examCrumbs()"></app-breadcrumbs>
 
     <!-- Exam Overview Card -->
     <div class="exam-detail-header-card">
@@ -217,14 +204,14 @@
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Exam Batch</th>
-              <th>Date Scheduled</th>
-              <th>Time</th>
-              <th>Venue</th>
-              <th>Assigned</th>
-              <th>Present</th>
-              <th>Status</th>
-              <th class="text-center">Action</th>
+              <th scope="col">Exam Batch</th>
+              <th scope="col">Date Scheduled</th>
+              <th scope="col">Time</th>
+              <th scope="col">Venue</th>
+              <th scope="col">Assigned</th>
+              <th scope="col">Present</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -275,7 +262,7 @@
   <!-- MODAL: SCHEDULE EXAM                                         -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeScheduleExam()">
-    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeScheduleExam()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Schedule Exam</h2>
         <p class="modal-sub-title">Set up a new qualifying exam for scholars</p>
@@ -288,13 +275,12 @@
           <!-- Row 1: Exam Name & Date Scheduled -->
           <div class="form-grid-two">
             <div class="form-group">
-              <label class="input-label">Exam Name</label>
+              <label class="input-label" for="fld-8">Exam Name</label>
               <input
                 type="text"
                 formControlName="examName"
                 class="rounded-input"
-                placeholder="e.g. Exam SY 2026-2027"
-              />
+                placeholder="e.g. Exam SY 2026-2027" id="fld-8" />
             </div>
 
             <div class="form-group">
@@ -312,18 +298,17 @@
           <!-- Row 2: Venue & Status -->
           <div class="form-grid-two">
             <div class="form-group">
-              <label class="input-label">Venue</label>
+              <label class="input-label" for="fld-9">Venue</label>
               <input
                 type="text"
                 formControlName="venue"
                 class="rounded-input"
-                placeholder="e.g. Bulwagan ng Victoria"
-              />
+                placeholder="e.g. Bulwagan ng Victoria" id="fld-9" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Passing score</label>
-              <input type="number" formControlName="passingScore" min="1" max="100" class="rounded-input" placeholder="75" />
+              <label class="input-label" for="fld-10">Passing score</label>
+              <input type="number" formControlName="passingScore" min="1" max="100" class="rounded-input" placeholder="75" id="fld-10" />
             </div>
           </div>
         </div>
@@ -346,7 +331,7 @@
   <!-- MODAL: ADD BATCH                                             -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
-    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAddBatch()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Add Exam Batch</h2>
         <p class="modal-sub-title">Add a new exam batch under &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
@@ -359,43 +344,39 @@
           <!-- Row 1: Batch Name, Date Scheduled, Time of Exam (3 Columns) -->
           <div class="form-grid-three">
             <div class="form-group">
-              <label class="input-label">Batch Name</label>
+              <label class="input-label" for="fld-11">Batch Name</label>
               <input
                 type="text"
                 formControlName="batchName"
                 class="rounded-input"
-                placeholder="e.g. Batch 3"
-              />
+                placeholder="e.g. Batch 3" id="fld-11" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Date Scheduled</label>
+              <label class="input-label" for="fld-12">Date Scheduled</label>
               <input
                 type="date"
                 formControlName="dateScheduled"
-                class="rounded-input"
-              />
+                class="rounded-input" id="fld-12" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Time of Exam</label>
+              <label class="input-label" for="fld-13">Time of Exam</label>
               <input
                 type="time"
                 formControlName="timeOfExam"
-                class="rounded-input"
-              />
+                class="rounded-input" id="fld-13" />
             </div>
           </div>
 
           <!-- Row 2: Venue (Full Width) -->
           <div class="form-group">
-            <label class="input-label">Venue</label>
+            <label class="input-label" for="fld-14">Venue</label>
             <input
               type="text"
               formControlName="venue"
               class="rounded-input full-width"
-              placeholder="e.g. Bulwagan ng Victoria"
-            />
+              placeholder="e.g. Bulwagan ng Victoria" id="fld-14" />
           </div>
         </div>
 
@@ -417,7 +398,7 @@
   <!-- MODAL: ASSIGN APPLICANTS                                     -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isAssignModalOpen()" (click)="closeAssignApplicants()">
-    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAssignApplicants()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Assign Applicants</h2>
         <p class="modal-sub-title">
@@ -435,8 +416,7 @@
             class="assign-search-input"
             placeholder="Search eligible applicants ..."
             [value]="assignSearchQuery()"
-            (input)="assignSearchQuery.set($any($event.target).value)"
-          />
+            (input)="assignSearchQuery.set($any($event.target).value)" aria-label="Search eligible applicants" />
           <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -531,7 +511,7 @@
   <!-- MODAL: BATCH RESULTS & ATTENDANCE                            -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isResultsModalOpen()" (click)="closeBatchResults()">
-    <div class="custom-modal-dialog results-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog results-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeBatchResults()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Batch Results &amp; Attendance</h2>
         <p class="modal-sub-title">
@@ -562,8 +542,7 @@
               class="assign-search-input results-search"
               placeholder="Search name or school ..."
               [value]="attendeeSearch()"
-              (input)="attendeeSearch.set($any($event.target).value)"
-            />
+              (input)="attendeeSearch.set($any($event.target).value)" aria-label="Search name or school" />
             <button type="button" class="btn-pill-gray" (click)="markAllPresent()">Mark all present</button>
           </div>
         </div>
@@ -572,11 +551,11 @@
           <table class="meap-table">
             <thead>
               <tr>
-                <th>Applicant Name</th>
-                <th>School / Barangay</th>
-                <th>Attendance</th>
-                <th>Score</th>
-                <th>Remarks</th>
+                <th scope="col">Applicant Name</th>
+                <th scope="col">School / Barangay</th>
+                <th scope="col">Attendance</th>
+                <th scope="col">Score</th>
+                <th scope="col">Remarks</th>
               </tr>
             </thead>
             <tbody>
@@ -596,6 +575,7 @@
                 <td>
                   <input
                     type="number"
+                    [attr.aria-label]="'Score for ' + att.applicantName"
                     [ngModel]="att.score"
                     (ngModelChange)="onScoreChange(att, $event)"
                     [disabled]="att.status !== 'Present'"

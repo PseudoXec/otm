@@ -1,3 +1,4 @@
+import { DialogDirective } from '../../shared/a11y/dialog.directive';
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { DASHBOARDS } from '../../../models/dashboards.config';
 @Component({
   selector: 'app-dashboard-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DialogDirective, CommonModule, FormsModule],
   templateUrl: './dashboard-portal.component.html',
   styleUrls: ['./dashboard-portal.component.scss']
 })
@@ -42,6 +43,11 @@ export class DashboardPortalComponent {
     };
     this.profileError = '';
     this.showProfile = true;
+  }
+
+  /** Escape key on the profile dialog. */
+  closeProfileByKey(): void {
+    this.showProfile = false;
   }
 
   closeProfile(e: MouseEvent): void {

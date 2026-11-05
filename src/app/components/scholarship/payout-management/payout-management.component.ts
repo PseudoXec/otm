@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { DialogDirective } from '../../shared/a11y/dialog.directive';
+import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
 import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -21,7 +23,7 @@ import { BusyDirective } from '../../shared/feedback/busy.directive';
 @Component({
   selector: 'app-payout-management',
   standalone: true,
-  imports: [BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective],
+  imports: [DialogDirective, BreadcrumbsComponent, BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective],
   templateUrl: './payout-management.component.html',
   styleUrls: ['./payout-management.component.scss']
 })
@@ -178,6 +180,16 @@ export class PayoutManagementComponent implements OnInit {
 
   // Pagination
   readonly currentPage = signal<number>(1);
+  /** Trails for the payout drill-downs (replace the old back buttons). */
+  readonly payoutCrumbs = computed<Crumb[]>(() => [
+    { label: 'Payout Management', action: () => this.backToPayoutList() },
+    { label: this.selectedPayout()?.payoutName ?? '' }
+  ]);
+  readonly claimsCrumbs = computed<Crumb[]>(() => [
+    { label: 'Payout Management', action: () => this.backToPayoutList() },
+    { label: this.selectedPayout()?.payoutName ?? '', action: () => this.backToPayoutBatches() },
+    { label: this.selectedBatch()?.batchName ?? '' }
+  ]);
   readonly pageSize = 10;
   readonly pagedPayouts = computed(() => paginate(this.filteredPayouts(), this.currentPage(), this.pageSize));
   readonly pagedBatches = computed(() => paginate(this.payoutBatches(), this.currentPage(), this.pageSize));
@@ -352,6 +364,9 @@ export class PayoutManagementComponent implements OnInit {
 
   clearSearch(): void {
     this.searchQuery.set('');
+    this.filterBarangay.set('All Barangay');
+    this.filterDate.set('');
+    this.filterStatus.set('All Status');
   }
 
   /** Re-reads the open payout, its batches and the payout list so every number stays in sync. */
@@ -664,6 +679,13 @@ export class PayoutManagementComponent implements OnInit {
       error: this.fail
     });
   }
+
+  /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
+  private readonly resetPageOnFilter = effect(() => {
+    this.searchQuery(); this.filterBarangay(); this.filterDate(); this.filterStatus();
+    untracked(() => this.currentPage.set(1));
+  });
+
   setPage(page: number): void {
     this.currentPage.set(page);
   }

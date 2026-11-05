@@ -60,7 +60,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
   template: `
     <aside class="sidebar" aria-label="Primary">
       <!-- Brand -->
-      <button type="button" class="brand" (click)="selectSection(items[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
+      <button type="button" class="brand" (click)="selectSection(visibleItems[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
         <img class="brand-mark" src="images/logo.png" alt="" aria-hidden="true" />
         <span class="brand-text">
           <span class="brand-title">VICTORIA</span>
@@ -72,7 +72,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       <nav class="nav-menu" aria-label="Sections">
         <span class="nav-eyebrow">{{ eyebrow }}</span>
         <button
-          *ngFor="let item of items"
+          *ngFor="let item of visibleItems"
           type="button"
           class="nav-link"
           [class.active]="activeSection === item.id"
@@ -423,6 +423,12 @@ export class SidebarComponent {
   @Output() sectionChanged = new EventEmitter<any>();
 
   avatarFailed = false;
+
+  /** Items this user's role may see (an item without allowedRoles is shown to everyone). */
+  get visibleItems(): NavItem[] {
+    const role = this.authService.currentUser()?.role as 'admin' | 'staff' | undefined;
+    return this.items.filter((i) => !i.allowedRoles || (!!role && i.allowedRoles.includes(role)));
+  }
 
   selectSection(section: string): void {
     this.activeSection = section;

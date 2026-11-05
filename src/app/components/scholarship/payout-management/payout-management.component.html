@@ -19,8 +19,7 @@
           class="search-input"
           placeholder="Search info ..."
           [value]="searchQuery()"
-          (input)="searchQuery.set($any($event.target).value)"
-        />
+          (input)="searchQuery.set($any($event.target).value)" aria-label="Search info" />
         <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -31,8 +30,7 @@
         <select
           class="filter-select"
           [value]="filterBarangay()"
-          (change)="filterBarangay.set($any($event.target).value)"
-        >
+          (change)="filterBarangay.set($any($event.target).value)" aria-label="All Barangay">
           <option value="All Barangay">All Barangay</option>
           <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
         </select>
@@ -53,16 +51,14 @@
           class="date-filter-input"
           [value]="filterDate()"
           (change)="filterDate.set($any($event.target).value)"
-          title="Filter by date started"
-        />
+          title="Filter by date started" aria-label="Filter by date started" />
       </div>
 
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterStatus()"
-          (change)="filterStatus.set($any($event.target).value)"
-        >
+          (change)="filterStatus.set($any($event.target).value)" aria-label="All Status">
           <option value="All Status">All Status</option>
           <option value="Upcoming">Upcoming</option>
           <option value="In Progress">In Progress</option>
@@ -84,14 +80,14 @@
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Payout Name</th>
-              <th>Date Started</th>
-              <th>Venue</th>
-              <th>No. of Batch</th>
-              <th>Assigned</th>
-              <th>Attendance</th>
-              <th>Status</th>
-              <th class="text-center">Action</th>
+              <th scope="col">Payout Name</th>
+              <th scope="col">Date Started</th>
+              <th scope="col">Venue</th>
+              <th scope="col">No. of Batch</th>
+              <th scope="col">Assigned</th>
+              <th scope="col">Attendance</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -149,8 +145,8 @@
                 <app-empty-state *ngIf="payoutSchedules().length === 0" icon="wallet" title="No payout schedules yet" description="Schedule the first payout, then add batches and assign verified scholars.">
                   <button type="button" class="btn-teal-primary" (click)="openSchedulePayout()">+ Schedule Payout</button>
                 </app-empty-state>
-                <app-empty-state *ngIf="payoutSchedules().length > 0" icon="search" title="No payouts match your search" description="Try a different search, or clear it.">
-                  <button type="button" class="btn-secondary" (click)="clearSearch()">Clear search</button>
+                <app-empty-state *ngIf="payoutSchedules().length > 0" icon="search" title="No payouts match your filters" description="Try a different search, or clear the filters.">
+                  <button type="button" class="btn-secondary" (click)="clearSearch()">Clear filters</button>
                 </app-empty-state>
               </td>
             </tr>
@@ -167,16 +163,7 @@
   <!-- 2. PAYOUT DETAIL / BATCHES VIEW                              -->
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'batches'">
-    <!-- Top Back Arrow Link -->
-    <div class="back-link-wrapper">
-      <button type="button" class="back-nav-btn" (click)="backToPayoutList()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        <span>Payout Management</span>
-      </button>
-    </div>
+    <app-breadcrumbs class="drill-crumbs" [items]="payoutCrumbs()"></app-breadcrumbs>
 
     <!-- Payout Overview Card -->
     <div class="payout-detail-header-card">
@@ -211,14 +198,14 @@
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Payout Batch</th>
-              <th>Date Scheduled</th>
-              <th>Time</th>
-              <th>Venue</th>
-              <th>Assigned</th>
-              <th>Claimed</th>
-              <th>Status</th>
-              <th class="text-center">Action</th>
+              <th scope="col">Payout Batch</th>
+              <th scope="col">Date Scheduled</th>
+              <th scope="col">Time</th>
+              <th scope="col">Venue</th>
+              <th scope="col">Assigned</th>
+              <th scope="col">Claimed</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -269,16 +256,7 @@
   <!-- 3. BATCH CLAIMS / VERIFICATION VIEW                          -->
   <!-- ============================================================ -->
   <ng-container *ngIf="viewMode() === 'claims'">
-    <!-- Top Breadcrumb Back Navigation -->
-    <div class="back-link-wrapper">
-      <button type="button" class="back-nav-btn" (click)="backToPayoutBatches()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        <span>Payout Management / Payout Schedule</span>
-      </button>
-    </div>
+    <app-breadcrumbs class="drill-crumbs" [items]="claimsCrumbs()"></app-breadcrumbs>
 
     <!-- Batch Metadata Card -->
     <app-batch-card
@@ -297,13 +275,13 @@
         <table class="meap-table">
           <thead>
             <tr>
-              <th>Scholar Name</th>
-              <th>School</th>
-              <th>Year Level</th>
-              <th>Barangay</th>
-              <th>Eligibility</th>
-              <th>Claim Status</th>
-              <th class="text-center">Action</th>
+              <th scope="col">Scholar Name</th>
+              <th scope="col">School</th>
+              <th scope="col">Year Level</th>
+              <th scope="col">Barangay</th>
+              <th scope="col">Eligibility</th>
+              <th scope="col">Claim Status</th>
+              <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -361,7 +339,7 @@
   <!-- MODAL: SCHEDULE PAYOUT                                       -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeSchedulePayout()">
-    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeSchedulePayout()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Schedule Payout</h2>
         <p class="modal-sub-title">Set up a new per-semester fund release run</p>
@@ -374,35 +352,32 @@
           <!-- Row 1: Payout Name & Date Scheduled -->
           <div class="form-grid-two">
             <div class="form-group">
-              <label class="input-label">Payout Name</label>
+              <label class="input-label" for="fld-1">Payout Name</label>
               <input
                 type="text"
                 formControlName="payoutName"
                 class="rounded-input"
-                placeholder="e.g. Payout SY 2026-2027"
-              />
+                placeholder="e.g. Payout SY 2026-2027" id="fld-1" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Date Scheduled</label>
+              <label class="input-label" for="fld-2">Date Scheduled</label>
               <input
                 type="date"
                 formControlName="dateStarted"
-                class="rounded-input"
-              />
+                class="rounded-input" id="fld-2" />
             </div>
           </div>
 
           <!-- Row 2: Venue & Status -->
           <div class="form-grid-two">
             <div class="form-group">
-              <label class="input-label">Venue</label>
+              <label class="input-label" for="fld-3">Venue</label>
               <input
                 type="text"
                 formControlName="venue"
                 class="rounded-input"
-                placeholder="e.g. Bulwagan ng Victoria"
-              />
+                placeholder="e.g. Bulwagan ng Victoria" id="fld-3" />
             </div>
 
             
@@ -427,7 +402,7 @@
   <!-- MODAL: ADD BATCH                                             -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
-    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAddBatch()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Add Payout Batch</h2>
         <p class="modal-sub-title">Add a new payout batch under &ldquo;{{ selectedPayout()?.payoutName }}&rdquo;</p>
@@ -440,43 +415,39 @@
           <!-- Row 1: Batch Name, Date Scheduled, Time of Payout (3 Columns) -->
           <div class="form-grid-three">
             <div class="form-group">
-              <label class="input-label">Batch Name</label>
+              <label class="input-label" for="fld-4">Batch Name</label>
               <input
                 type="text"
                 formControlName="batchName"
                 class="rounded-input"
-                placeholder="e.g. Batch 3"
-              />
+                placeholder="e.g. Batch 3" id="fld-4" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Date Scheduled</label>
+              <label class="input-label" for="fld-5">Date Scheduled</label>
               <input
                 type="date"
                 formControlName="dateScheduled"
-                class="rounded-input"
-              />
+                class="rounded-input" id="fld-5" />
             </div>
 
             <div class="form-group">
-              <label class="input-label">Time of Payout</label>
+              <label class="input-label" for="fld-6">Time of Payout</label>
               <input
                 type="time"
                 formControlName="timeOfPayout"
-                class="rounded-input"
-              />
+                class="rounded-input" id="fld-6" />
             </div>
           </div>
 
           <!-- Row 2: Venue (Full Width) -->
           <div class="form-group">
-            <label class="input-label">Venue</label>
+            <label class="input-label" for="fld-7">Venue</label>
             <input
               type="text"
               formControlName="venue"
               class="rounded-input full-width"
-              placeholder="e.g. Bulwagan ng Victoria"
-            />
+              placeholder="e.g. Bulwagan ng Victoria" id="fld-7" />
           </div>
         </div>
 
@@ -498,7 +469,7 @@
   <!-- MODAL: ASSIGN SCHOLARS                                       -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isAssignModalOpen()" (click)="closeAssignScholars()">
-    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAssignScholars()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Assign Scholars</h2>
         <p class="modal-sub-title">Select scholars to add to &ldquo;{{ selectedBatch()?.batchName }}&rdquo;</p>
@@ -515,8 +486,7 @@
               class="assign-search-input"
               placeholder="Search eligible scholars ..."
               [value]="assignSearchQuery()"
-              (input)="assignSearchQuery.set($any($event.target).value)"
-            />
+              (input)="assignSearchQuery.set($any($event.target).value)" aria-label="Search eligible scholars" />
             <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -539,8 +509,7 @@
             <select
               class="filter-select"
               [value]="assignFilterYearLevel()"
-              (change)="assignFilterYearLevel.set($any($event.target).value)"
-            >
+              (change)="assignFilterYearLevel.set($any($event.target).value)" aria-label="Year Level">
               <option value="Year Level">Year Level</option>
               <option value="1st Year">1st Year</option>
               <option value="2nd Year">2nd Year</option>
@@ -626,7 +595,7 @@
   <!-- MODAL: VERIFY ELIGIBILITY                                    -->
   <!-- ============================================================ -->
   <div class="custom-modal-backdrop" *ngIf="isVerifyModalOpen()" (click)="closeVerifyEligibility()">
-    <div class="custom-modal-dialog verify-modal" (click)="$event.stopPropagation()">
+    <div class="custom-modal-dialog verify-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeVerifyEligibility()">
       <div class="modal-top-header">
         <h2 class="modal-main-title">Verify Eligibility</h2>
         <p class="modal-sub-title">Check requirements before claiming</p>
@@ -683,8 +652,7 @@
             class="rounded-input custom-select claim-dropdown"
             [value]="verifyClaimStatus()"
             [disabled]="!verifyBothUploaded()"
-            (change)="verifyClaimStatus.set($any($event.target).value)"
-          >
+            (change)="verifyClaimStatus.set($any($event.target).value)" aria-label="Claimed">
             <option value="Claimed">Claimed</option>
             <option value="Not Claimed">Not yet Claimed</option>
             <option value="On Hold">On Hold</option>

@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { DialogDirective } from '../../shared/a11y/dialog.directive';
+import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
 import { BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -22,7 +24,7 @@ import { ProgressComponent } from '../../shared/feedback/progress.component';
 @Component({
   selector: 'app-exam-management',
   standalone: true,
-  imports: [StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent],
+  imports: [DialogDirective, BreadcrumbsComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent],
   templateUrl: './exam-management.component.html',
   styleUrls: ['./exam-management.component.scss']
 })
@@ -190,6 +192,11 @@ export class ExamManagementComponent implements OnInit {
 
   // Pagination State
   readonly currentPage = signal<number>(1);
+  /** Trail for the exam drill-down (replaces the old back button). */
+  readonly examCrumbs = computed<Crumb[]>(() => [
+    { label: 'Exam Management', action: () => this.backToExamList() },
+    { label: this.selectedExam()?.examName ?? '' }
+  ]);
   readonly pageSize = 10;
   readonly pagedExams = computed(() => paginate(this.filteredExams(), this.currentPage(), this.pageSize));
   readonly pagedBatches = computed(() => paginate(this.examBatches(), this.currentPage(), this.pageSize));
@@ -628,6 +635,13 @@ export class ExamManagementComponent implements OnInit {
       }
     });
   }
+
+  /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
+  private readonly resetPageOnFilter = effect(() => {
+    this.searchQuery(); this.filterExam(); this.filterDate(); this.filterStatus();
+    untracked(() => this.currentPage.set(1));
+  });
+
   setPage(page: number): void {
     this.currentPage.set(page);
   }

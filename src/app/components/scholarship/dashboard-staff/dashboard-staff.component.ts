@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -6,7 +6,10 @@ import { SelectEnhanceDirective } from '../../shared/select/select-enhance.direc
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SectionUrlService } from '../../../services/section-url.service';
+import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { tap } from 'rxjs/operators';
 import { SidebarComponent, NavSection } from '../../shared/sidebar/sidebar.component';
 import { HeaderComponent } from '../../shared/header/header.component';
@@ -63,6 +66,8 @@ export class DashboardStaffComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly sections = inject(SectionTransitionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly sectionUrl = inject(SectionUrlService);
   readonly adminDataService = inject(AdminDataService);
   readonly authService = inject(AuthService);
 
@@ -144,6 +149,13 @@ export class DashboardStaffComponent implements OnInit {
 
   readonly totalPages = computed(() => {
     return Math.max(1, Math.ceil(this.filteredApplicants().length / this.pageSize()));
+  });
+
+
+  /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
+  private readonly resetPageOnFilter = effect(() => {
+    this.filterSearch(); this.filterBarangay(); this.filterStatus();
+    untracked(() => this.currentPage.set(1));
   });
 
   selectBatch(id: string): void {
@@ -320,12 +332,36 @@ export class DashboardStaffComponent implements OnInit {
   }
   private readonly fail = (e: unknown) => this.toast.error(e);
 
+  /** Sidebar click: the section goes into the URL (?section=exam); the URL change then switches the view. */
   onSectionChanged(section: NavSection): void {
-    this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
-    if (section === 'application' || section === 'dashboard') {
-      this.reloadApplicantData();
-    }
+    this.sectionUrl.go(this.route, section, 'dashboard');
   }
+
+  private firstSection = true;
+  /** Follows ?section= so refresh, Back / Forward and shared links all open the right section. */
+  private readonly followUrl = this.sectionUrl
+    .watch(this.route, SECTION_ORDER, 'dashboard')
+    .pipe(takeUntilDestroyed())
+    .subscribe((s) => {
+      const section = s as NavSection;
+      if (this.firstSection) {
+        this.firstSection = false;
+        this.activeSection.set(section);
+        return;
+      }
+      if (section === this.activeSection()) return;
+      this.sections.switch(SECTION_ORDER, this.activeSection(), section, () => this.activeSection.set(section));
+      if (section === 'application' || section === 'dashboard') {
+        this.reloadApplicantData();
+      }
+    });
+
+  /** Trail shown above the page title: Dashboards / MEAP / current section. */
+  readonly crumbs = computed<Crumb[]>(() => {
+    const trail: Crumb[] = [{ label: 'Dashboards', route: '/portal' }];
+    if (this.activeSection() === 'dashboard') return [...trail, { label: 'MEAP' }];
+    return [...trail, { label: 'MEAP', action: () => this.onSectionChanged('dashboard') }, { label: this.sectionTitle }];
+  });
 
   // ─── Application batches ─────────────────────────────────────────────────────
   readonly isBatchModalOpen = signal<boolean>(false);

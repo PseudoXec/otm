@@ -1,17 +1,20 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { BreadcrumbsComponent, Crumb } from '../breadcrumbs/breadcrumbs.component';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, BreadcrumbsComponent],
   template: `
     <header class="app-header">
       <div class="header-brand">
         <div class="header-titles">
-        <span class="eyebrow">Victoria MEAP</span>
+        <app-breadcrumbs *ngIf="crumbs.length > 0; else eyebrowOnly" class="header-crumbs" [items]="crumbs"></app-breadcrumbs>
+        <ng-template #eyebrowOnly><span class="eyebrow">Victoria MEAP</span></ng-template>
         <h1 class="page-title">{{ title }}</h1>
         <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
         </div>
@@ -70,6 +73,8 @@ import { AuthService } from '../../../services/auth.service';
       flex-direction: column;
       min-width: 0;
     }
+
+    .header-crumbs { margin-bottom: 0.5rem; }
 
     .eyebrow {
       display: inline-flex;
@@ -162,11 +167,19 @@ import { AuthService } from '../../../services/auth.service';
     }
   `]
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnChanges {
   readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly titleService = inject(Title);
 
   @Input({ required: true }) title: string = '';
+  /** Trail shown above the title (Dashboards / MEAP / Section). Falls back to the plain eyebrow when empty. */
+  @Input() crumbs: Crumb[] = [];
+
+  /** The browser tab always names the current page, e.g. "Exam Management - Victoria MEAP". */
+  ngOnChanges(): void {
+    if (this.title) this.titleService.setTitle(`${this.title} - Victoria MEAP`);
+  }
   @Input() subtitle?: string;
   @Output() logout = new EventEmitter<void>();
 

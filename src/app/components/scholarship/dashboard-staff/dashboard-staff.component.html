@@ -7,10 +7,11 @@
   ></app-sidebar>
 
   <!-- Main Content Area -->
-  <main class="main-content">
+  <main class="main-content" id="main-content" tabindex="-1">
     <app-header
       [title]="sectionTitle"
       [subtitle]="sectionSubtitle"
+      [crumbs]="crumbs()"
     ></app-header>
 
     <!-- 1. CHECKING ACCESS STATE -->
@@ -129,12 +130,12 @@
             <table class="meap-table">
               <thead>
                 <tr>
-                  <th>Applicant Name</th>
-                  <th>School / Course</th>
-                  <th>Batch</th>
-                  <th>Barangay</th>
-                  <th>Date Applied</th>
-                  <th>Status</th>
+                  <th scope="col">Applicant Name</th>
+                  <th scope="col">School / Course</th>
+                  <th scope="col">Batch</th>
+                  <th scope="col">Barangay</th>
+                  <th scope="col">Date Applied</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -309,14 +310,14 @@
             <table class="meap-table">
               <thead>
                 <tr>
-                  <th>Applicant Name</th>
-                  <th>School / Course</th>
-                  <th>Batch</th>
-                  <th>Barangay</th>
-                  <th>Date Applied</th>
-                  <th>Documents</th>
-                  <th>Status</th>
-                  <th class="text-right">Actions</th>
+                  <th scope="col">Applicant Name</th>
+                  <th scope="col">School / Course</th>
+                  <th scope="col">Batch</th>
+                  <th scope="col">Barangay</th>
+                  <th scope="col">Date Applied</th>
+                  <th scope="col">Documents</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -446,7 +447,7 @@
       <!-- Batch -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Batch *</label>
+          <label for="add-batch">Batch *</label>
           <select formControlName="batchId" class="form-input" id="add-batch">
             <option *ngFor="let b of batches()" [value]="b.id">{{ b.name }}</option>
           </select>
@@ -456,11 +457,11 @@
       <!-- Row 1 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Full Name *</label>
+          <label for="add-name">Full Name *</label>
           <input type="text" formControlName="name" placeholder="e.g. Juan Dela Cruz" class="form-input" id="add-name" />
         </div>
         <div class="form-field">
-          <label>Barangay *</label>
+          <label for="add-barangay">Barangay *</label>
           <select formControlName="barangay" class="form-input" id="add-barangay">
             <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
           </select>
@@ -470,11 +471,11 @@
       <!-- Row 2 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>School *</label>
+          <label for="add-school">School *</label>
           <input type="text" formControlName="school" placeholder="e.g. Tarlac State University" class="form-input" id="add-school" />
         </div>
         <div class="form-field">
-          <label>Course *</label>
+          <label for="add-course">Course *</label>
           <input type="text" formControlName="course" placeholder="e.g. BS Computer Science" class="form-input" id="add-course" />
         </div>
       </div>
@@ -482,13 +483,13 @@
       <!-- Row 3 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Year Level *</label>
+          <label for="add-yearlevel">Year Level *</label>
           <select formControlName="yearLevel" class="form-input" id="add-yearlevel">
             <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
           </select>
         </div>
         <div class="form-field">
-          <label>Date Applied</label>
+          <label for="add-date">Date Applied</label>
           <input type="date" formControlName="dateApplied" class="form-input" id="add-date" />
         </div>
       </div>
@@ -496,11 +497,11 @@
       <!-- Row 4 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Contact Number *</label>
+          <label for="add-contact">Contact Number *</label>
           <input type="text" formControlName="contactNumber" placeholder="09XX XXX XXXX" class="form-input" id="add-contact" />
         </div>
         <div class="form-field">
-          <label>Email Address *</label>
+          <label for="add-email">Email Address *</label>
           <input type="email" formControlName="email" placeholder="applicant@email.com" class="form-input" id="add-email" />
         </div>
       </div>
@@ -544,7 +545,7 @@
       <!-- Batch -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Batch *</label>
+          <label for="edit-batch">Batch *</label>
           <select formControlName="batchId" class="form-input" id="edit-batch">
             <option *ngFor="let b of batches()" [value]="b.id">{{ b.name }}</option>
           </select>
@@ -553,11 +554,11 @@
 
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Full Name *</label>
+          <label for="edit-name">Full Name *</label>
           <input type="text" formControlName="name" placeholder="e.g. Juan Dela Cruz" class="form-input" id="edit-name" />
         </div>
         <div class="form-field">
-          <label>Barangay *</label>
+          <label for="edit-barangay">Barangay *</label>
           <select formControlName="barangay" class="form-input" id="edit-barangay">
             <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
           </select>
@@ -566,35 +567,35 @@
 
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>School *</label>
+          <label for="edit-school">School *</label>
           <input type="text" formControlName="school" placeholder="e.g. Tarlac State University" class="form-input" id="edit-school" />
         </div>
         <div class="form-field">
-          <label>Course *</label>
+          <label for="edit-course">Course *</label>
           <input type="text" formControlName="course" placeholder="e.g. BS Computer Science" class="form-input" id="edit-course" />
         </div>
       </div>
 
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Year Level *</label>
+          <label for="edit-yearlevel">Year Level *</label>
           <select formControlName="yearLevel" class="form-input" id="edit-yearlevel">
             <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
           </select>
         </div>
         <div class="form-field">
-          <label>Date Applied</label>
+          <label for="edit-date">Date Applied</label>
           <input type="text" formControlName="dateApplied" class="form-input" id="edit-date" />
         </div>
       </div>
 
       <div class="form-row two-cols">
         <div class="form-field">
-          <label>Contact Number *</label>
+          <label for="edit-contact">Contact Number *</label>
           <input type="text" formControlName="contactNumber" placeholder="09XX XXX XXXX" class="form-input" id="edit-contact" />
         </div>
         <div class="form-field">
-          <label>Email Address *</label>
+          <label for="edit-email">Email Address *</label>
           <input type="email" formControlName="email" placeholder="applicant@email.com" class="form-input" id="edit-email" />
         </div>
       </div>
@@ -769,7 +770,7 @@
 >
   <div modal-body>
     <div class="form-field">
-      <label>Batch name *</label>
+      <label for="new-batch-name">Batch name *</label>
       <input
         type="text"
         class="form-input"

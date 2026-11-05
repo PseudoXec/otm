@@ -17,7 +17,7 @@
         type="text"
         placeholder="Search scholar name, school..."
         [value]="scholarSearch()"
-        (input)="scholarSearch.set($any($event.target).value); refreshScholars()"
+        (input)="scholarSearch.set($any($event.target).value)"
         id="scholar-search-input"
       />
     </div>
@@ -25,7 +25,7 @@
     <div class="filters-group">
       <select
         [value]="scholarFilterBarangay()"
-        (change)="scholarFilterBarangay.set($any($event.target).value); refreshScholars()"
+        (change)="scholarFilterBarangay.set($any($event.target).value)"
         class="filter-select"
         id="scholar-filter-barangay"
       >
@@ -34,7 +34,7 @@
 
       <select
         [value]="scholarFilterBatch()"
-        (change)="scholarFilterBatch.set($any($event.target).value); refreshScholars()"
+        (change)="scholarFilterBatch.set($any($event.target).value)"
         class="filter-select"
         id="scholar-filter-batch"
       >
@@ -44,7 +44,7 @@
 
       <select
         [value]="scholarFilterStatus()"
-        (change)="scholarFilterStatus.set($any($event.target).value); refreshScholars()"
+        (change)="scholarFilterStatus.set($any($event.target).value)"
         class="filter-select"
         id="scholar-filter-status"
       >
@@ -61,15 +61,15 @@
     <table class="meap-table">
       <thead>
         <tr>
-          <th>Scholar Name</th>
-          <th>School / Course</th>
-          <th>Batch</th>
-          <th>Barangay</th>
-          <th>Date Started</th>
-          <th>Documents</th>
-          <th>Grade Requirement</th>
-          <th>Status</th>
-          <th class="text-right">Action</th>
+          <th scope="col">Scholar Name</th>
+          <th scope="col">School / Course</th>
+          <th scope="col">Batch</th>
+          <th scope="col">Barangay</th>
+          <th scope="col">Date Started</th>
+          <th scope="col">Documents</th>
+          <th scope="col">Grade Requirement</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="text-right">Action</th>
         </tr>
       </thead>
       <tbody>

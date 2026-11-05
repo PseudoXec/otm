@@ -110,3 +110,21 @@ tr.clickable-row:active td { background: var(--color-primary-soft, #e6f7f3); }
 @media (prefers-reduced-motion: reduce) {
   :where(button, [role='button']):active:not(:disabled) { transform: none; }
 }
+
+
+/* ─── Skip link + main focus target ─────────────────────────── */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 5000;
+  padding: 0.65rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--color-primary-dark, #004d40);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 1rem; outline: 3px solid #ffd54f; outline-offset: 2px; }
+main[tabindex='-1']:focus, [role='dialog'][tabindex='-1']:focus { outline: none; }

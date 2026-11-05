@@ -506,3 +506,5 @@
 .assigned-locked { flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); background: var(--bg-muted); padding: 0.15rem 0.6rem; border-radius: 999px; }
 .btn-remove-assigned { flex-shrink: 0; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--color-danger); background: var(--bg-card); color: var(--color-danger); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); cursor: pointer; transition: var(--transition-ui); &:hover { background: var(--color-danger); color: var(--bg-card); } &:disabled { opacity: 0.6; cursor: not-allowed; } }
 .assigned-empty { padding: 1.25rem; text-align: center; color: var(--text-light); font-size: var(--font-size-sm); font-style: italic; }
+
+.drill-crumbs { margin-bottom: 1rem; }

@@ -22,6 +22,12 @@ export class App {
   private readonly motion = inject(MotionService);
   private readonly routeTransitions = inject(RouteTransitionService);
 
+  /** Keyboard users can jump past the sidebar straight to the page content. */
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    document.getElementById('main-content')?.focus();
+  }
+
   constructor() {
     // GSAP, Lenis and the route-transition fallback are created once the first
     // render is done (browser only) and run outside Angular's zone.

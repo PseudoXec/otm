@@ -11,7 +11,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <nav class="pager" *ngIf="total > 0" aria-label="Pagination">
-      <span class="pager-info">
+      <span class="pager-info" aria-live="polite">
         Showing <strong>{{ from }}–{{ to }}</strong> of <strong>{{ total }}</strong>
       </span>
 
@@ -34,6 +34,7 @@ import { CommonModule } from '@angular/common';
             class="pager-btn"
             [class.active]="p === current"
             [attr.aria-current]="p === current ? 'page' : null"
+            [attr.aria-label]="'Page ' + p"
             (click)="go(p)"
           >
             {{ p }}

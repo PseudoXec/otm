@@ -4,7 +4,11 @@ import { SelectEnhanceDirective } from '../shared/select/select-enhance.directiv
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
 import { SidebarComponent, NavItem } from '../shared/sidebar/sidebar.component';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SectionUrlService } from '../../services/section-url.service';
+import { DialogDirective } from '../shared/a11y/dialog.directive';
+import { BreadcrumbsComponent, Crumb } from '../shared/breadcrumbs/breadcrumbs.component';
 import { AuthService } from '../../services/auth.service';
 import { EmptyStateComponent } from '../shared/feedback/empty-state.component';
 import { ToastService } from '../../services/toast.service';
@@ -55,7 +59,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 @Component({
   selector: 'app-travel-order',
   standalone: true,
-  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, EmptyStateComponent, CommonModule, FormsModule],
+  imports: [DateTimeEnhanceDirective, SelectEnhanceDirective, SidebarComponent, BreadcrumbsComponent, DialogDirective, EmptyStateComponent, CommonModule, FormsModule],
   template: `
     <div class="to-shell">
 
@@ -63,7 +67,8 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       <app-sidebar [items]="navItems" eyebrow="Travel Order" [activeSection]="activeTab()" (sectionChanged)="setTab($event)"></app-sidebar>
 
       <!-- ══ Main Content ══ -->
-      <main class="to-main">
+      <main class="to-main" id="main-content" tabindex="-1">
+        <app-breadcrumbs [items]="crumbs()"></app-breadcrumbs>
 
         <!-- ─── Travel Records Tab ─── -->
         <ng-container *ngIf="activeTab() === 'travel-records'">
@@ -108,6 +113,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
                     <div class="summary-cal-picker" title="Filter by date">
                       <input
                         type="date"
+                        aria-label="Filter by date"
                         [ngModel]="logDateFilter()"
                         (ngModelChange)="logDateFilter.set($event)"
                       />
@@ -397,7 +403,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     <!-- CREATE TRAVEL ORDER MODAL -->
     <div class="modal-backdrop" *ngIf="showCreateTO" (click)="closeCreateTO($event)">
-      <div class="modal-panel wide-modal" id="create-to-modal">
+      <div class="modal-panel wide-modal" id="create-to-modal" appDialog (dialogClose)="closeCreateTO(null)">
         <h2 class="modal-title">Create Travel Order</h2>
         <div class="modal-section-label">{{ nextTicketLabel }} &mdash; Official Driver's Trip Ticket</div>
         <div class="form-row-2">
@@ -450,7 +456,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     <!-- ADD DRIVER MODAL -->
     <div class="modal-backdrop" *ngIf="showAddDriver" (click)="closeAddDriver($event)">
-      <div class="modal-panel" id="add-driver-modal">
+      <div class="modal-panel" id="add-driver-modal" appDialog (dialogClose)="closeAddDriver(null)">
         <h2 class="modal-title">{{ editingDriverId ? 'Edit Driver' : 'Add Driver' }}</h2>
         <p class="modal-sub">They'll appear as a dropdown option on every trip ticket</p>
         <div class="form-field">
@@ -471,7 +477,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     <!-- ADD VEHICLE MODAL -->
     <div class="modal-backdrop" *ngIf="showAddVehicle" (click)="closeAddVehicle($event)">
-      <div class="modal-panel" id="add-vehicle-modal">
+      <div class="modal-panel" id="add-vehicle-modal" appDialog (dialogClose)="closeAddVehicle(null)">
         <h2 class="modal-title">{{ editingVehicleId ? 'Edit Vehicle' : 'Add Vehicle' }}</h2>
         <p class="modal-sub">They'll appear as a dropdown option on every trip ticket</p>
         <div class="form-field">
@@ -516,7 +522,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 
     <!-- PRINT CONFIRM MODAL -->
     <div class="modal-backdrop" *ngIf="showPrintConfirm" (click)="cancelPrint()">
-      <div class="modal-panel print-confirm-panel" (click)="$event.stopPropagation()">
+      <div class="modal-panel print-confirm-panel" (click)="$event.stopPropagation()" appDialog (dialogClose)="cancelPrint()">
         <div class="print-confirm-icon">
           <svg viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v6a2 2 0 002 2h1v1a1 1 0 001 1h8a1 1 0 001-1v-1h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a1 1 0 00-1-1H6a1 1 0 00-1 1zm8 0H7v3h6V4zm-1 9H8a1 1 0 110-2h4a1 1 0 110 2z" clip-rule="evenodd"/>
@@ -1107,6 +1113,8 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
 export class TravelOrderComponent {
   private readonly router = inject(Router);
   private readonly sections = inject(SectionTransitionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly sectionUrl = inject(SectionUrlService);
   private readonly authService = inject(AuthService);
 
   /* ─── Tab ─── */
@@ -1119,8 +1127,30 @@ export class TravelOrderComponent {
 
   activeTab = signal<TravelOrderTab>('travel-records');
   setTab(t: TravelOrderTab): void {
-    this.sections.switch(TAB_ORDER, this.activeTab(), t, () => this.activeTab.set(t));
+    this.sectionUrl.go(this.route, t, 'travel-records');
   }
+
+  private firstTab = true;
+  /** Follows ?section= so refresh, Back / Forward and shared links all open the right tab. */
+  private readonly followUrl = this.sectionUrl
+    .watch(this.route, TAB_ORDER, 'travel-records')
+    .pipe(takeUntilDestroyed())
+    .subscribe((s) => {
+      const t = s as TravelOrderTab;
+      this.sectionUrl.setTitle(this.navItems.find((n) => n.id === t)?.label ?? 'Travel Order');
+      if (this.firstTab) {
+        this.firstTab = false;
+        this.activeTab.set(t);
+        return;
+      }
+      if (t !== this.activeTab()) this.sections.switch(TAB_ORDER, this.activeTab(), t, () => this.activeTab.set(t));
+    });
+
+  readonly crumbs = computed<Crumb[]>(() => [
+    { label: 'Dashboards', route: '/portal' },
+    { label: 'Travel Order', action: () => this.setTab('travel-records') },
+    { label: this.navItems.find((n) => n.id === this.activeTab())?.label ?? '' }
+  ]);
 
   /* ─── Today ─── */
   private readonly localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
