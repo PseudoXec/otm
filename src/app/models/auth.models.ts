@@ -1,13 +1,10 @@
 import { DashboardId, UserAccountStatus } from './dashboard.models';
 
-export type UserRole = 'admin' | 'staff';
-
 export interface User {
   id: string;
   name: string;
   email: string;
   phone?: string;
-  role: UserRole;
   status: UserAccountStatus;
   office?: string;
   avatar?: string;

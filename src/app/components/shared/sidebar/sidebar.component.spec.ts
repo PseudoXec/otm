@@ -9,7 +9,7 @@ describe('SidebarComponent keyboard navigation', () => {
       imports: [SidebarComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { currentUser: () => ({ name: 'T A', role: 'admin', dashboards: ['scholarship'] }), logout: () => ({ subscribe() {} }) } }
+        { provide: AuthService, useValue: { currentUser: () => ({ name: 'T A', dashboards: ['scholarship'] }), logout: () => ({ subscribe() {} }) } }
       ]
     });
     const fixture = TestBed.createComponent(SidebarComponent);

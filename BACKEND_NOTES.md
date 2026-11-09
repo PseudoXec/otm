@@ -11,39 +11,35 @@ This document serves as the implementation specification for the future backend 
   - Development: `environment.apiBaseUrl = "http://localhost:3000/api"` in [`src/environments/environment.ts`](file:///c:/otm/src/environments/environment.ts)
   - Production: `environment.apiBaseUrl = "https://api.victoria.gov.ph/api"` in [`src/environments/environment.prod.ts`](file:///c:/otm/src/environments/environment.prod.ts)
 - **Authentication Scheme**: Standard HTTP Bearer Token (`Authorization: Bearer <token>`).
-  - Pre-configured HTTP Interceptor placeholder: [`src/app/core/interceptors/auth.interceptor.ts`](file:///c:/otm/src/app/core/interceptors/auth.interceptor.ts).
+  - Pre-configured HTTP Interceptor placeholder: [`src/app/interceptors/auth.interceptor.ts`](file:///c:/otm/src/app/interceptors/auth.interceptor.ts).
 - **Response Format**: JSON.
 - **Date Format**: ISO 8601 strings (e.g. `2026-09-10T08:00:00.000Z`) or human-readable formats (e.g. `Sept. 10, 2026`).
 
 ---
 
-\1| Endpoint Group | Admin | Staff | Unauthenticated |
-| :--- | :---: | :---: | :---: |
-| Auth (`/login`, `/register`, `/reset-password`) | Allowed | Allowed | Allowed |
-| Auth Verification (`/auth/me`) | Allowed | Allowed | Denied |
-| Dashboard Analytics (`/admin/dashboard-stats`) | Full | Read Only | Denied |
-| Applicant Ingestion (`POST /applicants`) | Full | Full | Denied |
-| Applicant Status Review (`PATCH /applicants/:id/status`) | Full | Read Only | Denied |
-| Applicant Deletion (`DELETE /applicants/:id`) | Allowed | Denied | Denied |
-| Exam Scheduling (`POST /exams`) | Allowed | Denied | Denied |
-| Exam Attendance/Results (`PUT /exams/batches/:id/results`) | Full | Full (Encoding) | Denied |
-| Scholar Directory & Timeline (`/scholars`) | Full | Read Only | Denied |
-| Payout Cycles & Batches (`/payouts`) | Full | Station Desk | Denied |
-| Payout Eligibility Verification | Full | Station Check | Denied |
-| Payout Disbursement Release (`/claims/:id/disburse`) | Full | Full (Disbursing) | Denied |
-| Staff Shift Summary (`/staff/shift-summary`) | Read Only | Full | Denied |
+Every account has the same access. There are no admin or staff roles: the only checks are "is the user signed in" and "is the account `active`" (pending, suspended and rejected accounts are turned away).
+
+| Endpoint Group | Active user | Unauthenticated |
+| :--- | :---: | :---: |
+| Auth (`/login`, `/register`, `/reset-password`) | Allowed | Allowed |
+| Auth Verification (`/auth/me`) | Allowed | Denied |
+| Dashboard Analytics (`/scholarship/dashboard-stats`) | Full | Denied |
+| Applicants (`/applicants`: create, review, delete) | Full | Denied |
+| Exams (`/exams`: schedule, batches, attendance, results) | Full | Denied |
+| Scholars (`/scholars`: directory, timeline, disqualify / reinstate) | Full | Denied |
+| Payouts (`/payouts`: cycles, batches, eligibility, claims, release) | Full | Denied |
 
 ---
 
 ## 3. Authentication & Session Endpoints
 
 ### 3.1. `POST /api/auth/login`
-- **Method in Client**: `AuthService.login(credentials: LoginRequest)` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
+- **Method in Client**: `AuthService.login(credentials: LoginRequest)` in [`auth.service.ts`](file:///c:/otm/src/app/services/auth.service.ts)
 - **Description**: Authenticates user credentials and issues a JWT token.
 - **Request Body**:
   ```json
   {
-    "email": "admin@victoria.gov.ph",
+    "email": "user@victoria.gov.ph",
     "password": "password123"
   }
   ```
@@ -52,11 +48,10 @@ This document serves as the implementation specification for the future backend 
   {
     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "user": {
-      "id": "usr-admin-01",
+      "id": "usr-01",
       "name": "Maria Santos",
-      "email": "admin@victoria.gov.ph",
-      "role": "admin",
-      "designation": "MEAP Executive Administrator",
+      "email": "user@victoria.gov.ph",
+      "designation": "Scholarship Officer",
       "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150"
     }
   }
@@ -68,8 +63,8 @@ This document serves as the implementation specification for the future backend 
   - Return `401 Unauthorized` for invalid credentials (`{ "error": "Invalid email or password" }`).
 
 ### 3.2. `POST /api/auth/register`
-- **Method in Client**: `AuthService.register(payload: RegisterRequest)` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
-- **Description**: Registers a new user/applicant/staff account.
+- **Method in Client**: `AuthService.register(payload: RegisterRequest)` in [`auth.service.ts`](file:///c:/otm/src/app/services/auth.service.ts)
+- **Description**: Registers a new user account.
 - **Request Body**:
   ```json
   {
@@ -88,48 +83,46 @@ This document serves as the implementation specification for the future backend 
       "id": "usr-stf-99",
       "name": "Juan Dela Cruz",
       "email": "applicant@victoria.gov.ph",
-      "role": "staff",
-      "designation": "Intake Staff"
+      "designation": "Scholarship Officer"
     }
   }
   ```
 - **Validation**:
-  - New accounts are always created as `role: staff`, `status: pending`; `password` must equal `confirmPassword`.
+  - New accounts are always created with `status: pending`; `password` must equal `confirmPassword`.
   - Email uniqueness verification (`409 Conflict` if existing).
   - Password strength validation (min 8 chars, 1 number, 1 special character recommended).
 
 ### 3.3. `GET /api/auth/me`
-- **Method in Client**: `AuthService.verifySession()` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
+- **Method in Client**: `AuthService.verifySession()` in [`auth.service.ts`](file:///c:/otm/src/app/services/auth.service.ts)
 - **Headers**: `Authorization: Bearer <token>`
 - **Response Body (`200 OK`)**:
   ```json
   {
     "user": {
-      "id": "usr-admin-01",
+      "id": "usr-01",
       "name": "Maria Santos",
-      "email": "admin@victoria.gov.ph",
-      "role": "admin",
-      "designation": "MEAP Executive Administrator"
+      "email": "user@victoria.gov.ph",
+      "designation": "Scholarship Officer"
     }
   }
   ```
 
 ### 3.4. `POST /api/auth/reset-password`
-- **Method in Client**: `AuthService.resetPassword(email: string)` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
+- **Method in Client**: `AuthService.resetPassword(email: string)` in [`auth.service.ts`](file:///c:/otm/src/app/services/auth.service.ts)
 - **Request Body**: `{ "email": "user@victoria.gov.ph" }`
 - **Response Body (`200 OK`)**: `{ "success": true, "message": "Password reset instructions sent." }`
 
 ### 3.5. `POST /api/auth/logout`
-- **Method in Client**: `AuthService.logout()` in [`auth.service.ts`](file:///c:/otm/src/app/core/auth/auth.service.ts)
+- **Method in Client**: `AuthService.logout()` in [`auth.service.ts`](file:///c:/otm/src/app/services/auth.service.ts)
 - **Headers**: `Authorization: Bearer <token>`
 - **Backend Rules**: Invalidate session or blacklist JWT in Redis cache.
 
 ---
 
-## 4. Admin & Operational Endpoints
+## 4. Scholarship Endpoints
 
-### 4.1. Dashboard Analytics: `GET /api/v1/admin/dashboard-stats`
-- **Method in Client**: `AdminDataService.getDashboardStats()` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
+### 4.1. Dashboard Analytics: `GET /api/v1/scholarship/dashboard-stats`
+- **Method in Client**: `ScholarshipDataService.getDashboardStats()` in [`scholarship-data.service.ts`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
 - **Query Parameters**: `academicYear` (optional), `semester` (optional)
 - **Response Body (`200 OK`)**:
   ```json
@@ -159,7 +152,7 @@ This document serves as the implementation specification for the future backend 
   ```
 
 ### 4.2. Applicants Listing: `GET /api/v1/applicants`
-- **Method in Client**: `AdminDataService.getApplicants(filters)` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
+- **Method in Client**: `ScholarshipDataService.getApplicants(filters)` in [`scholarship-data.service.ts`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
 - **Query Parameters**:
   - `barangay`: string (one of the 25 barangays in `src/app/models/barangays.ts`, e.g. `Baculong`, `San Gavino`)
   - `status`: string (e.g. `Pending Review`, `Eligible for Examination`, `Rejected`)
@@ -193,7 +186,7 @@ This document serves as the implementation specification for the future backend 
   ```
 
 ### 4.3. Create Applicant: `POST /api/v1/applicants`
-- **Method in Client**: `AdminDataService.createApplicant(payload)` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
+- **Method in Client**: `ScholarshipDataService.createApplicant(payload)` in [`scholarship-data.service.ts`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
 - **Request Body**:
   ```json
   {
@@ -218,12 +211,12 @@ This document serves as the implementation specification for the future backend 
 - **Backend Rules**: Auto-generate unique reference number (e.g., `APP-00126`). Ensure uploaded files are validated for MIME type (`application/pdf`, `image/jpeg`) and size (<= 5MB).
 
 ### 4.4. Update Applicant Status: `PATCH /api/v1/applicants/:id/status`
-- **Method in Client**: `AdminDataService.updateApplicantStatus(id, status)` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
+- **Method in Client**: `ScholarshipDataService.updateApplicantStatus(id, status)` in [`scholarship-data.service.ts`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
 - **Request Body**: `{ "status": "Eligible for Examination" }` or `{ "status": "Rejected" }`
 
 ### 4.5. Delete Applicant: `DELETE /api/v1/applicants/:id`
-- **Method in Client**: `AdminDataService.deleteApplicant(id)` in [`admin-data.service.ts`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
-- **Authorization**: Restrict to `admin` role only (`403 Forbidden` for staff).
+- **Method in Client**: `ScholarshipDataService.deleteApplicant(id)` in [`scholarship-data.service.ts`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
+- **Authorization**: Any signed-in user with an `active` account.
 
 ### 4.6. Exam Management Endpoints
 - `GET /api/v1/exams`: List scheduled qualifying exams.
@@ -262,26 +255,7 @@ This document serves as the implementation specification for the future backend 
   - **Backend Rule**: Scholar cannot claim stipend unless both Report of Grade and COR are verified as passing.
 - `POST /api/v1/payouts/claims/:claimId/disburse`:
   - **Request**: `{ "claimStatus": "Claimed" }`
-  - **Backend Rule**: Marks disbursement as complete, timestamps the release, records staff ID, and decrements available batch budget.
-
----
-
-## 5. Staff Desk Operations Endpoints
-
-### 5.1. `GET /api/v1/staff/shift-summary`
-- **Method in Client**: `StaffDataService.getDailyShift()` in [`staff-data.service.ts`](file:///c:/otm/src/app/features/dashboard-staff/services/staff-data.service.ts)
-- **Response Body (`200 OK`)**:
-  ```json
-  {
-    "date": "Today, Sept. 10, 2026",
-    "stationName": "Victoria Municipal Assistance Desk #2",
-    "officerName": "Elena Ramos",
-    "applicationsEncoded": 14,
-    "documentsVerified": 28,
-    "examTakersCheckedIn": 45,
-    "payoutClaimsDisbursed": 62
-  }
-  ```
+  - **Backend Rule**: Marks disbursement as complete, timestamps the release, records the user ID, and decrements available batch budget.
 
 ---
 
@@ -295,7 +269,7 @@ CREATE TABLE users (
   email VARCHAR(255) UNIQUE NOT NULL,
   phone VARCHAR(30),
   password_hash VARCHAR(255) NOT NULL,
-  role VARCHAR(20) NOT NULL CHECK (role IN ('admin', 'staff')),
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'suspended', 'rejected')),
   designation VARCHAR(150),
   avatar_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -425,12 +399,11 @@ When you are ready to switch from mock mode to your live server:
 
 2. **Swap Mock Method Bodies for `HttpClient`**:
    Because every mock method in:
-   - [`AuthService`](file:///c:/otm/src/app/core/auth/auth.service.ts)
-   - [`AdminDataService`](file:///c:/otm/src/app/features/dashboard-admin/services/admin-data.service.ts)
-   - [`StaffDataService`](file:///c:/otm/src/app/features/dashboard-staff/services/staff-data.service.ts)
+   - [`AuthService`](file:///c:/otm/src/app/services/auth.service.ts)
+   - [`ScholarshipDataService`](file:///c:/otm/src/app/services/scholarship-data.service.ts)
    already returns an `Observable<T>` with the exact response shape, you only need to inject `HttpClient` and replace the `of(...)` calls:
    ```typescript
-   // Example for AdminDataService.getApplicants:
+   // Example for ScholarshipDataService.getApplicants:
    getApplicants(filters?: { barangay?: string; status?: string; search?: string }): Observable<Applicant[]> {
      const params = new HttpParams({ fromObject: filters as any });
      return this.http.get<Applicant[]>(`${environment.apiBaseUrl}/v1/applicants`, { params });
@@ -438,13 +411,13 @@ When you are ready to switch from mock mode to your live server:
    ```
 
 3. **HTTP Interceptor**:
-   [`auth.interceptor.ts`](file:///c:/otm/src/app/core/interceptors/auth.interceptor.ts) is already registered in `app.config.ts`. It will automatically attach the `Authorization: Bearer <token>` header to all outgoing requests.
+   [`auth.interceptor.ts`](file:///c:/otm/src/app/interceptors/auth.interceptor.ts) is already registered in `app.config.ts`. It will automatically attach the `Authorization: Bearer <token>` header to all outgoing requests.
 
 ---
 
 ## 10. Update: Application Batches and the Exam → Scholar → Payout chain
 
-The frontend (`AdminDataService`) now implements the whole chain in memory, with validation, as the reference for the real API.
+The frontend (`ScholarshipDataService`) now implements the whole chain in memory, with validation, as the reference for the real API.
 
 - **Application batch**: name (unique). An applicant always belongs to one batch. A batch can only be deleted when empty.
 - **Bulk approve**: approve all *Pending Review* applicants of a batch whose four documents are complete.
@@ -456,7 +429,7 @@ The frontend (`AdminDataService`) now implements the whole chain in memory, with
   - **Grade requirement**: Passed once the latest payout's report of grade is uploaded, otherwise Under Review. (There is no accept / reject step any more, so Failed is never produced.)
   - **Status**: Active, Completed (every semester released), or **Disqualified**. Disqualified is the only status set by hand: `POST /scholars/:id/disqualify { reason }` (reason required, not allowed for a Completed scholar) and `POST /scholars/:id/reinstate`. The scholar keeps `disqualification: { reason, date }` while tagged. Disqualified scholars can't be assigned to new payouts (only Active ones can).
   - **Timeline**: Application (always Passed), then one row per semester from the scholar's year level (1st Year - 1st Sem ... 4th Year - 2nd Sem). Each row lists its documents as `{ label, ok, file }` (application: the four documents; semester: Report of Grade and COR). A semester is filled by the scholar's next payout claim: Passed when both files are uploaded, Pending otherwise, Upcoming when no payout yet.
-- **Document files**: applicants carry `documentFiles` (file name per document) next to the `documents` booleans; a document counts as submitted once it has a file. The UI opens a file in a new tab from `AdminDataService.documentUrl(file)`, which points at `GET {apiBaseUrl}/documents/:file` and is a TODO until the endpoint exists. Change that one method to wire it.
+- **Document files**: applicants carry `documentFiles` (file name per document) next to the `documents` booleans; a document counts as submitted once it has a file. The UI opens a file in a new tab from `ScholarshipDataService.documentUrl(file)`, which points at `GET {apiBaseUrl}/documents/:file` and is a TODO until the endpoint exists. Change that one method to wire it.
 - **Payout schedule**: name, date, venue. Status is derived (Upcoming / In Progress / Completed).
 - **Payout batch**: batch name, date, time, venue. **Assign** takes a list of scholar ids (Active scholars not already in that payout). Each assignment creates a claim (amount 6000).
 - **Claim** (per scholar in a payout batch): report of grade file, COR file (upload only, no accept / reject), claim status (Claimed / Not Claimed / On Hold). *Claimed* and *On Hold* are only accepted when both files are uploaded. Eligibility is derived: both files uploaded = Eligible, otherwise Pending Review.

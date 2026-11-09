@@ -27,7 +27,7 @@ JS="""() => {
   if(ratio<need){const k=el.tagName.toLowerCase()+'.'+(el.className&&el.className.baseVal===undefined?String(el.className).split(' ')[0]:'')+'|'+cs.color+'|'+getComputedStyle(el).backgroundColor;
    out[k]=out[k]||{n:0,ratio:+ratio.toFixed(2),need,text:n.nodeValue.trim().slice(0,30),size}; out[k].n++}}
  return out}"""
-SCREENS=['login','portal','dashboard-staff','dashboard-staff?section=application','dashboard-staff?section=exam','dashboard-staff?section=scholars','dashboard-staff?section=payout','travel-order','scheduling']
+SCREENS=['login','portal','scholarship','scholarship?section=application','scholarship?section=exam','scholarship?section=scholars','scholarship?section=payout','travel-order','scheduling']
 with sync_playwright() as pw:
     b=pw.chromium.launch(); ctx=b.new_context(viewport={'width':1366,'height':900},reduced_motion='reduce')
     ctx.add_init_script(f"localStorage.setItem('victoria_meap_user',{json.dumps(json.dumps(USER))});localStorage.setItem('victoria_meap_token','t');")

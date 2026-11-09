@@ -28,7 +28,7 @@
 
         <div class="portal-user-info">
           <span class="portal-user-name">{{ user.name }}</span>
-          <span class="portal-user-role">{{ user.designation || (user.role | titlecase) }}</span>
+          <span class="portal-user-designation" *ngIf="user.designation">{{ user.designation }}</span>
         </div>
 
         <button type="button" class="portal-signout-btn" (click)="signOut()" title="Sign out" aria-label="Sign out">

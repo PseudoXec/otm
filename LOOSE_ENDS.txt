@@ -24,7 +24,7 @@ A. AuthService (src/app/services/auth.service.ts)
    - register(payload: RegisterRequest):
      Target: POST /api/auth/register (see BACKEND_NOTES.md §3.2)
      Currently: Simulates account creation and returns mock User with 'pending' status.
-     Required: Send HTTP POST request with applicant/staff registration fields, handle
+     Required: Send HTTP POST request with the registration fields, handle
      email uniqueness check (409 Conflict), and receive JWT + user object.
    
    - verifySession():
@@ -44,12 +44,12 @@ A. AuthService (src/app/services/auth.service.ts)
      Required: Call backend logout endpoint to blacklist/invalidate the active JWT.
 
 
-B. AdminDataService (src/app/services/admin-data.service.ts)
+B. ScholarshipDataService (src/app/services/scholarship-data.service.ts)
    Status: Mock stores zeroed out. All methods return of(...) with mockDelayMs.
    Needs full wiring to HttpClient communicating with backend endpoints:
    
    - getDashboardStats():
-     Target: GET /api/v1/admin/dashboard-stats (BACKEND_NOTES.md §4.1)
+     Target: GET /api/v1/scholarship/dashboard-stats (BACKEND_NOTES.md §4.1)
    - getApplicants(filters):
      Target: GET /api/v1/applicants (BACKEND_NOTES.md §4.2)
    - createApplicant(payload):
@@ -102,13 +102,6 @@ B. AdminDataService (src/app/services/admin-data.service.ts)
      Target: PUT /api/v1/payouts/batches/:batchId/claims (BACKEND_NOTES.md §4.8)
 
 
-C. StaffDataService (src/app/services/staff-data.service.ts)
-   Status: Mock stores zeroed out. All methods return of(...) with mockDelayMs.
-   Needs full wiring to HttpClient communicating with backend endpoints:
-   
-   - getDailyShift():
-     Target: GET /api/v1/staff/shift-summary (BACKEND_NOTES.md §5.1)
-
 
 D. [NEW] TravelOrderDataService (DOES NOT EXIST YET)
    Status: MISSING SERVICE LAYER.
@@ -117,7 +110,7 @@ D. [NEW] TravelOrderDataService (DOES NOT EXIST YET)
    - No backend API contract exists in BACKEND_NOTES.md for Travel Order.
    - Action needed:
      1. Create src/app/services/travel-order-data.service.ts mirroring the pattern of
-        AdminDataService (injectable root, HttpClient methods).
+        ScholarshipDataService (injectable root, HttpClient methods).
      2. Spec backend endpoints for:
         - GET /api/v1/travel-order/tickets
         - POST /api/v1/travel-order/tickets
@@ -169,7 +162,7 @@ E. [NEW] SchedulingDataService (DOES NOT EXIST YET)
      src/app/components/scheduling/scheduling.component.ts.
    - No backend API contract exists in BACKEND_NOTES.md for Scheduling tasks or contacts.
    - Action needed:
-     1. Create src/app/services/scheduling-data.service.ts mirroring AdminDataService.
+     1. Create src/app/services/scheduling-data.service.ts mirroring ScholarshipDataService.
      2. Spec backend endpoints for:
         - GET /api/v1/scheduling/tasks
         - POST /api/v1/scheduling/tasks
@@ -215,10 +208,8 @@ A. Models WITH matching backend specification in BACKEND_NOTES.md:
      * Scholar, ScholarTimeline, ScholarDocuments -> Spec'd in §4.7, §6 (scholars, scholar_timeline tables)
      * PayoutSchedule, PayoutBatch, PayoutClaim -> Spec'd in §4.8, §6 (payout_schedules table)
      * DashboardStats, BarangayStat, UpcomingExam -> Spec'd in §4.1
-   - src/app/services/staff-data.service.ts:
-     * StaffDailyShift -> Spec'd in §5.1
    - src/app/models/auth.models.ts:
-     * User, UserRole, LoginRequest, RegisterRequest -> Spec'd in §3, §6 (users table)
+     * User, LoginRequest, RegisterRequest -> Spec'd in §3, §6 (users table)
 
 B. Models WITHOUT matching backend specification in BACKEND_NOTES.md:
    - src/app/components/travel-order/travel-order.component.ts:
@@ -233,21 +224,23 @@ B. Models WITHOUT matching backend specification in BACKEND_NOTES.md:
        not represented as a database table in BACKEND_NOTES.md.
 
 
-================================================================================
-3. AUTH & ROLES
+===========================================================================================================================================================
+3. AUTH
 ================================================================================
 
-- UserRole in src/app/models/auth.models.ts is strictly `'admin' | 'staff'`.
-  Alignment check: MATCHES BACKEND. BACKEND_NOTES.md §6 specifies:
-  `role VARCHAR(20) NOT NULL CHECK (role IN ('admin', 'staff'))`.
-  The frontend and backend role constraints are now completely unified.
+- There are no admin / staff roles. Every account is a plain user (src/app/models/auth.models.ts
+  has no `role`). The only access rules are the route guards:
+  * authGuard           - must be signed in.
+  * accountStatusGuard  - account must be `active` (pending -> /pending-access, suspended or
+                          rejected -> /login).
+  BACKEND_NOTES.md §6 users table matches: it has a `status` column and no role.
 
 - auth.interceptor.ts (src/app/interceptors/auth.interceptor.ts):
   Status: Pre-wired for HTTP Bearer token authentication via:
   `Authorization: Bearer <token>` pulled from localStorage.
   Currently UNUSED in practice because all service methods still return local Observable
   mock streams (of(...)) instead of invoking Angular's HttpClient. Once HttpClient calls
-  are wired in AdminDataService and StaffDataService, this interceptor will automatically
+  are wired in ScholarshipDataService, this interceptor will automatically
   attach the token to outgoing requests.
 
 
@@ -271,6 +264,5 @@ B. Models WITHOUT matching backend specification in BACKEND_NOTES.md:
 ================================================================================
 (The following architectural decisions are open and must be determined with the product/backend team:)
 
-- Should Travel Order and Scheduling have any role restriction at all, or are they
-  intentionally open to both admin and staff?
-- RESOLVED: /dashboard-admin was removed. Every account uses the single /dashboard-staff scholarship dashboard (the admin overview was merged into it).
+- RESOLVED: there are no roles. Travel Order and Scheduling are open to every active account.
+- RESOLVED: there is one scholarship dashboard at /scholarship for every account.

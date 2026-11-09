@@ -64,13 +64,6 @@
     font-weight: var(--font-weight-semibold);
     color: var(--status-active-text);
   }
-
-  .empty-state-cell {
-    text-align: center;
-    padding: var(--space-6xl) var(--space-lg);
-    color: var(--text-muted);
-    font-size: var(--font-size-body);
-  }
 }
 
 .action-btn-group {
@@ -395,11 +388,6 @@
       display: flex;
       align-items: center;
       gap: var(--space-md);
-
-      .req-gwa-text {
-        font-size: var(--font-size-label);
-        color: var(--text-dark);
-      }
     }
   }
 
@@ -477,7 +465,6 @@
 .document-upload-box { cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
 .document-upload-box:hover { border-color: var(--color-primary); }
 .document-upload-box.has-file .doc-filename { color: var(--text-main); font-style: normal; font-weight: 600; }
-.review-actions { display: flex; gap: var(--space-sm); margin-top: var(--space-md); }
 .review-btn {
   flex: 1; padding: var(--space-sm) var(--space-md); border: 1.5px solid var(--border-color); border-radius: var(--radius-lg);
   background: var(--bg-card); font: inherit; font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); cursor: pointer; transition: all 0.15s ease;

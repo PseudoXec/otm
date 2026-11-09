@@ -27,14 +27,6 @@
   overflow-x: auto;
 }
 
-/* --- .table-pagination --- */
-.table-pagination {
-  padding: var(--space-lg) var(--space-2xl);
-  display: flex;
-  justify-content: flex-end;
-  border-top: 1px solid var(--bg-secondary);
-}
-
 /* --- .view-header --- */
 .view-header {
   margin-bottom: var(--space-2xs);
@@ -72,23 +64,6 @@
     box-shadow: var(--shadow-card-lg);
     transform: translateY(-1px);
   }
-
-  .kpi-card-title {
-    font-size: var(--font-size-subhead);
-    font-weight: var(--font-weight-bold);
-    color: var(--text-main);
-    margin-bottom: 0.65rem;
-    text-align: center;
-    letter-spacing: 0.01em;
-  }
-
-  .kpi-card-value {
-    font-size: var(--font-size-display-md);
-    font-weight: var(--font-weight-extrabold);
-    color: var(--color-primary);
-    letter-spacing: -0.02em;
-    line-height: var(--line-height-none);
-  }
 }
 
 /* --- .search-input-wrapper --- */
@@ -110,7 +85,6 @@
 
     &::placeholder {
       color: var(--text-light);
-      font-style: italic;
     }
 
     &:focus {
@@ -223,33 +197,6 @@
   &:hover {
     background-color: var(--color-primary-dark);
     box-shadow: var(--shadow-btn-hover);
-  }
-}
-
-/* --- .back-link-wrapper --- */
-.back-link-wrapper {
-  margin-bottom: var(--space-sm);
-
-  .back-nav-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    color: var(--text-main);
-    font-size: var(--font-size-body-sm);
-    font-weight: var(--font-weight-semibold);
-    transition: color 0.15s ease;
-
-    svg {
-      transition: transform 0.15s ease;
-    }
-
-    &:hover {
-      color: var(--color-primary);
-
-      svg {
-        transform: translateX(-3px);
-      }
-    }
   }
 }
 
@@ -477,78 +424,11 @@
   overflow: hidden;
 }
 
-/* --- .pagination-controls (Shared) --- */
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-
-  .btn-page-nav {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-color);
-    background: var(--bg-card);
-    color: var(--text-main);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-    transition: var(--transition-ui);
-
-    &:hover:not(:disabled) {
-      background: var(--bg-muted);
-      border-color: var(--color-primary);
-      color: var(--color-primary);
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  .page-indicator {
-    font-size: var(--font-size-sm);
-    color: var(--text-slate-muted);
-    padding: 0 var(--space-sm);
-  }
-}
-
 /* --- .cell-name-box (Shared) --- */
 .cell-name-box {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-
-  .student-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-circle);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-sm);
-    flex-shrink: 0;
-  }
-
-  .student-info {
-    display: flex;
-    flex-direction: column;
-
-    .name {
-      font-weight: var(--font-weight-semibold);
-      color: var(--text-slate-900);
-      font-size: var(--font-size-base);
-    }
-
-    .email {
-      font-size: var(--font-size-xs);
-      color: var(--text-slate-muted);
-    }
-  }
 }
 
 /* ==========================================================================
@@ -935,8 +815,12 @@ input.cs-native-hidden { display: none !important; }
 .to-shell .page-header,
 .sched-shell .page-header {
   position: relative;
+  flex-wrap: wrap;
   padding-bottom: var(--space-lg);
   border-bottom: 1px solid rgba(0, 77, 64, 0.14);
+
+  /* phones: the account bar sits inside the header, above the rule (like the Scholarship pages) */
+  app-account-bar { flex: 1 1 100%; order: 3; }
 
   &::after {
     content: '';
@@ -950,7 +834,6 @@ input.cs-native-hidden { display: none !important; }
     box-shadow: 0 0 0 0.5px var(--brand-yellow-deep);
   }
 }
-
 
 /* ── KPI stat-card row (Scholars, Exam, Payout) ───────────────
    3-up by default; add --4 for four cards. Never leaves an orphan card on tablet. */

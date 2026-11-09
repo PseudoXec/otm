@@ -67,7 +67,7 @@ export class LoginComponent {
         next: (res) => {
           this.isLoading.set(false);
           this.toast.success(`Welcome back, ${res.user.name}.`);
-          this.authService.navigateToRoleDashboard(res.user);
+          this.authService.navigateToHome(res.user);
         },
         error: (err) => {
           this.isLoading.set(false);
@@ -105,8 +105,8 @@ export class LoginComponent {
         next: (res) => {
           this.isLoading.set(false);
           this.toast.success('Your account was created.');
-          // Directly routes to pending-access or role dashboard
-          this.authService.navigateToRoleDashboard(res.user);
+          // Directly routes to pending-access or the dashboard
+          this.authService.navigateToHome(res.user);
         },
         error: (err) => {
           this.isLoading.set(false);

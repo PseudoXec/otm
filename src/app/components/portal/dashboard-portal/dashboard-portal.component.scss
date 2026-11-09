@@ -52,45 +52,6 @@
       font-weight: var(--font-weight-medium);
     }
   }
-
-  .user-meta-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xl);
-
-    .user-info {
-      display: flex;
-      flex-direction: column;
-      text-align: right;
-
-      .user-name {
-        font-size: var(--font-size-base);
-        font-weight: var(--font-weight-semibold);
-        color: var(--text-slate-900);
-      }
-
-      .user-office {
-        font-size: var(--font-size-xs);
-        color: var(--text-slate-muted);
-      }
-    }
-
-    .btn-logout {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-medium);
-      color: var(--text-secondary);
-      padding: 0.45rem 0.85rem;
-      border: 1px solid var(--border-slate-medium);
-      border-radius: var(--radius-sm);
-      background: var(--bg-card);
-
-      &:hover {
-        background: var(--color-danger-bg);
-        border-color: var(--color-danger-soft);
-        color: var(--color-danger-dark);
-      }
-    }
-  }
 }
 
 .portal-main {
@@ -304,7 +265,6 @@
   }
 }
 
-
 /* ==========================================================================
    Premium layer - hero on the left, dashboards as a numbered ledger
    ========================================================================== */
@@ -402,7 +362,6 @@
   .portal-main .portal-hero { position: sticky; top: 7rem; }
 }
 
-
 /* scroll-linked highlight: on touch screens there is no hover, so the row crossing the middle of the screen lights up */
 @media (hover: none) {
   .dashboard-card.is-active {
@@ -411,7 +370,6 @@
     &::after { transform: scaleY(1); }
   }
 }
-
 
 /* ---- depth backdrop: glow (far) < brand mark (mid) < content (near) ---- */
 .portal-backdrop {
@@ -477,7 +435,7 @@
   font-size: var(--font-size-base); font-weight: 700;
   color: var(--text-main);
 }
-.portal-user-role {
+.portal-user-designation {
   font-size: var(--font-size-caption); color: var(--color-primary); font-weight: 600;
 }
 .portal-signout-btn {

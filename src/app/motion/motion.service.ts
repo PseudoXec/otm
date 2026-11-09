@@ -31,7 +31,7 @@ const SEL = {
   rule: '.ledger-rule',
   media: '.reveal-media',
   blocks:
-    'app-stat-card, .kpi-card, .dashboard-card, .card-panel, .staff-card-panel, .table-card, ' +
+    'app-stat-card, .kpi-card, .dashboard-card, .card-panel, .sch-card-panel, .table-card, ' +
     '.meap-table-container, .reg-card, .summary-card, .toolbar-container, .access-state-card, ' +
     '.page-header, .reveal-block',
   rows: '.meap-table tbody tr',

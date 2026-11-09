@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ScholarsComponent } from './scholars.component';
-import { AdminDataService } from '../../../services/admin-data.service';
+import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { of, throwError } from 'rxjs';
 import { Scholar } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
@@ -38,7 +38,7 @@ describe('ScholarsComponent', () => {
     ]
   };
 
-  const mockAdminDataService = {
+  const mockScholarshipDataService = {
     getScholars: vi.fn().mockReturnValue(of([mockScholar])),
     getApplicantBatches: vi.fn().mockReturnValue(of([]))
   };
@@ -46,7 +46,7 @@ describe('ScholarsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ScholarsComponent],
-      providers: [{ provide: AdminDataService, useValue: mockAdminDataService }]
+      providers: [{ provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
     }).compileComponents();
   });
 
@@ -88,7 +88,7 @@ describe('ScholarsComponent', () => {
   });
 
   it('shows an error state with Retry when loading fails, then recovers', () => {
-    mockAdminDataService.getScholars.mockReturnValueOnce(throwError(() => new Error('Server down.')));
+    mockScholarshipDataService.getScholars.mockReturnValueOnce(throwError(() => new Error('Server down.')));
     const fixture = TestBed.createComponent(ScholarsComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
@@ -105,7 +105,7 @@ describe('ScholarsComponent', () => {
   });
 
   it('distinguishes "no scholars yet" from "no match for filters"', () => {
-    mockAdminDataService.getScholars.mockReturnValueOnce(of([]));
+    mockScholarshipDataService.getScholars.mockReturnValueOnce(of([]));
     const fixture = TestBed.createComponent(ScholarsComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -121,7 +121,7 @@ describe('ScholarsComponent', () => {
   });
 
   describe('disqualify / reinstate', () => {
-    const svc = mockAdminDataService as Record<string, ReturnType<typeof vi.fn>>;
+    const svc = mockScholarshipDataService as Record<string, ReturnType<typeof vi.fn>>;
     beforeEach(() => {
       svc['disqualifyScholar'] = vi.fn().mockReturnValue(of(void 0));
       svc['reinstateScholar'] = vi.fn().mockReturnValue(of(void 0));
@@ -140,12 +140,12 @@ describe('ScholarsComponent', () => {
       c.startDisqualify();
       expect(c.isDisqualifying()).toBe(true);
       c.dqReason.set('Fell below required grade');
-      const before = mockAdminDataService.getScholars.mock.calls.length;
+      const before = mockScholarshipDataService.getScholars.mock.calls.length;
       c.confirmDisqualify();
       expect(svc['disqualifyScholar']).toHaveBeenCalledWith('sch-001', 'Fell below required grade');
       expect(c.isDisqualifying()).toBe(false);
       expect(c.saving()).toBe(false);
-      expect(mockAdminDataService.getScholars.mock.calls.length).toBeGreaterThan(before);
+      expect(mockScholarshipDataService.getScholars.mock.calls.length).toBeGreaterThan(before);
     });
 
     it('keeps the form open and clears the saving flag when the request fails', () => {

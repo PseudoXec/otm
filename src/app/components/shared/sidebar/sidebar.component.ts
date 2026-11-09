@@ -13,7 +13,6 @@ export interface NavItem {
   /** SVG path data (24x24 stroke icon) */
   iconPath: string;
   iconPath2?: string;
-  allowedRoles?: ('admin' | 'staff')[];
 }
 
 export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
@@ -60,7 +59,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
   template: `
     <aside class="sidebar" aria-label="Primary">
       <!-- Brand -->
-      <button type="button" class="brand" (click)="selectSection(visibleItems[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
+      <button type="button" class="brand" (click)="selectSection(items[0]?.id ?? 'dashboard')" aria-label="Go to dashboard">
         <img class="brand-mark" src="images/logo.png" alt="" aria-hidden="true" />
         <span class="brand-text">
           <span class="brand-title">VICTORIA</span>
@@ -72,7 +71,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       <nav class="nav-menu" aria-label="Sections" (keydown)="onNavKeydown($event)">
         <span class="nav-eyebrow">{{ eyebrow }}</span>
         <button
-          *ngFor="let item of visibleItems"
+          *ngFor="let item of items"
           type="button"
           class="nav-link"
           [class.active]="activeSection === item.id"
@@ -98,7 +97,7 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
           </span>
           <span class="user-meta">
             <span class="user-name">{{ user.name }}</span>
-            <span class="user-role-badge" [ngClass]="user.role">{{ user.role | uppercase }}</span>
+            <span class="user-designation" *ngIf="user.designation">{{ user.designation }}</span>
           </span>
         </div>
         <button
@@ -326,12 +325,11 @@ export const SCHOLARSHIP_NAV_ITEMS: NavItem[] = [
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .user-role-badge {
+    .user-designation {
       font-size: var(--font-size-3xs);
       font-weight: 700;
       letter-spacing: 0.1em;
       color: var(--color-primary-ring);
-      &.staff { color: var(--status-warning-pale); }
     }
 
     .sidebar-logout {
@@ -425,12 +423,6 @@ export class SidebarComponent {
   @Output() sectionChanged = new EventEmitter<any>();
 
   avatarFailed = false;
-
-  /** Items this user's role may see (an item without allowedRoles is shown to everyone). */
-  get visibleItems(): NavItem[] {
-    const role = this.authService.currentUser()?.role as 'admin' | 'staff' | undefined;
-    return this.items.filter((i) => !i.allowedRoles || (!!role && i.allowedRoles.includes(role)));
-  }
 
   /** Arrow keys / Home / End move focus between section links (Enter or Space still activates). */
   onNavKeydown(event: KeyboardEvent): void {

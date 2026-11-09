@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { PayoutManagementComponent } from './payout-management.component';
-import { AdminDataService } from '../../../services/admin-data.service';
+import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { of } from 'rxjs';
 import { PayoutSchedule } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
@@ -31,7 +31,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
     }
   ];
 
-  const mockAdminDataService = {
+  const mockScholarshipDataService = {
     getPayoutSchedules: vi.fn().mockReturnValue(of(mockPayouts)),
     getScholars: vi.fn().mockReturnValue(of([]))
   };
@@ -39,7 +39,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PayoutManagementComponent],
-      providers: [{ provide: AdminDataService, useValue: mockAdminDataService }]
+      providers: [{ provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
     }).compileComponents();
   });
 

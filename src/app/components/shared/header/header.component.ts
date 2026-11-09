@@ -28,7 +28,7 @@ import { AuthService } from '../../../services/auth.service';
           <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
           <div class="user-info">
             <span class="name">{{ user.name }}</span>
-            <span class="designation">{{ user.designation || (user.role | uppercase) }}</span>
+            <span class="designation" *ngIf="user.designation">{{ user.designation }}</span>
           </div>
 
           <button type="button" class="btn-logout btn-switch" *ngIf="(user.dashboards?.length ?? 0) > 1" (click)="goToDashboards()" title="Back to dashboard selection" aria-label="Back to dashboard selection">

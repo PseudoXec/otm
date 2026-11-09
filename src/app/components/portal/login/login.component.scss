@@ -110,11 +110,6 @@
   }
 }
 
-.role-select {
-  cursor: pointer;
-  background-color: var(--bg-muted);
-}
-
 .form-options {
   display: flex;
   align-items: center;
@@ -165,31 +160,6 @@
   &:disabled {
     opacity: 0.7;
     cursor: not-allowed;
-  }
-}
-
-.btn-double-row {
-  display: flex;
-  gap: var(--space-md);
-
-  .btn-back {
-    flex: 1;
-    background-color: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-size: var(--font-size-body-alt);
-    font-weight: var(--font-weight-semibold);
-    padding: 0.85rem var(--space-lg);
-    border-radius: var(--radius-md);
-
-    &:hover {
-      background-color: var(--border-slate);
-      color: var(--text-slate-800);
-    }
-  }
-
-  .btn-submit {
-    flex: 2;
-    margin-top: 0;
   }
 }
 
@@ -266,7 +236,6 @@
     transform: translateY(0) scale(1);
   }
 }
-
 
 /* ==========================================================================
    Premium layer - glass card over a deep-teal editorial field
@@ -375,7 +344,6 @@
   .masthead .ledger-rule, .masthead-eyebrow { display: none; }
 }
 
-
 /* ==========================================================================
    Fit to one screen - no page scroll at any size. One spacing rhythm
    (--gap) between fields; everything scales with the viewport height.
@@ -451,7 +419,6 @@
   .checkbox-label { font-size: var(--font-size-xs); }
   .auth-footer-links { font-size: var(--font-size-xs); }
 }
-
 
 /* ---- masthead breathing room (this must come after the fit-to-screen padding) ---- */
 @media (min-width: 960px) {

@@ -2,7 +2,7 @@ import { Injectable, computed, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { delay, tap } from 'rxjs/operators';
-import { AuthResponse, LoginRequest, RegisterRequest, User, UserRole } from '../models/auth.models';
+import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth.models';
 import { environment } from '../../environments/environment';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
@@ -21,7 +21,6 @@ export class AuthService {
   // Core auth state powered by Angular Signals
   readonly currentUser = signal<User | null>(this.getInitialUser());
   readonly isAuthenticated = computed(() => !!this.currentUser());
-  readonly userRole = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
 
   // Hardcoded testing account for development — access control is enforced by the real backend
   private readonly testAccount = {
@@ -33,7 +32,6 @@ export class AuthService {
     id: 'usr-test-01',
     name: 'Test Account',
     email: this.testAccount.email,
-    role: 'admin',
     status: 'active',
     designation: 'Test User',
     createdAt: 'Nov 4, 2026',
@@ -65,7 +63,7 @@ export class AuthService {
   }
 
   /**
-   * Mock user registration — new accounts start as 'pending' awaiting backend approval.
+   * Mock user registration — new accounts start as 'pending' until they are approved.
    */
   register(payload: RegisterRequest): Observable<AuthResponse> {
     const newUser: User = {
@@ -73,9 +71,7 @@ export class AuthService {
       name: payload.fullName,
       email: payload.email,
       phone: payload.phone,
-      role: 'staff',
       status: 'pending',
-      designation: 'Staff Applicant',
       createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       dashboards: []
     };
@@ -148,40 +144,30 @@ export class AuthService {
   }
 
   /**
-   * Navigate user to their role-appropriate dashboard after login.
-   * Access control is enforced by route guards; this just picks the right starting URL.
+   * Send a signed-in user to their starting page after login.
+   * Access control is enforced by the route guards; this just picks the right starting URL.
    */
-  navigateToRoleDashboard(target?: User | UserRole): void {
-    if (typeof target === 'string') {
-      if (target === 'admin' || target === 'staff') {
-        this.router.navigate(['/dashboard-staff']);
-      } else {
-        this.router.navigate(['/login']);
-      }
-      return;
-    }
-
-    const targetUser = target || this.currentUser();
-    if (!targetUser) {
+  navigateToHome(target?: User): void {
+    const user = target || this.currentUser();
+    if (!user) {
       this.router.navigate(['/login']);
       return;
     }
 
-    // Pending accounts wait for backend approval
-    if (targetUser.status === 'pending') {
+    // Pending accounts wait for approval
+    if (user.status === 'pending') {
       this.router.navigate(['/pending-access']);
       return;
     }
 
-    // Route by role; if user has multiple dashboards show the portal picker
-    const dashboards = targetUser.dashboards || [];
-    if (dashboards.length > 1) {
+    // More than one dashboard: show the dashboard picker
+    if ((user.dashboards || []).length > 1) {
       this.router.navigate(['/portal']);
       return;
     }
 
-    // Every account lands on the single scholarship dashboard
-    this.router.navigate(['/dashboard-staff']);
+    // Otherwise go straight to the scholarship dashboard
+    this.router.navigate(['/scholarship']);
   }
 
   private setSession(user: User, token: string): void {

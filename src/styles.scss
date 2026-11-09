@@ -189,7 +189,8 @@ input, select, textarea {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  /* No `forwards`: a lingering animation keeps a stacking context that traps modal overlays beneath the sidebar. */
+  animation: fadeIn 0.2s ease-out;
 }
 
 /* Access Verification & Fallback States for Dashboards */

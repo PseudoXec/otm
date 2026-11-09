@@ -88,7 +88,7 @@ export class DashboardPortalComponent {
 
   launchDashboard(dash: Dashboard): void {
     if (dash.id === 'scholarship') {
-      this.router.navigate(['/dashboard-staff']);
+      this.router.navigate(['/scholarship']);
       return;
     }
 

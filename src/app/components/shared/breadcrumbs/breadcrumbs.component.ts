@@ -57,7 +57,7 @@ export interface Crumb {
       color: var(--color-primary-dark); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26ch; min-width: 0;
     }
     .home { flex-shrink: 0; }
-    @media (max-width: 600px) { .crumbs { display: block; } ol { padding: 0.25rem var(--space-xs); } a, button { padding: var(--space-2xs) var(--space-xs); } .current { max-width: none; } }
+    @media (max-width: 600px) { .crumbs { display: block; } ol { padding: 0.25rem var(--space-xs); overflow-x: auto; scrollbar-width: none; } ol::-webkit-scrollbar { display: none; } li { flex: 0 0 auto; } a, button { padding: var(--space-2xs) var(--space-xs); white-space: nowrap; } .current { max-width: 22ch; } }
   `]
 })
 export class BreadcrumbsComponent {

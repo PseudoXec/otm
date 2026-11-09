@@ -34,11 +34,11 @@ export class PendingAccessComponent {
         this.isChecking.set(false);
         if (currentUser) {
           if (currentUser.status === 'active') {
-            this.authService.navigateToRoleDashboard(currentUser);
+            this.authService.navigateToHome(currentUser);
           } else if (currentUser.status === 'rejected') {
             this.checkFeedback.set('Your application was rejected. Please contact support.');
           } else {
-            this.checkFeedback.set('Your account is still awaiting administrator approval.');
+            this.checkFeedback.set('Your account is still awaiting approval.');
           }
         }
       },

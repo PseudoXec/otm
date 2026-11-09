@@ -17,7 +17,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 USER = {"id":"usr-test-01","name":"Test Account","email":"test@victoria.gov.ph","role":"admin","status":"active","designation":"Test User","createdAt":"Nov 4, 2026","dashboards":["scholarship","travel_order","scheduling"]}
 WIDTHS = {'phone':390,'tablet':820,'desktop':1366}
-SCREENS = ['login','portal','dashboard-staff','dashboard-staff?section=application','dashboard-staff?section=exam','dashboard-staff?section=scholars','dashboard-staff?section=payout','travel-order','scheduling']
+SCREENS = ['login','portal','scholarship','scholarship?section=application','scholarship?section=exam','scholarship?section=scholars','scholarship?section=payout','travel-order','scheduling']
 issues = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()

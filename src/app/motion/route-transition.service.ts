@@ -23,14 +23,14 @@ const DEPTH: Record<string, number> = {
   login: 0,
   'pending-access': 1,
   portal: 1,
-  'dashboard-staff': 2,
+  scholarship: 2,
   'travel-order': 2,
   scheduling: 2,
 };
 
 /** Route -> id of the portal row it was launched from (see dashboards.config.ts) */
 const DASHBOARD_OF_ROUTE: Record<string, string> = {
-  'dashboard-staff': 'scholarship',
+  scholarship: 'scholarship',
   scheduling: 'scheduling',
   'travel-order': 'travel_order',
 };

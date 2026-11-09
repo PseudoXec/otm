@@ -9,7 +9,7 @@ All of it is mounted once in `app.html` and used through services, so any compon
 | Confirm + run the request | pass `action: () => api.delete(id)` – the dialog shows a spinner, closes when done, and toasts the error if it fails (returns `false`) |
 | Button spinner | `<button [appBusy]="saving()" [disabled]="saving()">` (`BusyDirective`) |
 | Section / table loading | `<app-spinner label="Loading…" />` |
-| Page-level progress bar | automatic: route changes, `AdminDataService` calls and any `HttpClient` request (via `loadingInterceptor`) |
+| Page-level progress bar | automatic: route changes, `ScholarshipDataService` calls and any `HttpClient` request (via `loadingInterceptor`) |
 | "x of y" meter | `<app-progress label="…" [value]="n" [max]="total" />` (batch cards already have one) |
 | Log out | `authService.signOut()` (confirms, spins, then toasts) |
 

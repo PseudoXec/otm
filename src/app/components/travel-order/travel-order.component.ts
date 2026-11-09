@@ -70,7 +70,6 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       <!-- ══ Main Content ══ -->
       <main class="to-main" id="main-content" tabindex="-1">
         <app-breadcrumbs style="margin-bottom: 1.25rem" [items]="crumbs()"></app-breadcrumbs>
-        <app-account-bar></app-account-bar>
 
         <!-- ─── Travel Records Tab ─── -->
         <ng-container *ngIf="activeTab() === 'travel-records'">
@@ -83,6 +82,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
               Create Travel Order
             </button>
+            <app-account-bar></app-account-bar>
           </div>
 
           <div class="records-layout">
@@ -319,6 +319,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               <h1 class="page-title">Driver Registry</h1>
               <p class="page-subtitle">Registered drivers appear as a dropdown on every trip ticket</p>
             </div>
+            <app-account-bar></app-account-bar>
           </div>
 
           <div class="filter-bar" style="margin-bottom:1.5rem">
@@ -363,6 +364,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
               <h1 class="page-title">Vehicle Registry</h1>
               <p class="page-subtitle">Registered vehicles appear as a dropdown, showing plate number and type</p>
             </div>
+            <app-account-bar></app-account-bar>
           </div>
 
           <div class="filter-bar" style="margin-bottom:1.5rem">
@@ -594,8 +596,8 @@ const TAB_ORDER: readonly TravelOrderTab[] = ['travel-records', 'driver-registry
       gap: var(--space-lg);
     }
 
-    .page-title { font-size: var(--font-size-3xl); font-weight: 800; color: var(--text-main); line-height: 1.2; }
-    .page-subtitle { font-size: var(--font-size-sm); color: var(--text-muted); margin-top: 0.2rem; }
+    .page-title { font-size: var(--heading-page-size); font-weight: var(--heading-page-weight); color: var(--color-primary); letter-spacing: -0.01em; line-height: var(--line-height-tight); }
+    .page-subtitle { font-size: var(--font-size-base); color: var(--text-slate-muted); font-style: italic; margin-top: var(--space-2xs); }
 
     .btn-create {
       display: inline-flex;
@@ -1195,19 +1197,19 @@ export class TravelOrderComponent {
   /* ─── Data ─── */
   // TODO(backend): no API contract exists yet for Travel Order tickets/drivers/vehicles.
   // This also has no service layer — currently mock data lives directly in the component.
-  // Needs: a TravelOrderDataService (mirroring AdminDataService's pattern) + backend endpoints to be spec'd.
+  // Needs: a TravelOrderDataService (mirroring ScholarshipDataService's pattern) + backend endpoints to be spec'd.
   // Model: TravelTicket[]
   private _tickets = signal<TravelTicket[]>([]);
 
   // TODO(backend): no API contract exists yet for Travel Order tickets/drivers/vehicles.
   // This also has no service layer — currently mock data lives directly in the component.
-  // Needs: a TravelOrderDataService (mirroring AdminDataService's pattern) + backend endpoints to be spec'd.
+  // Needs: a TravelOrderDataService (mirroring ScholarshipDataService's pattern) + backend endpoints to be spec'd.
   // Model: Driver[]
   private _drivers = signal<Driver[]>([]);
 
   // TODO(backend): no API contract exists yet for Travel Order tickets/drivers/vehicles.
   // This also has no service layer — currently mock data lives directly in the component.
-  // Needs: a TravelOrderDataService (mirroring AdminDataService's pattern) + backend endpoints to be spec'd.
+  // Needs: a TravelOrderDataService (mirroring ScholarshipDataService's pattern) + backend endpoints to be spec'd.
   // Model: Vehicle[]
   private _vehicles = signal<Vehicle[]>([]);
 

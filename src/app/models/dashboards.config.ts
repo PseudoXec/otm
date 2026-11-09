@@ -6,7 +6,7 @@ export const DASHBOARDS: Dashboard[] = [
     name: 'MEAP',
     description: 'Manage scholars, exam schedules, payouts, and compliance evaluation.',
     status: 'active',
-    route: '/dashboard-staff',
+    route: '/scholarship',
     icon: 'scholarship',
     systemEnabled: true
   },

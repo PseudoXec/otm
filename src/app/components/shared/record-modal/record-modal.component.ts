@@ -63,7 +63,8 @@ export interface RecordField {
     .rm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     @media (max-width: 600px) {
       .rm-footer { flex-direction: column; align-items: stretch; }
-      .rm-primary > *, .rm-secondary > * { flex: 1 1 0; justify-content: center; }
+      .rm-primary > * { flex: 1 1 100%; justify-content: center; }
+      .rm-secondary > * { flex: 1 1 0; justify-content: center; }
       .rm-primary { width: 100%; }
       .rm-secondary { width: 100%; margin-left: 0; }
     }

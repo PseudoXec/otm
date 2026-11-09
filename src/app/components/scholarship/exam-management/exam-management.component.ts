@@ -12,7 +12,7 @@ import { SelectEnhanceDirective } from '../../shared/select/select-enhance.direc
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AdminDataService } from '../../../services/admin-data.service';
+import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { ExamSchedule, ExamBatch, ExamAttendee, Applicant, ApplicantBatch } from '../../../models/scholarship.models';
@@ -34,7 +34,7 @@ import { ProgressComponent } from '../../shared/feedback/progress.component';
 })
 export class ExamManagementComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
-  readonly adminDataService = inject(AdminDataService);
+  readonly dataService = inject(ScholarshipDataService);
 
   readonly attendanceToggleOptions: ToggleOption[] = [
     { label: 'Present', value: 'Present' },
@@ -265,7 +265,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
 
   loadExams(): void {
     this.examsError.set(null);
-    this.adminDataService.getExamSchedules().subscribe({
+    this.dataService.getExamSchedules().subscribe({
       next: (schedules) => {
         this.examSchedules.set(schedules);
         this.loadingExams.set(false);
@@ -341,8 +341,8 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       passingScore: Number(val.passingScore)
     };
     const request$ = editing
-      ? this.adminDataService.updateExamSchedule(editing.id, payload)
-      : this.adminDataService.createExamSchedule(payload);
+      ? this.dataService.updateExamSchedule(editing.id, payload)
+      : this.dataService.createExamSchedule(payload);
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);
@@ -421,7 +421,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       message: `Delete "${exam.examName}" and everything scheduled under it?`,
       detail: 'This cannot be undone.',
       confirmText: 'Delete exam',
-      action: () => this.adminDataService.deleteExamSchedule(exam.id)
+      action: () => this.dataService.deleteExamSchedule(exam.id)
     });
     if (!ok) return;
     this.flash(`"${exam.examName}" was deleted.`);
@@ -448,7 +448,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   loadBatches(examId: string): void {
     this.loadingBatches.set(true);
     this.batchesError.set(null);
-    this.adminDataService.getExamBatches(examId).subscribe({
+    this.dataService.getExamBatches(examId).subscribe({
       next: (batches) => {
         this.examBatches.set(batches);
         this.loadingBatches.set(false);
@@ -472,7 +472,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     this.loadExams();
     const exam = this.selectedExam();
     if (!exam) return;
-    this.adminDataService.getExamSchedules().subscribe((all) => {
+    this.dataService.getExamSchedules().subscribe((all) => {
       const fresh = all.find((e) => e.id === exam.id);
       if (fresh) this.selectedExam.set(fresh);
     });
@@ -556,8 +556,8 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
           venue: val.venue!
         };
     const request$ = editing
-      ? this.adminDataService.updateExamBatch(exam.id, editing.id, payload)
-      : this.adminDataService.createExamBatch(exam.id, payload, []);
+      ? this.dataService.updateExamBatch(exam.id, editing.id, payload)
+      : this.dataService.createExamBatch(exam.id, payload, []);
     request$
       .subscribe({
         next: () => {
@@ -583,7 +583,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       message: `Delete "${batch.batchName}"? Its assigned applicants will go back to the eligible list.`,
       detail: 'This cannot be undone.',
       confirmText: 'Delete batch',
-      action: () => this.adminDataService.deleteExamBatch(exam.id, batch.id)
+      action: () => this.dataService.deleteExamBatch(exam.id, batch.id)
     });
     if (!ok) return;
     this.flash(`"${batch.batchName}" was deleted.`);
@@ -602,11 +602,11 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     this.selectedApplicantIds.set(new Set());
     this.assignedAttendees.set([]);
     // Only approved (Eligible for Examination) applicants who are not already in this exam.
-    this.adminDataService.getEligibleForExam(exam.id).subscribe((eligible) => {
+    this.dataService.getEligibleForExam(exam.id).subscribe((eligible) => {
       this.eligibleApplicants.set(eligible);
       this.isAssignModalOpen.set(true);
     });
-    this.adminDataService.getExamAttendees(batch.id).subscribe((a) => this.assignedAttendees.set(a));
+    this.dataService.getExamAttendees(batch.id).subscribe((a) => this.assignedAttendees.set(a));
   }
 
   /** Who is already in the batch being assigned to, so a misclick can be undone. */
@@ -622,12 +622,12 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     const exam = this.selectedExam();
     if (!batch || !exam || this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.unassignApplicantFromExamBatch(batch.id, a.applicantId).subscribe({
+    this.dataService.unassignApplicantFromExamBatch(batch.id, a.applicantId).subscribe({
       next: () => {
         this.saving.set(false);
         this.flash(`${a.applicantName} was removed from ${batch.batchName}.`, false);
-        this.adminDataService.getExamAttendees(batch.id).subscribe((list) => this.assignedAttendees.set(list));
-        this.adminDataService.getEligibleForExam(exam.id).subscribe((list) => this.eligibleApplicants.set(list));
+        this.dataService.getExamAttendees(batch.id).subscribe((list) => this.assignedAttendees.set(list));
+        this.dataService.getEligibleForExam(exam.id).subscribe((list) => this.eligibleApplicants.set(list));
         this.refreshDetail();
       },
       error: (e) => {
@@ -678,7 +678,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     if (this.saving()) return;
     const ids = [...this.selectedApplicantIds()];
     this.saving.set(true);
-    this.adminDataService.assignApplicantsToExamBatch(batch.id, ids).subscribe({
+    this.dataService.assignApplicantsToExamBatch(batch.id, ids).subscribe({
       next: ({ added, skipped }) => {
         this.saving.set(false);
         this.isAssignModalOpen.set(false);
@@ -705,7 +705,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   openBatchResults(batch: ExamBatch): void {
     this.selectedBatch.set(batch);
     this.attendeeSearch.set('');
-    this.adminDataService.getExamAttendees(batch.id).subscribe((attendees) => {
+    this.dataService.getExamAttendees(batch.id).subscribe((attendees) => {
       this.selectedBatchAttendees.set(attendees);
       this.isResultsModalOpen.set(true);
     });
@@ -766,7 +766,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       if (!ok) return;
     }
     this.saving.set(true);
-    this.adminDataService.saveExamResults(batch.id, this.selectedBatchAttendees()).subscribe({
+    this.dataService.saveExamResults(batch.id, this.selectedBatchAttendees()).subscribe({
       next: () => {
         const s = this.resultsSummary();
         this.saving.set(false);

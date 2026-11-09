@@ -116,7 +116,6 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
       <!-- ══ Main Content ══ -->
       <main class="sched-main" id="main-content" tabindex="-1">
         <app-breadcrumbs style="margin-bottom: 1.25rem" [items]="crumbs()"></app-breadcrumbs>
-        <app-account-bar></app-account-bar>
 
         <!-- ─── Schedule & Task Tab ─── -->
         <ng-container *ngIf="activeTab() === 'schedule'">
@@ -129,6 +128,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
               <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
               New Task
             </button>
+            <app-account-bar></app-account-bar>
           </div>
 
           <!-- Filter Bar -->
@@ -288,6 +288,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
               <h1 class="page-title">People</h1>
               <p class="page-subtitle">Register the people who can be assigned tasks and notified.</p>
             </div>
+            <app-account-bar></app-account-bar>
           </div>
 
           <div class="filter-bar" style="margin-bottom:1.5rem;">
@@ -335,6 +336,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
               <h1 class="page-title">Settings</h1>
               <p class="page-subtitle">General preferences and notification delivery</p>
             </div>
+            <app-account-bar></app-account-bar>
           </div>
 
           <div class="settings-card">
@@ -563,16 +565,18 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
     }
 
     .page-title {
-      font-size: var(--font-size-3xl);
-      font-weight: 800;
-      color: var(--text-main);
-      line-height: 1.2;
+      font-size: var(--heading-page-size);
+      font-weight: var(--heading-page-weight);
+      color: var(--color-primary);
+      letter-spacing: -0.01em;
+      line-height: var(--line-height-tight);
     }
 
     .page-subtitle {
-      font-size: var(--font-size-sm);
-      color: var(--text-muted);
-      margin-top: 0.2rem;
+      font-size: var(--font-size-base);
+      color: var(--text-slate-muted);
+      font-style: italic;
+      margin-top: var(--space-2xs);
     }
 
     .btn-new-task {

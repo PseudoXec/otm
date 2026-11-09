@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
-import { roleGuard } from './guards/role.guard';
+import { accountStatusGuard } from './guards/account-status.guard';
 
 export const routes: Routes = [
   {
@@ -33,13 +33,12 @@ export const routes: Routes = [
     title: 'Office of the Mayor - Dashboards'
   },
   {
-    path: 'dashboard-staff',
+    path: 'scholarship',
     loadComponent: () =>
-      import('./components/scholarship/dashboard-staff/dashboard-staff.component').then(
-        (m) => m.DashboardStaffComponent
+      import('./components/scholarship/scholarship-dashboard/scholarship-dashboard.component').then(
+        (m) => m.ScholarshipDashboardComponent
       ),
-    canActivate: [authGuard, roleGuard],
-    data: { expectedRoles: ['staff', 'admin'] },
+    canActivate: [authGuard, accountStatusGuard],
     title: 'Victoria MEAP - Scholarship Dashboard'
   },
   {
@@ -48,8 +47,7 @@ export const routes: Routes = [
       import('./components/travel-order/travel-order.component').then(
         (m) => m.TravelOrderComponent
       ),
-    canActivate: [authGuard, roleGuard],
-    data: { expectedRoles: ['admin', 'staff'] },
+    canActivate: [authGuard, accountStatusGuard],
     title: 'Victoria MEAP - Travel Order'
   },
   {
@@ -58,8 +56,7 @@ export const routes: Routes = [
       import('./components/scheduling/scheduling.component').then(
         (m) => m.SchedulingComponent
       ),
-    canActivate: [authGuard, roleGuard],
-    data: { expectedRoles: ['admin', 'staff'] },
+    canActivate: [authGuard, accountStatusGuard],
     title: 'Victoria MEAP - Scheduling'
   },
   {

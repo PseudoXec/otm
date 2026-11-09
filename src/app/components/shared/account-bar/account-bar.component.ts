@@ -13,7 +13,7 @@ import { AuthService } from '../../../services/auth.service';
       <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
       <div class="info">
         <span class="name">{{ user.name }}</span>
-        <span class="role">{{ user.designation || (user.role | titlecase) }}</span>
+        <span class="designation" *ngIf="user.designation">{{ user.designation }}</span>
       </div>
       <button type="button" class="ib switch" *ngIf="(user.dashboards?.length ?? 0) > 1" (click)="router.navigate(['/portal'])" title="Back to dashboard selection" aria-label="Back to dashboard selection">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -30,7 +30,7 @@ import { AuthService } from '../../../services/auth.service';
     .avatar { width: 42px; height: 42px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-circle); border: 2px solid var(--color-primary-ring); background: var(--color-primary-subtle); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 800; }
     .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .name { font-size: var(--font-size-sm); font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .role { font-size: var(--font-size-2xs); font-weight: 600; color: var(--color-primary); }
+    .designation { font-size: var(--font-size-2xs); font-weight: 600; color: var(--color-primary); }
     .ib { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-lg); background: var(--bg-card); border: 1px solid var(--border-color); }
     .switch { color: var(--color-primary); }
     .out { color: var(--color-danger); }

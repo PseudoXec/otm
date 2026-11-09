@@ -14,7 +14,7 @@ import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AdminDataService } from '../../../services/admin-data.service';
+import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar } from '../../../models/scholarship.models';
@@ -34,7 +34,7 @@ import { BusyDirective } from '../../shared/feedback/busy.directive';
 export class PayoutManagementComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly barangays = BARANGAYS;
-  readonly adminDataService = inject(AdminDataService);
+  readonly dataService = inject(ScholarshipDataService);
 
   // View Mode: 'list' (Main Payouts Table) | 'batches' (Batches View) | 'claims' (Scholars Verification View)
   readonly viewMode = signal<'list' | 'batches' | 'claims'>('list');
@@ -287,7 +287,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   loadPayouts(): void {
     this.payoutsError.set(null);
-    this.adminDataService.getPayoutSchedules().subscribe({
+    this.dataService.getPayoutSchedules().subscribe({
       next: (schedules) => {
         this.payoutSchedules.set(schedules);
         this.loadingPayouts.set(false);
@@ -300,7 +300,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   }
 
   loadScholars(): void {
-    this.adminDataService.getScholars().subscribe((scholars) => {
+    this.dataService.getScholars().subscribe((scholars) => {
       this.allScholars.set(scholars);
     });
   }
@@ -361,8 +361,8 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     const editing = this.editingPayout();
     const payload = { payoutName: val.payoutName!, dateStarted: formattedDate, venue: val.venue! };
     const request$ = editing
-      ? this.adminDataService.updatePayoutSchedule(editing.id, payload)
-      : this.adminDataService.createPayoutSchedule(payload);
+      ? this.dataService.updatePayoutSchedule(editing.id, payload)
+      : this.dataService.createPayoutSchedule(payload);
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);
@@ -441,7 +441,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       message: `Delete "${payout.payoutName}" and everything scheduled under it?`,
       detail: 'This cannot be undone.',
       confirmText: 'Delete payout',
-      action: () => this.adminDataService.deletePayoutSchedule(payout.id)
+      action: () => this.dataService.deletePayoutSchedule(payout.id)
     });
     if (!ok) return;
     this.flash(`"${payout.payoutName}" was deleted.`);
@@ -468,7 +468,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   loadBatches(payoutId: string): void {
     this.loadingBatches.set(true);
     this.batchesError.set(null);
-    this.adminDataService.getPayoutBatches(payoutId).subscribe({
+    this.dataService.getPayoutBatches(payoutId).subscribe({
       next: (batches) => {
         this.payoutBatches.set(batches);
         this.loadingBatches.set(false);
@@ -492,7 +492,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.loadPayouts();
     const payout = this.selectedPayout();
     if (!payout) return;
-    this.adminDataService.getPayoutSchedules().subscribe((all) => {
+    this.dataService.getPayoutSchedules().subscribe((all) => {
       const fresh = all.find((p) => p.id === payout.id);
       if (fresh) this.selectedPayout.set(fresh);
     });
@@ -575,8 +575,8 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
           venue: val.venue!
         };
     const request$ = editing
-      ? this.adminDataService.updatePayoutBatch(payout.id, editing.id, payload)
-      : this.adminDataService.createPayoutBatch(payout.id, payload, []);
+      ? this.dataService.updatePayoutBatch(payout.id, editing.id, payload)
+      : this.dataService.createPayoutBatch(payout.id, payload, []);
     request$
       .subscribe({
         next: () => {
@@ -602,7 +602,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       message: `Delete "${batch.batchName}"? Its assigned scholars will go back to the unassigned list.`,
       detail: 'This cannot be undone.',
       confirmText: 'Delete batch',
-      action: () => this.adminDataService.deletePayoutBatch(payout.id, batch.id)
+      action: () => this.dataService.deletePayoutBatch(payout.id, batch.id)
     });
     if (!ok) return;
     this.flash(`"${batch.batchName}" was deleted.`);
@@ -622,11 +622,11 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.selectedScholarIds.set(new Set());
     this.assignedClaims.set([]);
     // Only Active scholars who are not already in this payout.
-    this.adminDataService.getEligibleScholarsForPayout(payout.id).subscribe((eligible) => {
+    this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((eligible) => {
       this.eligibleScholars.set(eligible);
       this.isAssignModalOpen.set(true);
     });
-    this.adminDataService.getPayoutClaims(batch.id).subscribe((c) => this.assignedClaims.set(c));
+    this.dataService.getPayoutClaims(batch.id).subscribe((c) => this.assignedClaims.set(c));
   }
 
   /** Who is already in the batch being assigned to, so a misclick can be undone. */
@@ -642,12 +642,12 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     const payout = this.selectedPayout();
     if (!batch || !payout || this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.unassignScholarFromPayoutBatch(batch.id, c.scholarId).subscribe({
+    this.dataService.unassignScholarFromPayoutBatch(batch.id, c.scholarId).subscribe({
       next: () => {
         this.saving.set(false);
         this.flash(`${c.scholarName} was removed from ${batch.batchName}.`);
-        this.adminDataService.getPayoutClaims(batch.id).subscribe((list) => this.assignedClaims.set(list));
-        this.adminDataService.getEligibleScholarsForPayout(payout.id).subscribe((list) => this.eligibleScholars.set(list));
+        this.dataService.getPayoutClaims(batch.id).subscribe((list) => this.assignedClaims.set(list));
+        this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((list) => this.eligibleScholars.set(list));
         this.refreshDetail();
       },
       error: (e) => {
@@ -691,7 +691,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     const batch = this.selectedBatch();
     if (!batch || this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.assignScholarsToPayoutBatch(batch.id, [...this.selectedScholarIds()]).subscribe({
+    this.dataService.assignScholarsToPayoutBatch(batch.id, [...this.selectedScholarIds()]).subscribe({
       next: ({ added, skipped }) => {
         this.saving.set(false);
         this.isAssignModalOpen.set(false);
@@ -718,7 +718,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.selectedBatch.set(batch);
     this.currentPage.set(1);
     this.viewMode.set('claims');
-    this.adminDataService.getPayoutClaims(batch.id).subscribe((claims) => {
+    this.dataService.getPayoutClaims(batch.id).subscribe((claims) => {
       this.payoutClaims.set(claims);
     });
   }
@@ -761,9 +761,9 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     (which === 'rog' ? this.verifyRogFile : this.verifyCorFile).set(file.name);
   }
 
-  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in AdminDataService.documentUrl. */
+  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in ScholarshipDataService.documentUrl. */
   documentUrl(fileName: string): string {
-    return this.adminDataService.documentUrl(fileName);
+    return this.dataService.documentUrl(fileName);
   }
 
   saveVerifyEligibility(): void {
@@ -784,10 +784,10 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     const batch = this.selectedBatch();
     if (!batch || this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.savePayoutBatchClaims(batch.id, [draft]).subscribe({
+    this.dataService.savePayoutBatchClaims(batch.id, [draft]).subscribe({
       next: () => {
         this.saving.set(false);
-        this.adminDataService.getPayoutClaims(batch.id).subscribe((claims) => this.payoutClaims.set(claims));
+        this.dataService.getPayoutClaims(batch.id).subscribe((claims) => this.payoutClaims.set(claims));
         this.closeVerifyEligibility();
         this.flash(`${claim.scholarName}'s requirements were saved.`);
         this.refreshDetail();
@@ -808,7 +808,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   saveAllBatchResults(): void {
     const batch = this.selectedBatch();
     if (!batch) return;
-    this.adminDataService.savePayoutBatchClaims(batch.id, this.payoutClaims()).subscribe({
+    this.dataService.savePayoutBatchClaims(batch.id, this.payoutClaims()).subscribe({
       next: () => {
         this.flash('Claims saved.');
         this.backToPayoutBatches();

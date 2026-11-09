@@ -9,7 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { ModalComponent } from '../../shared/modal/modal.component';
-import { AdminDataService } from '../../../services/admin-data.service';
+import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
 import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
 import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
@@ -36,7 +36,7 @@ import { paginate } from '../../../utils/paginate';
   styleUrls: ['./scholars.component.scss']
 })
 export class ScholarsComponent implements OnInit {
-  private readonly adminDataService = inject(AdminDataService);
+  private readonly dataService = inject(ScholarshipDataService);
 
   /** Every scholar; filters are applied on top of this list. */
   readonly scholars = signal<Scholar[]>([]);
@@ -89,7 +89,7 @@ export class ScholarsComponent implements OnInit {
     this.currentPage.set(1);
     this.loading.set(true);
     this.loadError.set(null);
-    this.adminDataService.getScholars().subscribe({
+    this.dataService.getScholars().subscribe({
       next: (data) => {
         this.scholars.set(data);
         this.loading.set(false);
@@ -101,7 +101,7 @@ export class ScholarsComponent implements OnInit {
         this.loadError.set(this.toast.messageOf(e));
       }
     });
-    this.adminDataService.getApplicantBatches().subscribe((b) => this.batches.set(b));
+    this.dataService.getApplicantBatches().subscribe((b) => this.batches.set(b));
   }
 
   clearFilters(): void {
@@ -153,7 +153,7 @@ export class ScholarsComponent implements OnInit {
     const scholar = this.selectedScholar();
     if (!scholar || this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.disqualifyScholar(scholar.id, this.dqReason()).subscribe({
+    this.dataService.disqualifyScholar(scholar.id, this.dqReason()).subscribe({
       next: () => {
         this.saving.set(false);
         this.cancelDisqualify();
@@ -170,7 +170,7 @@ export class ScholarsComponent implements OnInit {
   reinstate(scholar: Scholar): void {
     if (this.saving()) return;
     this.saving.set(true);
-    this.adminDataService.reinstateScholar(scholar.id).subscribe({
+    this.dataService.reinstateScholar(scholar.id).subscribe({
       next: () => {
         this.saving.set(false);
         this.flash(`${scholar.name} was reinstated.`);
@@ -183,9 +183,9 @@ export class ScholarsComponent implements OnInit {
     });
   }
 
-  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in AdminDataService.documentUrl. */
+  /** Link target for an uploaded file (opens in a new tab). Wired to the backend in ScholarshipDataService.documentUrl. */
   documentUrl(fileName: string): string {
-    return this.adminDataService.documentUrl(fileName);
+    return this.dataService.documentUrl(fileName);
   }
 
   // ─── Display helpers (the profile is read-only: everything is automatic) ────
