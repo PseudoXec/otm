@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def log_message(s,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',4301),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
-USER={"id":"u","name":"Test Account","email":"test@victoria.gov.ph","role":"admin","status":"active","designation":"Test User","createdAt":"x","dashboards":["scholarship","travel_order","scheduling"]}
+USER={"id":"u","name":"Test Account","email":"test@victoria.gov.ph","status":"active","designation":"Test User","createdAt":"x","dashboards":["scholarship","travel_order","scheduling"]}
 JS="""() => {
  const parse=c=>{const m=c.match(/rgba?\\(([^)]+)\\)/);if(!m)return null;const p=m[1].split(/[ ,\\/]+/).map(Number);return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}};
  const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};

@@ -508,9 +508,9 @@
     padding: var(--space-2xl) var(--space-xl) calc(var(--space-2xl) + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -18px 48px -16px rgba(0, 20, 16, 0.55);
   }
-  .auth-title { font-size: 1.9rem; margin-bottom: var(--space-xl); }
+  .auth-title { font-size: var(--font-size-display-sm); margin-bottom: var(--space-xl); }
   .auth-form { gap: 1rem; }
-  .form-control { min-height: 52px; font-size: 1rem; border-radius: var(--radius-lg); }
+  .form-control { min-height: 52px; font-size: var(--font-size-lg); border-radius: var(--radius-lg); }
   .input-wrap .form-control { padding-right: 3rem; }
   .checkbox-label { font-size: var(--font-size-base); gap: var(--space-md); input[type='checkbox'] { width: 18px; height: 18px; } }
   .btn-submit { min-height: 52px; font-size: var(--font-size-lg); border-radius: var(--radius-lg); margin-top: var(--space-xs); }

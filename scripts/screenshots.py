@@ -15,7 +15,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 4300), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-USER = {"id":"usr-test-01","name":"Test Account","email":"test@victoria.gov.ph","role":"admin","status":"active","designation":"Test User","createdAt":"Nov 4, 2026","dashboards":["scholarship","travel_order","scheduling"]}
+USER = {"id":"usr-test-01","name":"Test Account","email":"test@victoria.gov.ph","status":"active","designation":"Test User","createdAt":"Nov 4, 2026","dashboards":["scholarship","travel_order","scheduling"]}
 WIDTHS = {'phone':390,'tablet':820,'desktop':1366}
 SCREENS = ['login','portal','scholarship','scholarship?section=application','scholarship?section=exam','scholarship?section=scholars','scholarship?section=payout','travel-order','scheduling']
 issues = []

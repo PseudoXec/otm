@@ -33,7 +33,7 @@ describe('StackTableDirective', () => {
   it('labels cells from their column headers and restores table roles', async () => {
     const { el } = await setup();
     const cells = Array.from(el.querySelectorAll('tbody td'));
-    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual(['Name', 'Batch', 'Action']);
+    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual(['Name', 'Batch', '']); // the Action column is deliberately unlabelled
     expect(el.querySelector('table')!.getAttribute('role')).toBe('table');
     expect(el.querySelector('tbody tr')!.getAttribute('role')).toBe('row');
     expect(cells[0].getAttribute('role')).toBe('cell');
