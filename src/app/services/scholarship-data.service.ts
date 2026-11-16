@@ -477,7 +477,7 @@ export class ScholarshipDataService {
       name: app.name,
       school: app.school,
       course: app.course,
-      yearLevel: app.yearLevel,
+      yearLevel: '1st Year', // every applicant is an incoming first-year student
       barangay: app.barangay,
       dateStarted: this.label(new Date()),
       email: app.email,

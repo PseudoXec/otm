@@ -21,7 +21,6 @@ export interface Applicant {
   name: string;
   school: string;
   course: string;
-  yearLevel: string;
   barangay: string;
   dateApplied: string;
   contactNumber: string;

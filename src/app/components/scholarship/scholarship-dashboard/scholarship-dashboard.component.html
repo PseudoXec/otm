@@ -149,7 +149,7 @@
                   <td>
                     <div class="cell-school-box">
                       <span class="cell-primary-text">{{ a.school }}</span>
-                      <span class="cell-sub-text">{{ a.course }} · {{ a.yearLevel }}</span>
+                      <span class="cell-sub-text">{{ a.course }}</span>
                     </div>
                   </td>
                   <td class="nowrap">{{ a.batchName }}</td>
@@ -339,7 +339,7 @@
                   <td>
                     <div class="cell-school-box">
                       <span class="cell-primary-text">{{ a.school }}</span>
-                      <span class="cell-sub-text">{{ a.course }} · {{ a.yearLevel }}</span>
+                      <span class="cell-sub-text">{{ a.course }}</span>
                     </div>
                   </td>
                   <td class="nowrap">{{ a.batchName }}</td>
@@ -489,13 +489,7 @@
       </div>
 
       <!-- Row 3 -->
-      <div class="form-row two-cols">
-        <div class="form-field">
-          <label for="add-yearlevel">Year Level *</label>
-          <select formControlName="yearLevel" class="form-input" id="add-yearlevel">
-            <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
-          </select>
-        </div>
+      <div class="form-row">
         <div class="form-field">
           <label for="add-date">Date Applied</label>
           <input type="date" formControlName="dateApplied" class="form-input" id="add-date" />
@@ -584,13 +578,7 @@
         </div>
       </div>
 
-      <div class="form-row two-cols">
-        <div class="form-field">
-          <label for="edit-yearlevel">Year Level *</label>
-          <select formControlName="yearLevel" class="form-input" id="edit-yearlevel">
-            <option *ngFor="let y of yearLevels" [value]="y">{{ y }}</option>
-          </select>
-        </div>
+      <div class="form-row">
         <div class="form-field">
           <label for="edit-date">Date Applied</label>
           <input type="text" formControlName="dateApplied" class="form-input" id="edit-date" />
@@ -688,11 +676,7 @@
         </div>
       </div>
 
-      <div class="form-row two-cols">
-        <div class="form-field">
-          <span class="view-label">Year Level</span>
-          <span class="view-value">{{ a.yearLevel }}</span>
-        </div>
+      <div class="form-row">
         <div class="form-field">
           <span class="view-label">Status</span>
           <span class="view-value"><app-badge [label]="a.status"></app-badge></span>

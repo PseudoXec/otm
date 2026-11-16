@@ -11,6 +11,12 @@
   &.two-cols > * {
     flex: 1;
   }
+
+  /* a row with a single field fills the row */
+  &:not(.two-cols) > .form-field:only-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 
 /* --- .card-subtitle --- */

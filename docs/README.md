@@ -8,4 +8,4 @@
 | [adding-a-new-dashboard.md](./adding-a-new-dashboard.md) | Registering and routing a new module |
 | [feedback-ui.md](./feedback-ui.md) | Toasts, confirms, loading and empty states |
 
-Backend integration notes live in `BACKEND_NOTES.md` and `LOOSE_ENDS.txt` at the project root.
+Backend integration: `BACKEND_NEEDS.md` is the per-feature checklist of data the screens need; `BACKEND_NOTES.md` has the full endpoint contract; `LOOSE_ENDS.txt` lists open items. All three are at the project root.

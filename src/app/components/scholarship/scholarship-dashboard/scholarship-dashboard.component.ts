@@ -203,7 +203,6 @@ export class ScholarshipDashboardComponent implements OnInit {
     name: ['', Validators.required],
     school: ['', Validators.required],
     course: ['', Validators.required],
-    yearLevel: ['1st Year', Validators.required],
     barangay: [BARANGAYS[0], Validators.required],
     contactNumber: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -226,7 +225,6 @@ export class ScholarshipDashboardComponent implements OnInit {
   readonly docError = signal<string>('');
 
   readonly barangays = BARANGAYS;
-  readonly yearLevels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
   ngOnInit(): void {
     this.verifyAccess();
@@ -505,7 +503,6 @@ export class ScholarshipDashboardComponent implements OnInit {
       name: '',
       school: '',
       course: '',
-      yearLevel: '1st Year',
       barangay: BARANGAYS[0],
       contactNumber: '',
       email: '',
@@ -530,7 +527,6 @@ export class ScholarshipDashboardComponent implements OnInit {
       name: val.name!,
       school: val.school!,
       course: val.course!,
-      yearLevel: val.yearLevel!,
       barangay: val.barangay!,
       contactNumber: val.contactNumber!,
       email: val.email!,
@@ -566,7 +562,6 @@ export class ScholarshipDashboardComponent implements OnInit {
       name: applicant.name,
       school: applicant.school,
       course: applicant.course,
-      yearLevel: applicant.yearLevel,
       barangay: applicant.barangay,
       contactNumber: applicant.contactNumber,
       email: applicant.email,
@@ -592,7 +587,6 @@ export class ScholarshipDashboardComponent implements OnInit {
       name: val.name!,
       school: val.school!,
       course: val.course!,
-      yearLevel: val.yearLevel!,
       barangay: val.barangay!,
       contactNumber: val.contactNumber!,
       email: val.email!,

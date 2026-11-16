@@ -10,7 +10,7 @@ const failure = async (o: Observable<unknown>): Promise<string> => {
 };
 const docs = (all: boolean) => ({ reportOfGrade: all, grade12Id: all, goodMoral: all, indigency: all });
 const applicant = (name: string, batchId: string, complete: boolean) => ({
-  batchId, name, school: 'TSU', course: 'BSCS', yearLevel: '1st Year', barangay: 'San Gavino',
+  batchId, name, school: 'TSU', course: 'BSCS', barangay: 'San Gavino',
   dateApplied: 'Nov 01, 2026', contactNumber: '0917', email: `${name}@x.com`,
   documentsStatus: (complete ? 'Complete' : 'Incomplete') as Applicant['documentsStatus'],
   documents: docs(complete), status: 'Pending Review' as Applicant['status']
