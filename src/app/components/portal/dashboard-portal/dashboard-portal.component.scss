@@ -259,6 +259,7 @@
   .modal-footer {
     display: flex;
     justify-content: flex-end;
+    gap: var(--space-md);
     padding: var(--space-lg) var(--space-2xl);
     background: var(--bg-header);
     border-top: 1px solid var(--bg-secondary);
@@ -353,28 +354,30 @@
   }
 }
 
-@media (hover: none) {
-  .dashboard-card:hover { box-shadow: none; &::after { transform: none; } }
-}
 
 @media (min-width: 960px) {
   .portal-main { grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr); gap: clamp(3rem, 7vw, 7rem); }
   .portal-main .portal-hero { position: sticky; top: 7rem; }
 }
 
-/* scroll-linked highlight: on touch screens there is no hover, so the row crossing the middle of the screen lights up */
-@media (hover: none) {
-  .dashboard-card.is-active {
-    box-shadow: inset 3px 0 0 var(--color-primary);
-    &::before { color: var(--color-primary); transform: translateX(4px); }
-    &::after { transform: scaleY(1); }
+/* Touch / mobile: no hover or highlight states, so every row looks identical */
+@media (hover: none), (max-width: 959px) {
+  .dashboard-card,
+  .dashboard-card:hover,
+  .dashboard-card:focus-visible,
+  .dashboard-card:active {
+    transform: none;
+    box-shadow: none;
+    background: transparent;
+    border-color: rgba(0, 77, 64, 0.16);
+    &::before { color: rgba(0, 77, 64, 0.35); transform: none; }
+    &::after { transform: scaleY(0); }
+    .card-footer .action-link { transform: none; }
   }
 }
 
 /* ---- depth backdrop: glow (far) < brand mark (mid) < content (near) ---- */
 .portal-backdrop {
-  --px: 0;
-  --py: 0;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -391,7 +394,6 @@
   top: -18vh;
   border-radius: var(--radius-circle);
   background: radial-gradient(closest-side, rgba(255, 241, 0, 0.3), transparent 72%);
-  translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
 }
 .backdrop-mark {
   position: absolute;
@@ -399,10 +401,6 @@
   right: clamp(-6rem, -4vw, -1rem);
   bottom: -6vh;
   opacity: 0.07;
-  translate: calc(var(--px) * -22px) calc(var(--py) * -16px);
-}
-@media (max-width: 959px), (hover: none) {
-  .backdrop-glow, .backdrop-mark { translate: none; }
 }
 
 /* Portal user bar */

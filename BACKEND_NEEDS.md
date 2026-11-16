@@ -163,6 +163,15 @@ Everything computed (cards, charts, counts, percentages, statuses, ticket and pu
 - emailNotifications (true/false)
 - phoneNotifications (true/false)
 
+### Events (`/events`)
+- id
+- headerTitle
+- description
+- date (`yyyy-mm-dd`)
+- color (optional dashboard color tag: `teal`, `blue`, `purple`, `amber`, `rose` or `slate`; the app can ignore it)
+- Created, edited and deleted from the Scheduling > Events page: `GET /events`, `GET /events/:id`, `POST /events`, `PUT /events/:id`, `DELETE /events/:id`
+- The app reads the same records: the calendar (all events grouped by date), the event happening now (today's date), the events coming up next (dates after today), and the event details (`headerTitle`, `description`, `date`)
+
 ### Reminder settings (`/settings/reminders`)
 - One record only: `GET` and `PUT`
 - defaultLeadTime

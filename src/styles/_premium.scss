@@ -81,16 +81,6 @@ h1,
   outline-offset: 0;
 }
 
-/* Magnetic CTAs: GSAP writes --mx/--my, CSS applies them via the independent
-   `translate` property so it composes with :hover / :active transforms */
-.btn-primary,
-.btn-submit,
-.btn-teal-primary,
-.btn-pill-teal-lg,
-[data-magnetic] {
-  translate: var(--mx, 0px) var(--my, 0px);
-}
-
 /* Programmatic focus on the page heading after navigation: no ring */
 [tabindex='-1']:focus {
   outline: none;

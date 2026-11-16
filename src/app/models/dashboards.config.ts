@@ -13,7 +13,7 @@ export const DASHBOARDS: Dashboard[] = [
   {
     id: 'scheduling',
     name: 'Scheduling',
-    description: 'Coordinate exam sessions, batches, room assignments, and proctors.',
+    description: 'Coordinate exam sessions, batches, room assignments, proctors, and events.',
     status: 'active',
     route: '/scheduling',
     icon: 'calendar',

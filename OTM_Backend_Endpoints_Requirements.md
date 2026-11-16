@@ -48,11 +48,12 @@ Travel ticket records, frontend-generated reference numbers, drivers, and vehicl
 
 ### <span style="color:#38845B">03</span> &nbsp; Scheduling
 
-Task management, assigned people, reminder preferences, and notification history.
+Task management, assigned people, events, reminder preferences, and notification history.
 
 **Endpoints**
 - `/tasks`
 - `/people`
+- `/events`
 - `/settings/reminders`
 - `/notification-log`
 
@@ -299,7 +300,20 @@ This document defines the backend endpoints and data fields required by the OTM 
 | `emailNotifications` | Boolean (`true` / `false`) |
 | `phoneNotifications` | Boolean (`true` / `false`) |
 
-### 3.3 &nbsp; Reminder settings
+### 3.3 &nbsp; Events
+`/events`
+
+| Field | Description |
+|---|---|
+| `id` | Unique record identifier |
+| `headerTitle` | Event title |
+| `description` | Event description |
+| `date` | Event date in ISO format (`yyyy-mm-dd`) |
+| `color` | Optional dashboard color tag: `teal`, `blue`, `purple`, `amber`, `rose` or `slate` (the app can ignore it) |
+
+Created, edited and deleted from the Scheduling > Events page (`GET`, `POST`, `PUT`, `DELETE`, plus `GET /events/:id`). The app reads the same records for the calendar (grouped by date), the event happening now (today's date), the events coming up next (dates after today) and the event details.
+
+### 3.4 &nbsp; Reminder settings
 `/settings/reminders`
 
 **Single-record resource — `GET` and `PUT` only**
@@ -310,7 +324,7 @@ This document defines the backend endpoints and data fields required by the OTM 
 | `leadTimeUnit` | `minutes before` / `hours before` / `days before` |
 | `defaultPriority` | Default task priority |
 
-### 3.4 &nbsp; Notification log
+### 3.5 &nbsp; Notification log
 `/notification-log`
 
 | Field | Description |

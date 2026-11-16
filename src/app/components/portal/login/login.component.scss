@@ -249,7 +249,7 @@
   background:
     radial-gradient(60rem 40rem at 85% -10%, rgba(14, 169, 155, 0.45), transparent 60%),
     radial-gradient(48rem 36rem at -10% 110%, rgba(0, 121, 107, 0.55), transparent 60%),
-    radial-gradient(34rem 26rem at calc(18% + var(--px) * 3%) calc(104% + var(--py) * 4%), rgba(255, 241, 0, 0.22), transparent 62%),
+    radial-gradient(34rem 26rem at 18% 104%, rgba(255, 241, 0, 0.22), transparent 62%),
     var(--color-primary-dark);
   color: var(--color-primary-glow);
   padding: clamp(1.25rem, 4vw, 3rem);
@@ -425,21 +425,12 @@
   .auth-page-container { padding-inline: clamp(3rem, 9vw, 11rem) clamp(2rem, 6vw, 8rem); }
 }
 
-/* ---- pointer parallax: JS writes --px / --py (-1..1) ---- */
+/* ---- static backdrop (no pointer parallax) ---- */
 .auth-page-container {
-  --px: 0;
-  --py: 0;
   background:
-    radial-gradient(60rem 40rem at calc(85% + var(--px) * 4%) calc(-10% + var(--py) * 5%), rgba(14, 169, 155, 0.45), transparent 60%),
-    radial-gradient(48rem 36rem at calc(-10% + var(--px) * 3%) calc(110% + var(--py) * 4%), rgba(0, 121, 107, 0.55), transparent 60%),
+    radial-gradient(60rem 40rem at 85% -10%, rgba(14, 169, 155, 0.45), transparent 60%),
+    radial-gradient(48rem 36rem at -10% 110%, rgba(0, 121, 107, 0.55), transparent 60%),
     var(--color-primary-dark);
-}
-.masthead-mark { translate: calc(var(--px) * -12px) calc(var(--py) * -9px); }
-.masthead-title,
-.masthead-tagline { translate: calc(var(--px) * -6px) calc(var(--py) * -4px); }
-.auth-card { translate: calc(var(--px) * 7px) calc(var(--py) * 5px); }
-@media (max-width: 959px), (hover: none) {
-  .masthead-mark, .masthead-title, .masthead-tagline, .auth-card { translate: none; }
 }
 
 /* Inputs with a trailing icon */

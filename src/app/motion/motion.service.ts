@@ -8,7 +8,7 @@ import { MotionProfileService } from './motion-profile.service';
 
 /**
  * Motion layer for the whole app: smooth scroll (Lenis), scroll-triggered
- * entrance choreography (GSAP + ScrollTrigger) and magnetic CTAs.
+ * entrance choreography (GSAP + ScrollTrigger).
  *
  * Nothing here changes component structure. Elements are discovered by
  * selector and animated in place; a MutationObserver picks up views that
@@ -44,7 +44,6 @@ const SEL = {
 } as const;
 
 const IN_MODAL = '[role="dialog"], .modal-panel, .custom-modal-dialog, .modal-backdrop, .custom-modal-backdrop';
-const MAGNETIC = '.btn-primary, .btn-submit, .btn-teal-primary, .btn-pill-teal-lg, [data-magnetic]';
 
 @Injectable({ providedIn: 'root' })
 export class MotionService {
@@ -64,13 +63,8 @@ export class MotionService {
   private started = false;
   private readonly seen = new WeakSet<Element>();
   private readonly hidden = new Set<Element>();
-  private readonly quick = new WeakMap<HTMLElement, { x: (v: number) => void; y: (v: number) => void }>();
-  private magnet: HTMLElement | null = null;
   private progressBar?: HTMLElement;
   private progressObserver?: ResizeObserver;
-  private parallaxHost: HTMLElement | null = null;
-  private parallaxQuick?: { host: HTMLElement; x: (v: number) => void; y: (v: number) => void };
-  private readonly rowTriggers = new WeakSet<Element>();
   private readonly parallaxTweens = new Map<Element, gsap.core.Tween>();
   private refreshCall?: gsap.core.Tween;
   private scanFrame = 0;
@@ -103,8 +97,6 @@ export class MotionService {
     });
     this.observer.observe(root, { childList: true, subtree: true });
 
-    this.doc.addEventListener('pointermove', this.onPointerMove, { passive: true });
-    this.doc.addEventListener('pointerleave', this.releaseMagnet, { passive: true });
 
     this.scan();
     this.destroyRef.onDestroy(() => this.destroy());
@@ -125,8 +117,6 @@ export class MotionService {
   /** Switch off the heavy extras while the app is running (frame-time probe found a slow device). */
   private enterLite(): void {
     this.stopSmoothScroll();
-    this.releaseMagnet();
-    this.parallaxHost = null;
     this.parallaxTweens.forEach((tw, el) => {
       tw.scrollTrigger?.kill();
       tw.kill();
@@ -182,6 +172,8 @@ export class MotionService {
     this.lenis = new Lenis({
       lerp: 0.1,
       smoothWheel: true,
+      // pages whose content scrolls inside a container (dashboard .main-content, panels) keep native wheel scrolling
+      allowNestedScroll: true,
       // keep native scrolling inside modals, tables and form controls
       prevent: (node: HTMLElement) =>
         !!node.closest?.(`[data-lenis-prevent], ${IN_MODAL}, textarea, select, .meap-table-container, .table-responsive`),
@@ -215,7 +207,6 @@ export class MotionService {
       tween.kill();
       this.parallaxTweens.delete(el);
     });
-    this.parallaxHost = this.doc.querySelector<HTMLElement>('[data-pointer-parallax]');
     const fresh = (selector: string): HTMLElement[] =>
       Array.from(this.doc.querySelectorAll<HTMLElement>(selector)).filter(
         (el) => !this.seen.has(el) && !el.closest(IN_MODAL),
@@ -274,19 +265,6 @@ export class MotionService {
     const layers = fresh(SEL.parallax);
     claim(layers);
     if (!lite) this.setupParallax(layers);
-
-    // Rows that light up while they cross the middle of the screen
-    blocks
-      .filter((el) => el.matches('.dashboard-card') && !this.rowTriggers.has(el))
-      .forEach((el) => {
-        this.rowTriggers.add(el);
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top center+=60',
-          end: 'bottom center-=60',
-          toggleClass: { targets: el, className: 'is-active' },
-        });
-      });
 
     // First rows of a table
     const rows = fresh(SEL.rows).slice(0, lite ? 6 : 10);
@@ -487,46 +465,6 @@ export class MotionService {
     });
   }
 
-  // ------------------------------------------------------------- magnetic CTA
-
-  private readonly onPointerMove = (e: PointerEvent): void => {
-    if (this.reduced || this.lite || e.pointerType !== 'mouse') return;
-    if (this.parallaxHost) this.parallaxTo(e);
-    const el = (e.target as Element | null)?.closest?.(MAGNETIC) as HTMLElement | null;
-    if (this.magnet && this.magnet !== el) this.releaseMagnet();
-    if (!el || (el as HTMLButtonElement).disabled) return;
-
-    const rect = el.getBoundingClientRect();
-    const dx = e.clientX - (rect.left + rect.width / 2);
-    const dy = e.clientY - (rect.top + rect.height / 2);
-    const q = this.magnetFor(el);
-    q.x(Math.max(-6, Math.min(6, dx * 0.16)));
-    q.y(Math.max(-4, Math.min(4, dy * 0.22)));
-    this.magnet = el;
-  };
-
-  private readonly releaseMagnet = (): void => {
-    if (!this.magnet) return;
-    const q = this.magnetFor(this.magnet);
-    q.x(0);
-    q.y(0);
-    this.magnet = null;
-  };
-
-  /** Writes --px / --py (-1..1) on the host; CSS turns them into layered drift. */
-  private parallaxTo(e: PointerEvent): void {
-    const host = this.parallaxHost!;
-    if (this.parallaxQuick?.host !== host) {
-      this.parallaxQuick = {
-        host,
-        x: gsap.quickTo(host, '--px', { duration: 1.1, ease: 'power3.out' }) as (v: number) => void,
-        y: gsap.quickTo(host, '--py', { duration: 1.1, ease: 'power3.out' }) as (v: number) => void,
-      };
-    }
-    this.parallaxQuick.x((e.clientX / window.innerWidth) * 2 - 1);
-    this.parallaxQuick.y((e.clientY / window.innerHeight) * 2 - 1);
-  }
-
   private createProgressBar(): void {
     if (this.progressBar) return;
     const bar = this.doc.createElement('div');
@@ -554,20 +492,6 @@ export class MotionService {
     sync();
   }
 
-  private magnetFor(el: HTMLElement) {
-    let q = this.quick.get(el);
-    if (!q) {
-      // CSS variables feed the independent `translate` property, so GSAP never
-      // fights the :hover / :active `transform` in CSS.
-      q = {
-        x: gsap.quickTo(el, '--mx', { duration: 0.5, ease: 'power3.out', unit: 'px' }) as (v: number) => void,
-        y: gsap.quickTo(el, '--my', { duration: 0.5, ease: 'power3.out', unit: 'px' }) as (v: number) => void,
-      };
-      this.quick.set(el, q);
-    }
-    return q;
-  }
-
   // ---------------------------------------------------------------- lifecycle
 
   private readonly onPreferenceChange = (e: MediaQueryListEvent): void => {
@@ -593,8 +517,6 @@ export class MotionService {
     this.observer?.disconnect();
     if (this.scanFrame) cancelAnimationFrame(this.scanFrame);
     this.mql?.removeEventListener('change', this.onPreferenceChange);
-    this.doc.removeEventListener('pointermove', this.onPointerMove);
-    this.doc.removeEventListener('pointerleave', this.releaseMagnet);
     this.stopSmoothScroll();
     ScrollTrigger.getAll().forEach((t) => t.kill());
     this.progressObserver?.disconnect();

@@ -20,7 +20,7 @@ import { SectionTransitionService } from '../../motion/section-transition.servic
 /* ─── Models ─── */
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskStatus = 'completed' | 'overdue' | 'upcoming';
-export type ActiveTab = 'schedule' | 'people' | 'settings';
+export type ActiveTab = 'schedule' | 'events' | 'people' | 'settings';
 export type ViewMode = 'list' | 'calendar';
 
 export type NotifEvent =
@@ -99,9 +99,48 @@ export interface NewPersonForm {
   phoneNotifications: boolean;
 }
 
+/** An event as the mobile app shows it: `headerTitle`, `description` and `date` (the event-details modal fields). */
+export interface EventRecord {
+  id: string;
+  headerTitle: string;
+  description: string;
+  /** yyyy-mm-dd */
+  date: string;
+  /** Color tag (one of EVENT_COLORS), used to tell events apart on the dashboard. */
+  color: EventColor;
+}
+
+export interface NewEventForm {
+  headerTitle: string;
+  description: string;
+  date: string;
+  color: EventColor;
+}
+
+export type EventColor = 'teal' | 'blue' | 'purple' | 'amber' | 'rose' | 'slate';
+export const EVENT_COLORS: readonly { id: EventColor; label: string }[] = [
+  { id: 'teal', label: 'Teal' },
+  { id: 'blue', label: 'Blue' },
+  { id: 'purple', label: 'Purple' },
+  { id: 'amber', label: 'Amber' },
+  { id: 'rose', label: 'Rose' },
+  { id: 'slate', label: 'Slate' }
+];
+
+export type EventStatus = 'today' | 'upcoming' | 'past';
+export type EventFilter = 'all' | EventStatus;
+
+/** Events that share one date, as listed on screen (the app's `calendar` is grouped the same way). */
+export interface EventGroup {
+  dateIso: string;
+  label: string;
+  status: EventStatus;
+  events: EventRecord[];
+}
+
 /* ─── Component ─── */
 /** Sidebar order: decides whether a tab rises from below or drops from above */
-const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
+const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settings'];
 
 @Component({
   selector: 'app-scheduling',
@@ -281,6 +320,127 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
           </div>
         </ng-container>
 
+        <!-- ─── Events Tab ─── -->
+        <ng-container *ngIf="activeTab() === 'events'">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h1 class="page-title">Events</h1>
+              <p class="page-subtitle">Create the events shown on the calendar and in the event details of the app.</p>
+            </div>
+            <button class="btn-new-task" (click)="openNewEvent()" id="new-event-btn">
+              <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+              New Event
+            </button>
+            <app-account-bar></app-account-bar>
+          </div>
+
+          <!-- Happening now / Up next -->
+          <div class="event-highlights">
+            <section class="event-hl" aria-labelledby="event-now-title">
+              <h2 class="event-hl-title" id="event-now-title"><span class="event-live-dot" aria-hidden="true"></span>Happening now</h2>
+              <button type="button" class="event-hl-item" [class]="'event-hl-item ev-' + e.color" *ngFor="let e of currentEvents()" (click)="editEvent(e)">
+                <span class="event-hl-name"><span class="ev-dot" aria-hidden="true"></span>{{ e.headerTitle }}</span>
+                <span class="event-hl-meta">Today</span>
+              </button>
+              <p class="event-hl-empty" *ngIf="currentEvents().length === 0">No event today.</p>
+            </section>
+            <section class="event-hl" aria-labelledby="event-next-title">
+              <h2 class="event-hl-title" id="event-next-title">Up next</h2>
+              <button type="button" class="event-hl-item" [class]="'event-hl-item ev-' + e.color" *ngFor="let e of upcomingEvents()" (click)="editEvent(e)">
+                <span class="event-hl-name"><span class="ev-dot" aria-hidden="true"></span>{{ e.headerTitle }}</span>
+                <span class="event-hl-meta">{{ eventDateShort(e.date) }}</span>
+              </button>
+              <p class="event-hl-empty" *ngIf="upcomingEvents().length === 0">No upcoming events.</p>
+            </section>
+          </div>
+
+          <div class="filter-bar">
+            <div class="search-box">
+              <svg viewBox="0 0 20 20" fill="currentColor" class="search-icon"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+              <input type="text" placeholder="Search events..." [ngModel]="eventSearch()" (ngModelChange)="eventSearch.set($event)" class="search-input" id="event-search"/>
+            </div>
+            <div class="filter-controls">
+              <ng-container *ngIf="eventView() === 'calendar'">
+                <select class="filter-select" [ngModel]="calMonth()" (ngModelChange)="calMonth.set(+$event)" id="event-cal-month">
+                  <option *ngFor="let m of months; let i = index" [value]="i">{{ m }}</option>
+                </select>
+                <select class="filter-select" [ngModel]="calYear()" (ngModelChange)="calYear.set(+$event)" id="event-cal-year">
+                  <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+                </select>
+                <button class="filter-chip" (click)="eventCalToday()">Today</button>
+              </ng-container>
+              <ng-container *ngIf="eventView() === 'list'">
+                <button class="filter-chip" [class.active-chip]="eventFilter() === 'all'" (click)="eventFilter.set('all')">All</button>
+                <button class="filter-chip" [class.active-chip]="eventFilter() === 'today'" (click)="eventFilter.set('today')">Today</button>
+                <button class="filter-chip" [class.active-chip]="eventFilter() === 'upcoming'" (click)="eventFilter.set('upcoming')">Upcoming</button>
+                <button class="filter-chip" [class.active-chip]="eventFilter() === 'past'" (click)="eventFilter.set('past')">Past</button>
+              </ng-container>
+            </div>
+            <div class="view-toggle">
+              <button class="view-btn" [class.active]="eventView() === 'list'" (click)="eventView.set('list')" id="event-view-list">List View</button>
+              <button class="view-btn" [class.active]="eventView() === 'calendar'" (click)="eventView.set('calendar')" id="event-view-calendar">Calendar View</button>
+            </div>
+          </div>
+
+          <!-- Events grouped by date -->
+          <div class="event-groups" *ngIf="eventView() === 'list'">
+            <section class="event-group" *ngFor="let g of eventGroups()">
+              <header class="event-group-head">
+                <h3 class="event-group-date">{{ g.label }}</h3>
+                <span class="status-badge" [class]="'status-' + g.status">{{ eventStatusLabel(g.status) }}</span>
+              </header>
+              <div class="task-table-wrap">
+                <div class="event-row" [class]="'event-row ev-' + e.color" *ngFor="let e of g.events">
+                  <div class="event-row-main">
+                    <div class="event-row-title">{{ e.headerTitle }}</div>
+                    <p class="event-row-desc" *ngIf="e.description">{{ e.description }}</p>
+                  </div>
+                  <div class="actions-cell">
+                    <button class="action-btn" title="Edit" (click)="editEvent(e)" aria-label="Edit">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+                    </button>
+                    <button class="action-btn danger" title="Delete" (click)="deleteEvent(e)" aria-label="Delete">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <app-empty-state *ngIf="events().length === 0" icon="calendar" title="No events yet" description="Create an event and it will show up on the calendar in the app.">
+              <button class="btn-new-task" (click)="openNewEvent()">+ New Event</button>
+            </app-empty-state>
+            <app-empty-state *ngIf="events().length > 0 && eventGroups().length === 0" icon="search" title="No events found" description="Nothing matches this search or filter right now.">
+              <button class="filter-chip" (click)="eventSearch.set(''); eventFilter.set('all')">Show all events</button>
+            </app-empty-state>
+          </div>
+
+          <!-- Calendar view -->
+          <div class="calendar-wrap" *ngIf="eventView() === 'calendar'">
+            <div class="cal-grid">
+              <div class="cal-day-header" *ngFor="let d of dayHeaders" [attr.title]="d"><span class="d-full">{{ d }}</span><span class="d-short">{{ d.slice(0, 3) }}</span></div>
+              <div
+                class="cal-cell"
+                *ngFor="let cell of eventCalendarCells()"
+                [class.empty]="!cell.day"
+                [class.today]="cell.isToday"
+                [attr.role]="cell.day ? 'button' : null"
+                [attr.tabindex]="cell.day ? 0 : null"
+                [attr.aria-label]="cell.day ? months[calMonth()] + ' ' + cell.day + ', ' + cell.events.length + (cell.events.length === 1 ? ' event' : ' events') : null"
+                (click)="openEventCell(cell)"
+                (keydown.enter)="openEventCell(cell)"
+              >
+                <span class="cal-date" *ngIf="cell.day">{{ cell.day }}</span>
+                <span class="cal-event-chip" [class]="'cal-event-chip ev-' + e.color" *ngFor="let e of cell.events.slice(0, 2)">{{ e.headerTitle }}</span>
+                <span class="cal-event-more" *ngIf="cell.events.length > 2">+{{ cell.events.length - 2 }} more</span>
+                <div class="cal-task-dots cal-event-dots" *ngIf="cell.events.length">
+                  <span class="cal-task-dot" [class]="'cal-task-dot ev-' + e.color" *ngFor="let e of cell.events" [title]="e.headerTitle"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
         <!-- ─── People Tab ─── -->
         <ng-container *ngIf="activeTab() === 'people'">
           <div class="page-header">
@@ -372,6 +532,88 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
           </div>
         </ng-container>
       </main>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         EVENT DAY PREVIEW MODAL
+    ══════════════════════════════════════ -->
+    <div class="modal-backdrop" *ngIf="eventDayIso()" (click)="closeEventDay($event)">
+      <div class="modal-panel" id="event-day-modal" appDialog (dialogClose)="closeEventDay(null)">
+        <div class="cal-preview-header">
+          <h2 class="modal-title" style="margin-bottom:0">{{ eventDayLabel() }}</h2>
+          <button class="cal-preview-close" (click)="closeEventDay(null)" title="Close" aria-label="Close">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L10 8.586 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
+        <p class="cal-preview-count">{{ eventDayList().length }} event{{ eventDayList().length !== 1 ? 's' : '' }}</p>
+        <div class="cal-preview-list">
+          <div class="event-row" [class]="'event-row ev-' + e.color" *ngFor="let e of eventDayList()">
+            <div class="event-row-main">
+              <div class="event-row-title">{{ e.headerTitle }}</div>
+              <p class="event-row-desc" *ngIf="e.description">{{ e.description }}</p>
+            </div>
+            <div class="actions-cell">
+              <button class="action-btn" title="Edit" (click)="editEventFromDay(e)" aria-label="Edit">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+              </button>
+              <button class="action-btn danger" title="Delete" (click)="deleteEvent(e)" aria-label="Delete">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-save" (click)="addEventOnDay()" id="add-event-day-btn">ADD EVENT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         EVENT MODAL
+    ══════════════════════════════════════ -->
+    <div class="modal-backdrop" *ngIf="showEventModal" (click)="closeEventModal($event)">
+      <div class="modal-panel" id="event-modal" appDialog (dialogClose)="closeEventModal(null)">
+        <h2 class="modal-title">{{ editingEventId ? 'Edit Event' : 'New Event' }}</h2>
+
+        <div class="form-field">
+          <label class="form-label" for="event-title-input">Event title</label>
+          <input type="text" id="event-title-input" class="form-input" maxlength="100" placeholder="e.g. Scholars Orientation" [(ngModel)]="eventForm.headerTitle"/>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="event-date-input">Date</label>
+          <input type="date" id="event-date-input" class="form-input" [(ngModel)]="eventForm.date"/>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="event-desc-input">Description</label>
+          <textarea id="event-desc-input" class="form-input form-textarea" maxlength="500" placeholder="What is this event about?" [(ngModel)]="eventForm.description"></textarea>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label" id="event-color-label">Color tag</span>
+          <div class="color-swatches" role="radiogroup" aria-labelledby="event-color-label">
+            <button
+              type="button"
+              *ngFor="let c of eventColors"
+              class="color-swatch"
+              [class]="'color-swatch ev-' + c.id"
+              [class.selected]="eventForm.color === c.id"
+              role="radio"
+              [attr.aria-checked]="eventForm.color === c.id"
+              [attr.aria-label]="c.label"
+              [title]="c.label"
+              (click)="eventForm.color = c.id"
+            ></button>
+          </div>
+        </div>
+
+        <p class="form-error" *ngIf="eventFormError">{{ eventFormError }}</p>
+        <div class="modal-footer">
+          <button class="btn-cancel" (click)="closeEventModal(null)" id="cancel-event-btn">CANCEL</button>
+          <button class="btn-save" (click)="saveEvent()" id="save-event-btn">{{ editingEventId ? 'SAVE CHANGES' : 'SAVE EVENT' }}</button>
+        </div>
+      </div>
     </div>
 
     <!-- ══════════════════════════════════════
@@ -1625,6 +1867,215 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'people', 'settings'];
         transform: translateY(-1px);
       }
     }
+
+    /* ─── Events ─── */
+    .event-highlights {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-xl);
+
+      @media (max-width: 800px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .event-hl {
+      min-width: 0;
+      padding: var(--space-lg);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+    }
+
+    .event-hl-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: 0 0 var(--space-sm);
+      font-size: var(--font-size-label-sm);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .event-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-circle);
+      background: var(--color-emerald);
+    }
+
+    .event-hl-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+      width: 100%;
+      padding: var(--space-sm) 0;
+      border: 0;
+      border-top: 1px solid var(--bg-gray);
+      background: transparent;
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+
+      &:hover .event-hl-name { color: var(--color-primary); }
+    }
+
+    .event-hl-name {
+      min-width: 0;
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--text-main);
+      overflow-wrap: anywhere;
+    }
+
+    .event-hl-meta {
+      flex-shrink: 0;
+      font-size: var(--font-size-caption);
+      color: var(--text-light);
+      white-space: nowrap;
+    }
+
+    .event-hl-empty {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      color: var(--text-light);
+    }
+
+    .event-groups {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+
+    .event-group-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-sm);
+    }
+
+    .event-group-date {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .status-badge.status-today {
+      background: var(--color-success-pale);
+      color: var(--color-success-deep);
+    }
+    .status-badge.status-past {
+      background: var(--bg-gray);
+      color: var(--text-light);
+    }
+
+    .event-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: 1px solid var(--bg-gray);
+
+      &:last-child { border-bottom: 0; }
+    }
+
+    .event-row-main { min-width: 0; }
+
+    /* Color tags: every .ev-<color> sets --ev (solid) and --ev-soft (tint) for its children */
+    .ev-teal   { --ev: #0f9b8e; --ev-soft: #dff4f1; }
+    .ev-blue   { --ev: #2563eb; --ev-soft: #dce8fd; }
+    .ev-purple { --ev: #7c3aed; --ev-soft: #eadffc; }
+    .ev-amber  { --ev: #d97706; --ev-soft: #fdecc8; }
+    .ev-rose   { --ev: #e11d48; --ev-soft: #fde0e7; }
+    .ev-slate  { --ev: #64748b; --ev-soft: #e6eaf0; }
+
+    .ev-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: var(--space-sm);
+      border-radius: var(--radius-circle);
+      background: var(--ev);
+    }
+
+    .event-row { border-left: 4px solid var(--ev, transparent); }
+
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: var(--radius-circle);
+      background: var(--ev);
+      cursor: pointer;
+      box-shadow: inset 0 0 0 2px var(--bg-card);
+
+      &:hover { transform: scale(1.1); }
+      &.selected { border-color: var(--text-dark); }
+      &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    }
+
+    .cal-event-chip {
+      display: block;
+      margin-top: 2px;
+      padding: 1px 6px;
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--ev);
+      border-radius: var(--radius-sm);
+      background: var(--ev-soft);
+      font-size: var(--font-size-2xs);
+      font-weight: 600;
+      color: var(--text-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cal-event-more {
+      display: block;
+      margin-top: 2px;
+      font-size: var(--font-size-2xs);
+      color: var(--text-light);
+    }
+
+    /* Small screens: dots instead of title chips */
+    .cal-event-dots { display: none; }
+    .cal-event-dots .cal-task-dot { background: var(--ev); }
+    @media (max-width: 700px) {
+      .cal-event-chip, .cal-event-more { display: none; }
+      .cal-event-dots { display: flex; }
+    }
+
+    .event-row-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--text-main);
+      overflow-wrap: anywhere;
+    }
+
+    .event-row-desc {
+      margin: 0.2rem 0 0;
+      font-size: var(--font-size-caption);
+      line-height: 1.5;
+      color: var(--text-light);
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
   `]
 })
 export class SchedulingComponent {
@@ -1638,6 +2089,7 @@ export class SchedulingComponent {
   /* ─── State ─── */
   readonly navItems: NavItem[] = [
     { id: 'schedule', label: 'Schedule & Task', shortLabel: 'Tasks', iconPath: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', iconPath2: 'M8 2v4M16 2v4M4 10h16M8 14h2M14 14h2' },
+    { id: 'events', label: 'Events', shortLabel: 'Events', iconPath: 'm3 11 18-5v12L3 14v-3z', iconPath2: 'M11.6 16.8a3 3 0 1 1-5.8-1.6' },
     { id: 'people', label: 'People', shortLabel: 'People', iconPath: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2', iconPath2: 'M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
     { id: 'settings', label: 'Settings', shortLabel: 'Settings', iconPath: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3', iconPath2: 'M14 2v4M8 10v4M16 18v4' }
   ];
@@ -1735,6 +2187,174 @@ export class SchedulingComponent {
   private _people = signal<Person[]>([]);
   people = this._people.asReadonly();
   readonly notifLog = signal<NotifLogEntry[]>([]);
+
+  /* ─── Events ─── */
+  // TODO(backend): GET /events and GET /events/:id are what the app reads; creating, editing and deleting here
+  // need POST /events, PUT /events/:id and DELETE /events/:id (see BACKEND_NEEDS.md, section 3).
+  private _events = signal<EventRecord[]>([]);
+  readonly events = this._events.asReadonly();
+  eventSearch = signal('');
+  eventFilter = signal<EventFilter>('all');
+  eventView = signal<'list' | 'calendar'>('list');
+  /** The date whose events are open in the calendar day preview (yyyy-mm-dd), or null when closed. */
+  eventDayIso = signal<string | null>(null);
+  showEventModal = false;
+  editingEventId: string | null = null;
+  eventFormError = '';
+  eventForm: NewEventForm = this.blankEventForm();
+  readonly eventColors = EVENT_COLORS;
+  /** New events cycle through the palette, so a fresh calendar is colorful without any extra clicks. */
+  blankEventForm(): NewEventForm {
+    const color = EVENT_COLORS[this._events().length % EVENT_COLORS.length].id;
+    return { headerTitle: '', description: '', date: this.localIso(new Date()), color };
+  }
+
+  /** Today's date, kept current by the same clock that drives task status. */
+  private readonly todayIso = computed(() => this.localIso(new Date(this.now())));
+
+  private eventStatus(iso: string, today: string): EventStatus {
+    return iso === today ? 'today' : iso > today ? 'upcoming' : 'past';
+  }
+  eventStatusLabel(s: EventStatus): string {
+    return s === 'today' ? 'Today' : s === 'upcoming' ? 'Upcoming' : 'Past';
+  }
+  eventDateShort(iso: string): string { return this.dateLabel(iso); }
+  private eventDayLabelFor(iso: string): string {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  private readonly byTitle = (a: EventRecord, b: EventRecord) => a.headerTitle.localeCompare(b.headerTitle);
+
+  /** Events on today's date (the app's `currentEvent`). */
+  readonly currentEvents = computed(() => this._events().filter(e => e.date === this.todayIso()).sort(this.byTitle));
+  /** The next few events after today (the app's `upcomingEvent`). */
+  readonly upcomingEvents = computed(() =>
+    this._events()
+      .filter(e => e.date > this.todayIso())
+      .sort((a, b) => a.date.localeCompare(b.date) || this.byTitle(a, b))
+      .slice(0, 3)
+  );
+  /** Events that match the search box (used by both the list and the calendar). */
+  private readonly searchedEvents = computed(() => {
+    const q = this.eventSearch().trim().toLowerCase();
+    return this._events().filter(e => !q || e.headerTitle.toLowerCase().includes(q) || e.description.toLowerCase().includes(q));
+  });
+  /** Search + filter result grouped by date: today and later first (soonest on top), then past dates (latest on top). */
+  readonly eventGroups = computed<EventGroup[]>(() => {
+    const f = this.eventFilter();
+    const today = this.todayIso();
+    const byDate = new Map<string, EventRecord[]>();
+    for (const e of this.searchedEvents()) {
+      if (f !== 'all' && this.eventStatus(e.date, today) !== f) continue;
+      const list = byDate.get(e.date);
+      if (list) list.push(e); else byDate.set(e.date, [e]);
+    }
+    const dates = [...byDate.keys()];
+    const ahead = dates.filter(d => d >= today).sort();
+    const behind = dates.filter(d => d < today).sort().reverse();
+    return [...ahead, ...behind].map(d => ({
+      dateIso: d,
+      label: this.eventDayLabelFor(d),
+      status: this.eventStatus(d, today),
+      events: [...byDate.get(d)!].sort(this.byTitle)
+    }));
+  });
+
+  /** Month grid for the calendar view (same month / year as the task calendar). */
+  readonly eventCalendarCells = computed(() => {
+    const year = this.calYear();
+    const month = this.calMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = this.todayIso();
+    const all = this.searchedEvents();
+    const cells: { day: number | null; iso: string; isToday: boolean; events: EventRecord[] }[] = [];
+    for (let i = 0; i < firstDay; i++) cells.push({ day: null, iso: '', isToday: false, events: [] });
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      cells.push({ day: d, iso, isToday: iso === today, events: all.filter(e => e.date === iso).sort(this.byTitle) });
+    }
+    return cells;
+  });
+  eventCalToday(): void {
+    const d = new Date(this.now());
+    this.calMonth.set(d.getMonth());
+    this.calYear.set(d.getFullYear());
+  }
+  /** A day with events opens its preview; an empty day starts a new event on that date. */
+  openEventCell(cell: { day: number | null; iso: string; events: EventRecord[] }): void {
+    if (!cell.day) return;
+    if (cell.events.length) this.eventDayIso.set(cell.iso);
+    else this.openNewEvent(cell.iso);
+  }
+  readonly eventDayList = computed(() => {
+    const iso = this.eventDayIso();
+    return iso ? this._events().filter(e => e.date === iso).sort(this.byTitle) : [];
+  });
+  readonly eventDayLabel = computed(() => {
+    const iso = this.eventDayIso();
+    return iso ? this.eventDayLabelFor(iso) : '';
+  });
+  closeEventDay(event: MouseEvent | null): void {
+    if (!event || (event.target as HTMLElement).classList.contains('modal-backdrop')) this.eventDayIso.set(null);
+  }
+  editEventFromDay(e: EventRecord): void {
+    this.eventDayIso.set(null);
+    this.editEvent(e);
+  }
+  addEventOnDay(): void {
+    const iso = this.eventDayIso();
+    this.eventDayIso.set(null);
+    this.openNewEvent(iso ?? undefined);
+  }
+
+  openNewEvent(dateIso?: string): void {
+    this.eventForm = this.blankEventForm();
+    if (dateIso) this.eventForm.date = dateIso;
+    this.editingEventId = null;
+    this.eventFormError = '';
+    this.showEventModal = true;
+  }
+  editEvent(e: EventRecord): void {
+    this.editingEventId = e.id;
+    this.eventFormError = '';
+    this.eventForm = { headerTitle: e.headerTitle, description: e.description, date: e.date, color: e.color };
+    this.showEventModal = true;
+  }
+  closeEventModal(event: MouseEvent | null): void {
+    if (!event || (event.target as HTMLElement).classList.contains('modal-backdrop')) {
+      this.showEventModal = false;
+    }
+  }
+  saveEvent(): void {
+    const f = this.eventForm;
+    const data = { headerTitle: f.headerTitle.trim(), description: f.description.trim(), date: f.date, color: f.color };
+    if (!data.headerTitle) { this.eventFormError = 'Please enter an event title.'; return; }
+    if (!data.date) { this.eventFormError = 'Please select a date.'; return; }
+
+    if (this.editingEventId) {
+      const id = this.editingEventId;
+      this._events.update(list => list.map(e => (e.id === id ? { ...e, ...data } : e)));
+      this.flash(`"${data.headerTitle}" was updated.`);
+    } else {
+      this._events.update(list => [{ id: this.uid(), ...data }, ...list]);
+      this.flash(`"${data.headerTitle}" was added to the calendar.`);
+    }
+    this.showEventModal = false;
+    this.editingEventId = null;
+  }
+  async deleteEvent(e: EventRecord): Promise<void> {
+    const ok = await this.confirm.danger({
+      title: 'Delete event?',
+      message: `Delete "${e.headerTitle}"? It will no longer appear in the app.`,
+      detail: 'This cannot be undone.',
+      confirmText: 'Delete event'
+    });
+    if (!ok) return;
+    this._events.update(list => list.filter(x => x.id !== e.id));
+    if (this.eventDayIso() && !this._events().some(x => x.date === this.eventDayIso())) this.eventDayIso.set(null);
+    this.flash(`"${e.headerTitle}" was deleted.`);
+  }
 
   constructor() {
     const timer = setInterval(() => this.now.set(Date.now()), 30_000);

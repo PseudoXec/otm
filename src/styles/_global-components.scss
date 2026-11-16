@@ -1071,3 +1071,15 @@ table.meap-table.meap-table td:last-child .action-btn-group { flex-wrap: nowrap;
   table.meap-table.meap-table thead th { white-space: normal !important; }
   table.meap-table.meap-table .btn-pill-teal { padding-inline: var(--space-md) !important; }
 }
+
+/* Buttons projected into the shared modal footer (<div modal-footer>) sit inside a plain wrapper div,
+   so the footer's own `gap` never reached them and Cancel / Save touched. :where() keeps this at zero
+   specificity: footers with their own layout (.profile-footer, .modal-footer-split) are unaffected. */
+:where(.modal-footer > [modal-footer]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-md);
+}

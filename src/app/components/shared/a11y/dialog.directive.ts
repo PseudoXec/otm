@@ -2,6 +2,13 @@ import { AfterViewInit, Directive, ElementRef, EventEmitter, OnDestroy, OnInit, 
 
 let dialogSeq = 0;
 
+/** Buttons that count as a dialog's "save" action (danger / cancel buttons never do). */
+const PRIMARY_BUTTON =
+  'button.btn-primary, button.btn-submit, button.btn-teal-primary, button.btn-pill-teal-lg, button.btn-pill-teal, button.btn-save, ' +
+  'button.profile-btn-save, button.btn-save-settings, button.btn-create, button[data-enter-submit], button[type="submit"]';
+const FOOTER = '.modal-footer, [modal-footer], .modal-actions-footer, .modal-actions, .profile-modal-footer, .profile-footer, .modal-footer-split';
+const NON_SUBMIT_INPUT = new Set(['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image', 'range', 'color', 'search']);
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -59,6 +66,10 @@ export class DialogDirective implements OnInit, AfterViewInit, OnDestroy {
       this.dialogClose.emit();
       return;
     }
+    if (event.key === 'Enter') {
+      this.submitOnEnter(event);
+      return;
+    }
     if (event.key !== 'Tab') return;
     const items = Array.from(this.el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.offsetParent !== null);
     if (items.length === 0) {
@@ -76,5 +87,26 @@ export class DialogDirective implements OnInit, AfterViewInit, OnDestroy {
       event.preventDefault();
       first.focus();
     }
+  }
+
+  /**
+   * Enter inside a text-like field presses the dialog's primary button (Save / Create / Confirm), the same
+   * as a form submit would. Skipped for textareas, selects, buttons, open dropdowns and forms that already
+   * have their own submit button (the browser handles those).
+   */
+  private submitOnEnter(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const t = event.target as HTMLElement | null;
+    if (!(t instanceof HTMLInputElement) || NON_SUBMIT_INPUT.has(t.type)) return;
+    if (t.getAttribute('role') === 'combobox' || t.getAttribute('role') === 'searchbox' || t.getAttribute('aria-expanded') === 'true' || t.hasAttribute('aria-autocomplete')) return;
+    if (t.form?.querySelector('button[type="submit"], input[type="submit"], button:not([type])')) return;
+
+    const usable = (b: HTMLButtonElement) => !b.disabled && b.offsetParent !== null && !b.matches('.btn-danger');
+    const all = Array.from(this.el.querySelectorAll<HTMLButtonElement>(PRIMARY_BUTTON)).filter(usable);
+    const inFooter = all.filter((b) => b.closest(FOOTER));
+    const btn = (inFooter.length ? inFooter : all).at(-1);
+    if (!btn) return;
+    event.preventDefault();
+    btn.click();
   }
 }
