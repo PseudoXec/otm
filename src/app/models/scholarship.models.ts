@@ -16,9 +16,21 @@ export type ApplicantDocKey = 'reportOfGrade' | 'grade12Id' | 'goodMoral' | 'ind
 export interface Applicant {
   id: string;
   refNo: string;
-  batchId: string;
+  /** Old application-batch link. Only the mock still sets it; the real API has no application batches. */
+  batchId?: string;
   batchName?: string;
   name: string;
+  /** Name parts, birth date, gender and year level come from the real API (the mock leaves them out). */
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  suffixName?: string;
+  /** yyyy-mm-dd */
+  birthDate?: string;
+  gender?: string;
+  yearLevel?: string;
+  /** The exam batch the applicant was put in ('' = none yet). */
+  examBatchId?: string;
   school: string;
   course: string;
   barangay: string;
@@ -41,6 +53,27 @@ export interface Applicant {
   /** Set when the applicant passed and became a scholar. */
   scholarId?: string;
 }
+
+/** What the Add / Edit Applicant form sends. Dates are yyyy-mm-dd. */
+export interface ApplicantInput {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  suffixName: string;
+  birthDate: string;
+  gender: string;
+  school: string;
+  course: string;
+  yearLevel: string;
+  barangay: string;
+  dateApplied: string;
+  contactNumber: string;
+  email: string;
+  documentFiles: Partial<Record<ApplicantDocKey, string>>;
+}
+
+export const GENDERS = ['Male', 'Female'] as const;
+export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'] as const;
 
 export interface ExamSchedule {
   id: string;

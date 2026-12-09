@@ -7,11 +7,12 @@ import { mockApiInterceptor } from '../interceptors/mock-api.interceptor';
 import { MockControlService } from '../mock/mock-control.service';
 import { registerScholarshipMocks } from '../mock/scholarship.mock';
 import { ApiRequestError, toApiError } from '../api/api-error';
-import { Applicant } from '../models/scholarship.models';
+import { ApiClient } from '../api/api-client';
+import { Applicant, ApplicantBatch } from '../models/scholarship.models';
 
 const get = <T>(o: Observable<T>) => firstValueFrom(o);
 const failure = async (o: Observable<unknown>): Promise<string> => {
-  try { await get(o); return ''; } catch (e) { return (e as Error).message; }
+  try { await get(o); return ''; } catch (e) { return toApiError(e).message; }
 };
 const docs = (all: boolean) => ({ reportOfGrade: all, grade12Id: all, goodMoral: all, indigency: all });
 const applicant = (name: string, batchId: string, complete: boolean) => ({
@@ -20,6 +21,14 @@ const applicant = (name: string, batchId: string, complete: boolean) => ({
   documentsStatus: (complete ? 'Complete' : 'Incomplete') as Applicant['documentsStatus'],
   documents: docs(complete), status: 'Pending Review' as Applicant['status']
 });
+
+/* Applicants now talk to the real API. The exam, scholar and payout chain still runs on the mock engine,
+ * and the engine needs mock applicants, so these helpers drive the mock directly. */
+let api: ApiClient;
+const mockBatch = (name: string) => get(api.post<ApplicantBatch>('/scholarship/applicant-batches', { name }));
+const mockApplicant = (a: ReturnType<typeof applicant>) => get(api.post<Applicant>('/scholarship/applicants', a));
+const mockApprove = (batchId: string) => get(api.post<number>(`/scholarship/applicant-batches/${batchId}/approve-complete`, {}));
+const mockApplicants = (params?: Record<string, string>) => get(api.get<Applicant[]>('/scholarship/applicants', params));
 
 describe('ScholarshipDataService - scholarship chain', () => {
   let svc: ScholarshipDataService;
@@ -31,23 +40,24 @@ describe('ScholarshipDataService - scholarship chain', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([mockApiInterceptor]))] });
     registerScholarshipMocks({ seed: false }); // a fresh, empty backend for every test
     svc = TestBed.inject(ScholarshipDataService);
+    api = TestBed.inject(ApiClient);
   });
 
   it('rejects duplicate batch names and applicants without a batch', async () => {
-    await get(svc.createApplicantBatch('Batch 1'));
-    expect(await failure(svc.createApplicantBatch('batch 1'))).toMatch(/already exists/);
-    expect(await failure(svc.createApplicant(applicant('Nobody', 'missing', true)))).toMatch(/choose a batch/);
+    await mockBatch('Batch 1');
+    expect(await failure(api.post('/scholarship/applicant-batches', { name: 'batch 1' }))).toMatch(/already exists/);
+    expect(await failure(api.post('/scholarship/applicants', applicant('Nobody', 'missing', true)))).toMatch(/choose a batch/);
   });
 
   it('assigns a whole application batch to an exam, scores results and promotes passers to scholars', async () => {
-    const b1 = await get(svc.createApplicantBatch('Batch 1'));
+    const b1 = await mockBatch('Batch 1');
     const [ana, ben, cara, dan] = [
-      await get(svc.createApplicant(applicant('Ana', b1.id, true))),
-      await get(svc.createApplicant(applicant('Ben', b1.id, true))),
-      await get(svc.createApplicant(applicant('Cara', b1.id, true))),
-      await get(svc.createApplicant(applicant('Dan', b1.id, false)))
+      await mockApplicant(applicant('Ana', b1.id, true)),
+      await mockApplicant(applicant('Ben', b1.id, true)),
+      await mockApplicant(applicant('Cara', b1.id, true)),
+      await mockApplicant(applicant('Dan', b1.id, false))
     ];
-    expect(await get(svc.approveCompleteInBatch(b1.id))).toBe(3);
+    expect(await mockApprove(b1.id)).toBe(3);
 
     const exam = await get(svc.createExamSchedule({ examName: 'Exam', dateScheduled: 'Dec 20, 2030', venue: 'Hall', passingScore: 75 }));
     const eligible = await get(svc.getEligibleForExam(exam.id));
@@ -70,14 +80,14 @@ describe('ScholarshipDataService - scholarship chain', () => {
     expect(sched.passedCount).toBe(2);
     expect(sched.failedCount).toBe(1);
     expect(sched.status).toBe('Completed');
-    expect(await failure(svc.deleteApplicant(ana.id))).toMatch(/already a scholar/);
+    expect(await failure(api.delete(`/scholarship/applicants/${ana.id}`))).toMatch(/already a scholar/);
     expect(ben.id).toBeTruthy(); expect(dan.id).toBeTruthy(); expect(cara.id).toBeTruthy();
   });
 
   it('creates payout claims from scholars and only lets verified scholars be marked Claimed', async () => {
-    const b1 = await get(svc.createApplicantBatch('Batch 1'));
-    const a = await get(svc.createApplicant(applicant('Ana', b1.id, true)));
-    await get(svc.approveCompleteInBatch(b1.id));
+    const b1 = await mockBatch('Batch 1');
+    const a = await mockApplicant(applicant('Ana', b1.id, true));
+    await mockApprove(b1.id);
     const exam = await get(svc.createExamSchedule({ examName: 'Exam', dateScheduled: 'Dec 20, 2030', venue: 'Hall', passingScore: 70 }));
     const eb = await get(svc.createExamBatch(exam.id, { batchName: 'E1', dateScheduled: 'Dec 20, 2030', timeOfExam: '8:00 AM', venue: 'Hall' }, [a.id]));
     const att = await get(svc.getExamAttendees(eb.id)); att[0].status = 'Present'; att[0].score = 95;
@@ -149,10 +159,11 @@ describe('ScholarshipDataService - seeded mock backend', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([mockApiInterceptor]))] });
     registerScholarshipMocks({ seed: true });
     svc = TestBed.inject(ScholarshipDataService);
+    api = TestBed.inject(ApiClient);
   });
 
   it('seeds 50+ applicants, exams, scholars and a payout through the real rules', async () => {
-    const applicants = await get(svc.getApplicants());
+    const applicants = await mockApplicants();
     expect(applicants.length).toBe(62);
     expect(new Set(applicants.map((a) => a.batchName)).size).toBe(3);
     const scholars = await get(svc.getScholars());
@@ -164,14 +175,14 @@ describe('ScholarshipDataService - seeded mock backend', () => {
   });
 
   it('filters applicants and scholars on the server', async () => {
-    const all = await get(svc.getApplicants());
+    const all = await mockApplicants();
     const brgy = all[0].barangay;
-    const inBrgy = await get(svc.getApplicants({ barangay: brgy }));
+    const inBrgy = await mockApplicants({ barangay: brgy });
     expect(inBrgy.length).toBeGreaterThan(0);
     expect(inBrgy.every((a) => a.barangay === brgy)).toBe(true);
-    const found = await get(svc.getApplicants({ search: all[3].name }));
+    const found = await mockApplicants({ search: all[3].name });
     expect(found.some((a) => a.id === all[3].id)).toBe(true);
-    const none = await get(svc.getApplicants({ search: 'zzzz-no-match' }));
+    const none = await mockApplicants({ search: 'zzzz-no-match' });
     expect(none.length).toBe(0);
   });
 
@@ -179,26 +190,26 @@ describe('ScholarshipDataService - seeded mock backend', () => {
     const control = TestBed.inject(MockControlService);
     for (const status of [401, 403, 404, 500] as const) {
       control.fail({ status });
-      const err = await get(svc.getApplicants()).then(() => null, (e: unknown) => e);
+      const err = await get(svc.getScholars()).then(() => null, (e: unknown) => e);
       expect(err).toBeInstanceOf(ApiRequestError);
       expect(toApiError(err).status).toBe(status);
       expect((err as Error).message.length).toBeGreaterThan(0);
     }
-    expect(await failure(svc.updateApplicantStatus('nope', 'Rejected'))).toMatch(/not found/i);
+    expect(await failure(svc.getScholarDetail('nope'))).toMatch(/not found/i);
   });
 
   /** Runs a call and returns the field errors the server sent back (empty when it didn't fail). */
-  const fieldErrors = (o: ReturnType<ScholarshipDataService['createApplicant']>) =>
+  const fieldErrors = (o: Observable<unknown>) =>
     get(o).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
 
   it('puts every wrong applicant field on its own field, with plain-words messages', async () => {
-    const batch = (await get(svc.getApplicantBatches()))[0];
+    const batch = (await get(api.get<ApplicantBatch[]>('/scholarship/applicant-batches')))[0];
     const base = { batchId: batch.id, name: 'New Person', school: 'TSU', course: 'BSCS', barangay: 'Poblacion', dateApplied: 'Dec 01, 2026', contactNumber: '09171234567', email: 'new.person@example.com', documentsStatus: 'Incomplete' as const, documents: { reportOfGrade: false, grade12Id: false, goodMoral: false, indigency: false }, status: 'Pending Review' as const };
-    const bad = await fieldErrors(svc.createApplicant({ ...base, batchId: 'nope', name: '   ', school: 'x'.repeat(101), contactNumber: '0917', email: 'ana@x' }));
+    const bad = await fieldErrors(api.post('/scholarship/applicants', { ...base, batchId: 'nope', name: '   ', school: 'x'.repeat(101), contactNumber: '0917', email: 'ana@x' }));
     expect(Object.keys(bad).sort()).toEqual(['batchId', 'contactNumber', 'email', 'name', 'school']);
     expect(bad['contactNumber'][0]).toMatch(/valid mobile number/);
     expect(bad['school'][0]).toMatch(/under 100/);
-    const dup = await fieldErrors(svc.createApplicant({ ...base, email: 'APPLICANT1@example.com' }));
+    const dup = await fieldErrors(api.post('/scholarship/applicants', { ...base, email: 'APPLICANT1@example.com' }));
     expect(dup['email']?.[0]).toMatch(/already exists/);
   });
 
@@ -224,7 +235,7 @@ describe('ScholarshipDataService - seeded mock backend', () => {
   });
 
   it('puts batch-name and disqualify-reason problems on their fields', async () => {
-    const e1 = await get(svc.createApplicantBatch('Batch 1')).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    const e1 = await mockBatch('Batch 1').then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
     expect(e1['name']?.[0]).toMatch(/already exists/);
     const scholar = (await get(svc.getScholars()))[0];
     const e2 = await get(svc.disqualifyScholar(scholar.id, '   ')).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);

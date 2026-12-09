@@ -41,11 +41,17 @@ export function toApiError(err: unknown): ApiError {
     const body = (err.error ?? {}) as Partial<ApiErrorBody> & { detail?: string; title?: string; errors?: Record<string, string[]> };
     // ASP.NET answers with ProblemDetails: detail / title, plus errors on validation failures.
     const problem = body.detail || Object.values(body.errors ?? {}).flat().join(' ') || body.title;
+    // ASP.NET names fields in PascalCase ("FirstName"); the forms use camelCase control names.
+    const fromErrors: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(body.errors ?? {})) {
+      const name = k.replace(/^\$\./, '');
+      if (name && Array.isArray(v)) fromErrors[name.charAt(0).toLowerCase() + name.slice(1)] = v;
+    }
     return {
       kind,
       status: err.status,
       message: (typeof body.message === 'string' && body.message) || problem || FALLBACK[kind],
-      fieldErrors: body.fieldErrors ?? {},
+      fieldErrors: body.fieldErrors ?? (kind === 'validation' ? fromErrors : {}),
       retryable: kind === 'server' || kind === 'offline' || kind === 'timeout' || kind === 'unknown'
     };
   }

@@ -50,6 +50,14 @@ The server makes the TT/PO numbers and each driver's and vehicle's `tripCount`, 
 `GET /scheduling/events` (filters `status`, `from`, `to`), `GET /events/highlights`, `POST`, `PUT|DELETE /events/:id`;
 `GET|PUT /scheduling/settings`.
 
+**Applicants are now on the real API** (`/api/Otm/meap/applicants`; mapping in `src/app/api/meap-applicants.ts`).
+There are no application batches: applicants are a raw list, and batching only exists on exams and payouts.
+Still assumed, please confirm with the backend: the status text (`Pending Review` / `Eligible for Examination` /
+`Rejected`), that `citizenId` and `examBatchId` may be left out (0) on create, and that `examBatchId` can be
+cleared to take an applicant out of an exam batch. Applicant documents are kept in this browser only until the
+file endpoints exist (`docFilesOf` / `saveDocFiles` in the same file; delete them then).
+Everything below this note is still the mock, except applicants.
+
 **Scholarship** (`services/scholarship-data.service.ts`, 41 endpoints under `/scholarship`)
 `applicant-batches`, `applicants`, `exams` (+ `/batches`, `/eligible`), `exam-batches/:id/(applicants|attendees|results)`,
 `scholars` (+ `disqualify`, `reinstate`), `payouts` (+ `/batches`, `/eligible`), `payout-batches/:id/(scholars|claims)`, `dashboard`.

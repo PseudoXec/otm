@@ -3,10 +3,6 @@ import { IconComponent } from '../../shared/icon/icon.component';
 import { StackTableDirective } from '../../shared/table/stack-table.directive';
 
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
-import {
-  RecordModalComponent,
-  RecordField,
-} from '../../shared/record-modal/record-modal.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
@@ -16,7 +12,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SectionUrlService } from '../../../services/section-url.service';
 import { PageTrailService } from '../../../services/page-trail.service';
 import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { tap } from 'rxjs/operators';
 import { SidebarComponent, NavSection } from '../../shared/sidebar/sidebar.component';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
@@ -37,9 +32,11 @@ import { AuthService } from '../../../services/auth.service';
 import { SectionTransitionService } from '../../../motion/section-transition.service';
 import {
   Applicant,
-  ApplicantBatch,
   ApplicantDocKey,
+  ApplicantInput,
   DashboardStats,
+  GENDERS,
+  YEAR_LEVELS,
 } from '../../../models/scholarship.models';
 import { debounced } from '../../../api/debounced';
 import { CanWriteDirective } from '../../../guards/role.directives';
@@ -47,7 +44,6 @@ import { bindUrlState, readPage, readParam, toPage } from '../../../api/url-stat
 import { applyServerErrors, emailFormat, notBlank, phoneValidator, wholeNumber } from '../../../api/form-errors';
 import { FieldErrorComponent } from '../../shared/feedback/field-error.component';
 import { SCHOLAR_LIMITS } from '../../../models/validation';
-import { toApiError } from '../../../api/api-error';
 
 /** Sidebar order: decides whether a section rises from below or drops from above */
 const SECTION_ORDER: readonly NavSection[] = [
@@ -65,7 +61,6 @@ const SECTION_ORDER: readonly NavSection[] = [
   imports: [FieldErrorComponent, CanWriteDirective, 
     IconComponent,
     StackTableDirective,
-    RecordModalComponent,
     DateTimeEnhanceDirective,
     SelectEnhanceDirective,
     PaginationComponent,
@@ -109,8 +104,6 @@ export class ScholarshipDashboardComponent implements OnInit {
   readonly stats = signal<DashboardStats | null>(null);
   /** True until the dashboard numbers (KPIs, chart, needs-action, exams) have arrived. */
   readonly loadingStats = signal<boolean>(true);
-  /** True until the batch list has arrived. */
-  readonly loadingBatches = signal<boolean>(true);
 
   // Application tab data
   readonly allApplicants = signal<Applicant[]>([]);
@@ -120,51 +113,14 @@ export class ScholarshipDashboardComponent implements OnInit {
   readonly loadError = signal<string | null>(null);
   /** True while a create / save / delete / review request is running (disables + spins the buttons). */
   readonly saving = signal<boolean>(false);
-  readonly batches = signal<ApplicantBatch[]>([]);
-  /** '' = all batches */
-  readonly filterBatch = signal<string>(readParam(this.route, 'batch') ?? '');
   readonly filterSearch = signal<string>(readParam(this.route, 'q') ?? '');
   /** What the list actually filters on: waits 300ms after typing stops. */
   private readonly filterSearchQ = debounced(this.filterSearch);
   readonly filterBarangay = signal<string>(readParam(this.route, 'brgy') ?? 'All Barangay');
   readonly filterStatus = signal<string>(readParam(this.route, 'status') ?? 'All Status');
 
-  /** Batch shown in the "view batch" popup ('' = none open). Separate from the table filter above. */
-  readonly viewBatchId = signal<string>('');
-  readonly isBatchViewOpen = signal<boolean>(false);
-  readonly selectedBatchInfo = computed(
-    () => this.batches().find((b) => b.id === this.viewBatchId()) ?? null,
-  );
-  readonly selectedBatchFields = computed<RecordField[]>(() => {
-    const b = this.selectedBatchInfo();
-    if (!b) return [];
-    return [
-      { label: 'Created', value: b.createdAt },
-      { label: 'Applicants', value: b.applicantCount },
-      { label: 'Pending review', value: b.pendingCount },
-      { label: 'Eligible', value: b.eligibleCount },
-      { label: 'Rejected', value: b.rejectedCount },
-      { label: 'Ready to approve', value: b.readyToApproveCount },
-    ];
-  });
-  /** Name of the batch the applicants table is currently narrowed to ('' when showing everyone). */
-  readonly filterBatchName = computed(
-    () => this.batches().find((b) => b.id === this.filterBatch())?.name ?? '',
-  );
-  /** Applicants whose batch no longer exists, so they would never show under any batch card. */
-  readonly unbatchedCount = computed(() => {
-    const ids = new Set(this.batches().map((b) => b.id));
-    return this.allApplicants().filter((a) => !ids.has(a.batchId)).length;
-  });
-  /** Applicants of the selected batch (or everyone). */
-  readonly scopedApplicants = computed(() =>
-    this.filterBatch()
-      ? this.allApplicants().filter((a) => a.batchId === this.filterBatch())
-      : this.allApplicants(),
-  );
-
   readonly filteredApplicants = computed(() => {
-    let list = this.scopedApplicants();
+    let list = this.allApplicants();
     const q = this.filterSearchQ().trim().toLowerCase();
     if (q) {
       list = list.filter(
@@ -216,23 +172,17 @@ export class ScholarshipDashboardComponent implements OnInit {
   });
   private firstFilterRun = true;
 
-  /** Search, filters and page of the Application table live in the address bar (q, brgy, status, batch, page). */
+  /** Search, filters and page of the Application table live in the address bar (q, brgy, status, page). */
   private readonly url = bindUrlState(
     this.route,
     [
       { key: 'q', get: () => this.filterSearchQ(), set: (v) => this.filterSearch.set(v ?? ''), default: '' },
       { key: 'brgy', get: () => this.filterBarangay(), set: (v) => this.filterBarangay.set(v ?? 'All Barangay'), default: 'All Barangay' },
       { key: 'status', get: () => this.filterStatus(), set: (v) => this.filterStatus.set(v ?? 'All Status'), default: 'All Status' },
-      { key: 'batch', get: () => this.filterBatch(), set: (v) => this.filterBatch.set(v ?? ''), default: '' },
       { key: 'page', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
     ],
     () => this.activeSection() === 'application',
   );
-
-  selectBatch(id: string): void {
-    this.filterBatch.set(id);
-    this.currentPage.set(1);
-  }
 
   setPage(page: number | string): void {
     if (typeof page === 'number' && page >= 1 && page <= this.totalPages()) {
@@ -241,15 +191,15 @@ export class ScholarshipDashboardComponent implements OnInit {
   }
 
   // Computed stats for application tab
-  readonly totalApplicants = computed(() => this.scopedApplicants().length);
+  readonly totalApplicants = computed(() => this.allApplicants().length);
   readonly pendingCount = computed(
-    () => this.scopedApplicants().filter((a) => a.status === 'Pending Review').length,
+    () => this.allApplicants().filter((a) => a.status === 'Pending Review').length,
   );
   readonly eligibleCount = computed(
-    () => this.scopedApplicants().filter((a) => a.status === 'Eligible for Examination').length,
+    () => this.allApplicants().filter((a) => a.status === 'Eligible for Examination').length,
   );
   readonly rejectedCount = computed(
-    () => this.scopedApplicants().filter((a) => a.status === 'Rejected').length,
+    () => this.allApplicants().filter((a) => a.status === 'Rejected').length,
   );
 
   // Modal states
@@ -261,8 +211,13 @@ export class ScholarshipDashboardComponent implements OnInit {
 
   // Form for add/edit
   readonly applicantForm = this.fb.group({
-    batchId: ['', Validators.required],
-    name: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.applicantName)]],
+    firstName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.personName)]],
+    middleName: ['', [Validators.maxLength(SCHOLAR_LIMITS.personName)]],
+    lastName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.personName)]],
+    suffixName: ['', [Validators.maxLength(SCHOLAR_LIMITS.suffix)]],
+    birthDate: ['', Validators.required],
+    gender: [GENDERS[0] as string, Validators.required],
+    yearLevel: [YEAR_LEVELS[0] as string, Validators.required],
     school: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.school)]],
     course: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.course)]],
     barangay: [BARANGAYS[0], Validators.required],
@@ -287,6 +242,8 @@ export class ScholarshipDashboardComponent implements OnInit {
   readonly docError = signal<string>('');
 
   readonly barangays = BARANGAYS;
+  readonly genders = GENDERS;
+  readonly yearLevels = YEAR_LEVELS;
 
   ngOnInit(): void {
     this.verifyAccess();
@@ -347,7 +304,7 @@ export class ScholarshipDashboardComponent implements OnInit {
     this.reloadApplicantData();
   }
 
-  /** Re-reads applicants, batches and dashboard numbers so every card stays in sync. */
+  /** Re-reads applicants and dashboard numbers so every card stays in sync. */
   retryLoad(): void {
     this.reloadApplicantData();
   }
@@ -372,21 +329,6 @@ export class ScholarshipDashboardComponent implements OnInit {
         this.loadError.set(this.toast.messageOf(e));
       },
     });
-    this.loadingBatches.set(true);
-    this.dataService.getApplicantBatches().subscribe({
-      next: (d) => {
-        this.loadingBatches.set(false);
-        this.batches.set(d);
-        if (this.filterBatch() && !d.some((b) => b.id === this.filterBatch()))
-          this.filterBatch.set('');
-        if (this.viewBatchId() && !d.some((b) => b.id === this.viewBatchId()))
-          this.closeBatchView();
-      },
-      error: (e) => {
-        this.loadingBatches.set(false);
-        this.fail(e);
-      },
-    });
     this.loadingStats.set(true);
     this.dataService.getDashboardStats().subscribe({
       next: (d) => {
@@ -403,14 +345,6 @@ export class ScholarshipDashboardComponent implements OnInit {
   private todayIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  private isoToLabel(iso: string): string {
-    const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-    });
   }
   private labelToIso(label: string): string {
     const d = new Date((label || '').replace(/Sept\./i, 'Sep').replace(/\./g, ''));
@@ -474,145 +408,36 @@ export class ScholarshipDashboardComponent implements OnInit {
     return [...trail, mid, { label: this.sectionTitle }];
   });
 
-  // ─── Application batches ─────────────────────────────────────────────────────
-  readonly isBatchModalOpen = signal<boolean>(false);
-  readonly batchNameInput = signal<string>('');
-  /** Problem with the batch name (too long, or the server said it is taken). Clears when the name is edited. */
-  readonly batchNameError = signal<string>('');
-  onBatchNameInput(value: string): void {
-    this.batchNameInput.set(value);
-    this.batchNameError.set(value.trim().length > SCHOLAR_LIMITS.batchName ? `Keep this under ${SCHOLAR_LIMITS.batchName} characters.` : '');
-  }
-  private batchNameFailed(e: unknown): void {
-    const msg = toApiError(e).fieldErrors['name']?.[0];
-    if (msg) this.batchNameError.set(msg);
-    else this.fail(e);
-  }
-  /** Batch being renamed; null while creating a new one. */
-  readonly editingBatchId = signal<string | null>(null);
-  private openAddAfterBatch = false;
-
-  openBatchModal(thenAddApplicant = false): void {
-    this.editingBatchId.set(null);
-    this.openAddAfterBatch = thenAddApplicant;
-    this.batchNameInput.set(`Batch ${this.batches().length + 1}`);
-    this.isBatchModalOpen.set(true);
-  }
-
-  openBatchView(id: string): void {
-    this.viewBatchId.set(id);
-    this.isBatchViewOpen.set(true);
-  }
-
-  closeBatchView(): void {
-    this.isBatchViewOpen.set(false);
-    this.viewBatchId.set('');
-  }
-
-  /** "Show applicants": narrow the table below to this batch. */
-  showBatchApplicants(): void {
-    const id = this.viewBatchId();
-    this.closeBatchView();
-    if (id) this.selectBatch(id);
-  }
-
-  openEditBatchModal(): void {
-    const b = this.selectedBatchInfo();
-    if (!b) return;
-    this.isBatchViewOpen.set(false);
-    this.openAddAfterBatch = false;
-    this.editingBatchId.set(b.id);
-    this.batchNameInput.set(b.name);
-    this.batchNameError.set('');
-    this.isBatchModalOpen.set(true);
-  }
-
-  submitBatch(): void {
-    if (this.saving() || this.batchNameError()) return;
-    const editId = this.editingBatchId();
-    if (editId) {
-      this.saving.set(true);
-      this.dataService.renameApplicantBatch(editId, this.batchNameInput()).subscribe({
-        next: (batch) => {
-          this.saving.set(false);
-          this.isBatchModalOpen.set(false);
-          this.editingBatchId.set(null);
-          this.reloadApplicantData();
-          this.flash(`${batch.name} updated.`);
-        },
-        error: (e) => {
-          this.saving.set(false);
-          this.batchNameFailed(e);
-        },
-      });
-      return;
-    }
-    this.saving.set(true);
-    this.dataService.createApplicantBatch(this.batchNameInput()).subscribe({
-      next: (batch) => {
-        this.saving.set(false);
-        this.isBatchModalOpen.set(false);
-        this.reloadApplicantData();
-        this.flash(`${batch.name} created.`);
-        if (this.openAddAfterBatch) {
-          this.openAddAfterBatch = false;
-          setTimeout(() => this.openAddModal(), 400);
-        }
-      },
-      error: (e) => {
-        this.saving.set(false);
-        this.batchNameFailed(e);
-      },
-    });
-  }
-
-  async deleteSelectedBatch(): Promise<void> {
-    const info = this.selectedBatchInfo();
-    if (!info) return;
-    const ok = await this.confirm.danger({
-      title: 'Delete batch?',
-      message: `Delete "${info.name}"? This batch has no applicants.`,
-      detail: 'This cannot be undone.',
-      confirmText: 'Delete batch',
-      action: () => this.dataService.deleteApplicantBatch(info.id),
-    });
-    if (!ok) return;
-    this.flash(`${info.name} deleted.`);
-    if (this.filterBatch() === info.id) this.filterBatch.set('');
-    this.closeBatchView();
-    this.reloadApplicantData();
-  }
-
-  /** One click: approve everyone in the selected batch whose documents are complete. */
-  async approveBatchComplete(): Promise<void> {
-    const info = this.selectedBatchInfo();
-    if (!info) return;
-    const n = info.readyToApproveCount;
-    let approved = 0;
-    const ok = await this.confirm.ask({
-      title: 'Approve for the exam?',
-      message: `${n} applicant${n === 1 ? '' : 's'} in "${info.name}" with complete documents will be marked Eligible for Examination.`,
-      confirmText: `Approve ${n}`,
-      action: () =>
-        this.dataService.approveCompleteInBatch(info.id).pipe(tap((count) => (approved = count))),
-    });
-    if (!ok) return;
-    if (approved)
-      this.flash(`${approved} applicant${approved > 1 ? 's' : ''} approved for the exam.`);
-    else this.toast.info('No applicants with complete documents were waiting for review.');
-    this.reloadApplicantData();
-  }
-
   // ─── Add Applicant ───────────────────────────────────────────────────────────
+  /** The form as the service wants it. */
+  private toInput(val: ReturnType<typeof this.applicantForm.getRawValue>): ApplicantInput {
+    return {
+      firstName: val.firstName!,
+      middleName: val.middleName ?? '',
+      lastName: val.lastName!,
+      suffixName: val.suffixName ?? '',
+      birthDate: val.birthDate!,
+      gender: val.gender!,
+      school: val.school!,
+      course: val.course!,
+      yearLevel: val.yearLevel!,
+      barangay: val.barangay!,
+      dateApplied: val.dateApplied!,
+      contactNumber: val.contactNumber!,
+      email: val.email!,
+      documentFiles: this.submittedFiles(val),
+    };
+  }
+
   openAddModal(): void {
-    if (!this.batches().length) {
-      this.toast.info('Create a batch first, then add applicants to it.');
-      this.openBatchModal(true);
-      return;
-    }
     this.applicantForm.reset({
-      batchId: this.filterBatch() || this.batches()[this.batches().length - 1].id,
-      name: '',
+      firstName: '',
+      middleName: '',
+      lastName: '',
+      suffixName: '',
+      birthDate: '',
+      gender: GENDERS[0],
+      yearLevel: YEAR_LEVELS[0],
       school: '',
       course: '',
       barangay: BARANGAYS[0],
@@ -631,49 +456,32 @@ export class ScholarshipDashboardComponent implements OnInit {
 
   submitAdd(): void {
     if (this.applicantForm.invalid || this.saving()) return;
-    const val = this.applicantForm.getRawValue();
-    const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
     this.saving.set(true);
-    this.dataService
-      .createApplicant({
-        batchId: val.batchId!,
-        name: val.name!,
-        school: val.school!,
-        course: val.course!,
-        barangay: val.barangay!,
-        contactNumber: val.contactNumber!,
-        email: val.email!,
-        dateApplied: this.isoToLabel(val.dateApplied!),
-        documentsStatus: docsComplete ? 'Complete' : 'Incomplete',
-        documents: {
-          reportOfGrade: !!val.reportOfGrade,
-          grade12Id: !!val.grade12Id,
-          goodMoral: !!val.goodMoral,
-          indigency: !!val.indigency,
-        },
-        documentFiles: this.submittedFiles(val),
-        status: 'Pending Review',
-      })
-      .subscribe({
-        next: (created) => {
-          this.saving.set(false);
-          this.isAddModalOpen.set(false);
-          this.flash(`${created.name} was added to the applicants.`);
-          this.reloadApplicantData();
-        },
-        error: (e) => {
-          this.saving.set(false);
-          this.failForm(e, this.applicantForm);
-        },
-      });
+    this.dataService.createApplicant(this.toInput(this.applicantForm.getRawValue())).subscribe({
+      next: (created) => {
+        this.saving.set(false);
+        this.isAddModalOpen.set(false);
+        this.flash(`${created.name} was added to the applicants.`);
+        this.reloadApplicantData();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.failForm(e, this.applicantForm);
+      },
+    });
   }
 
   // ─── Edit Applicant ──────────────────────────────────────────────────────────
   openEditModal(applicant: Applicant): void {
     this.selectedApplicant.set(applicant);
     this.applicantForm.patchValue({
-      batchId: applicant.batchId,
-      name: applicant.name,
+      firstName: applicant.firstName ?? applicant.name,
+      middleName: applicant.middleName ?? '',
+      lastName: applicant.lastName ?? '',
+      suffixName: applicant.suffixName ?? '',
+      birthDate: applicant.birthDate ?? '',
+      gender: applicant.gender ?? GENDERS[0],
+      yearLevel: applicant.yearLevel ?? YEAR_LEVELS[0],
       school: applicant.school,
       course: applicant.course,
       barangay: applicant.barangay,
@@ -693,41 +501,20 @@ export class ScholarshipDashboardComponent implements OnInit {
   submitEdit(): void {
     const target = this.selectedApplicant();
     if (!target || this.applicantForm.invalid || this.saving()) return;
-    const val = this.applicantForm.getRawValue();
-    const docsComplete = val.reportOfGrade && val.grade12Id && val.goodMoral && val.indigency;
     this.saving.set(true);
-    this.dataService
-      .updateApplicant(target.id, {
-        batchId: val.batchId!,
-        name: val.name!,
-        school: val.school!,
-        course: val.course!,
-        barangay: val.barangay!,
-        contactNumber: val.contactNumber!,
-        email: val.email!,
-        dateApplied: this.isoToLabel(val.dateApplied!),
-        documentsStatus: docsComplete ? 'Complete' : 'Incomplete',
-        documents: {
-          reportOfGrade: !!val.reportOfGrade,
-          grade12Id: !!val.grade12Id,
-          goodMoral: !!val.goodMoral,
-          indigency: !!val.indigency,
-        },
-        documentFiles: this.submittedFiles(val),
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.isEditModalOpen.set(false);
-          this.selectedApplicant.set(null);
-          this.flash(`${target.name}'s details were updated.`);
-          this.reloadApplicantData();
-        },
-        error: (e) => {
-          this.saving.set(false);
-          this.failForm(e, this.applicantForm);
-        },
-      });
+    this.dataService.updateApplicant(target.id, this.toInput(this.applicantForm.getRawValue())).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.isEditModalOpen.set(false);
+        this.selectedApplicant.set(null);
+        this.flash(`${target.name}'s details were updated.`);
+        this.reloadApplicantData();
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.failForm(e, this.applicantForm);
+      },
+    });
   }
 
   // ─── Delete Applicant ────────────────────────────────────────────────────────

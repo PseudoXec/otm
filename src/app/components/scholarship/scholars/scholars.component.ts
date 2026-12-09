@@ -14,7 +14,7 @@ import { EmptyStateComponent } from '../../shared/feedback/empty-state.component
 import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
 import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
 import { ToastService } from '../../../services/toast.service';
-import { ApplicantBatch, Scholar } from '../../../models/scholarship.models';
+import { Scholar } from '../../../models/scholarship.models';
 import { paginate } from '../../../utils/paginate';
 import { debounced } from '../../../api/debounced';
 import { CanWriteDirective } from '../../../guards/role.directives';
@@ -47,7 +47,6 @@ export class ScholarsComponent implements OnInit {
 
   /** Every scholar; filters are applied on top of this list. */
   readonly scholars = signal<Scholar[]>([]);
-  readonly batches = signal<ApplicantBatch[]>([]);
   /** True while the scholar list is being fetched. */
   readonly loading = signal<boolean>(true);
   /** Message of the last failed load; null when the list loaded fine. */
@@ -55,7 +54,6 @@ export class ScholarsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly scholarFilterBarangay = signal<string>(readParam(this.route, 'sbrgy') ?? 'All Barangay');
   readonly scholarFilterStatus = signal<string>(readParam(this.route, 'sstatus') ?? 'All Status');
-  readonly scholarFilterBatch = signal<string>(readParam(this.route, 'sbatch') ?? '');
   readonly scholarSearch = signal<string>(readParam(this.route, 'sq') ?? '');
   /** What the list actually filters on: waits 300ms after typing stops. */
   private readonly scholarSearchQ = debounced(this.scholarSearch);
@@ -71,7 +69,6 @@ export class ScholarsComponent implements OnInit {
     if (q) list = list.filter((s) => s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q));
     if (this.scholarFilterBarangay() !== 'All Barangay') list = list.filter((s) => s.barangay === this.scholarFilterBarangay());
     if (this.scholarFilterStatus() !== 'All Status') list = list.filter((s) => s.status === this.scholarFilterStatus());
-    if (this.scholarFilterBatch()) list = list.filter((s) => s.batchId === this.scholarFilterBatch());
     return list;
   });
   readonly pagedScholars = computed(() => paginate(this.visibleScholars(), this.currentPage(), this.pageSize));
@@ -97,7 +94,7 @@ export class ScholarsComponent implements OnInit {
     this.refreshScholars();
   }
 
-  /** Re-reads scholars and batches; also called whenever a filter changes. */
+  /** Re-reads scholars; also called whenever a filter changes. */
   refreshScholars(): void {
     // the first load keeps the page the address asked for; later reloads (after a change) start again at page 1
     if (this.firstLoad) this.firstLoad = false;
@@ -116,21 +113,19 @@ export class ScholarsComponent implements OnInit {
         this.loadError.set(this.toast.messageOf(e));
       }
     });
-    this.dataService.getApplicantBatches().subscribe({ next: (b) => this.batches.set(b), error: (e) => this.fail(e) });
   }
 
   clearFilters(): void {
     this.scholarSearch.set('');
     this.scholarFilterBarangay.set('All Barangay');
     this.scholarFilterStatus.set('All Status');
-    this.scholarFilterBatch.set('');
     this.currentPage.set(1);
   }
 
 
   /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
   private readonly resetPageOnFilter = effect(() => {
-    this.scholarSearchQ(); this.scholarFilterBarangay(); this.scholarFilterStatus(); this.scholarFilterBatch();
+    this.scholarSearchQ(); this.scholarFilterBarangay(); this.scholarFilterStatus();
     untracked(() => {
       if (this.firstFilterRun) {
         this.firstFilterRun = false;
@@ -141,12 +136,11 @@ export class ScholarsComponent implements OnInit {
     });
   });
 
-  /** Search, filters and page live in the address bar (sq, sbrgy, sstatus, sbatch, sp). */
+  /** Search, filters and page live in the address bar (sq, sbrgy, sstatus, sp). */
   private readonly url = bindUrlState(this.route, [
     { key: 'sq', get: () => this.scholarSearchQ(), set: (v) => this.scholarSearch.set(v ?? ''), default: '' },
     { key: 'sbrgy', get: () => this.scholarFilterBarangay(), set: (v) => this.scholarFilterBarangay.set(v ?? 'All Barangay'), default: 'All Barangay' },
     { key: 'sstatus', get: () => this.scholarFilterStatus(), set: (v) => this.scholarFilterStatus.set(v ?? 'All Status'), default: 'All Status' },
-    { key: 'sbatch', get: () => this.scholarFilterBatch(), set: (v) => this.scholarFilterBatch.set(v ?? ''), default: '' },
     { key: 'sp', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
   ]);
 

@@ -43,18 +43,6 @@
       </select>
 
       <select
-        [value]="scholarFilterBatch()"
-        (change)="scholarFilterBatch.set($any($event.target).value)"
-        class="filter-select"
-        id="scholar-filter-batch"
-      >
-        <option value="">All Batches</option>
-        @for (b of batches(); track b) {
-          <option [value]="b.id">{{ b.name }}</option>
-        }
-      </select>
-
-      <select
         [value]="scholarFilterStatus()"
         (change)="scholarFilterStatus.set($any($event.target).value)"
         class="filter-select"
@@ -75,7 +63,6 @@
         <tr>
           <th scope="col">Scholar Name</th>
           <th scope="col">School / Course</th>
-          <th scope="col">Batch</th>
           <th scope="col">Barangay</th>
           <th scope="col">Date Started</th>
           <th scope="col">Documents</th>
@@ -94,7 +81,6 @@
                 <span class="cell-sub-text">{{ s.course }}</span>
               </div>
             </td>
-            <td>{{ s.batchName }}</td>
             <td>{{ s.barangay }}</td>
             <td>{{ s.dateStarted }}</td>
             <td>
@@ -220,9 +206,6 @@
             </div>
             <div class="info-row">
               <span class="label">Email</span> <span class="val">{{ scholar.email }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">Batch</span> <span class="val">{{ scholar.batchName }}</span>
             </div>
             <div class="info-row">
               <span class="label">Qualified via</span>

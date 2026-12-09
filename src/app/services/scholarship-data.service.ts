@@ -1,13 +1,16 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { EMPTY, Observable, throwError } from 'rxjs';
+import { catchError, expand, map, reduce, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { ApiClient } from '../api/api-client';
 import { ApiRequestError, toApiError } from '../api/api-error';
 import {
+  APPLICANT_STATUS, APPLICANTS_PATH, MeapApplicantDto, PagedResult, saveDocFiles, toApiFields, toApplicant
+} from '../api/meap-applicants';
+import {
   Applicant,
-  ApplicantBatch,
   ApplicantFilters,
+  ApplicantInput,
   DashboardStats,
   ExamAttendee,
   ExamBatch,
@@ -34,7 +37,8 @@ type AssignResult = { added: number; skipped: number };
  * throws an `ApiRequestError` whose `message` is the server's readable message.
  *
  * The scholarship chain is:
- *   Application batch -> applicants -> exam batches -> results -> scholars -> payout batches -> claims.
+ *   Applicants (a raw list) -> exam batches -> results -> scholars -> payout batches -> claims.
+ * Applicants talk to the real API; the rest still answers from the mock until its endpoints are connected.
  * List endpoints return full arrays; the screens page them.
  */
 @Injectable({ providedIn: 'root' })
@@ -44,40 +48,51 @@ export class ScholarshipDataService {
   private call<T>(o: Observable<T>): Observable<T> {
     return o.pipe(catchError((e) => throwError(() => new ApiRequestError(toApiError(e)))));
   }
-  private qs(f?: ApplicantFilters | ScholarFilters): Record<string, string | undefined> {
+  private qs(f?: ScholarFilters): Record<string, string | undefined> {
     return { barangay: f?.barangay, status: f?.status, search: f?.search?.trim(), batchId: f?.batchId };
   }
 
-  /* ── Application batches & applicants ── */
-  getApplicantBatches(): Observable<ApplicantBatch[]> {
-    return this.call(this.api.get(`${BASE}/applicant-batches`));
-  }
-  createApplicantBatch(name?: string): Observable<ApplicantBatch> {
-    return this.call(this.api.post(`${BASE}/applicant-batches`, { name }));
-  }
-  renameApplicantBatch(id: string, name: string): Observable<ApplicantBatch> {
-    return this.call(this.api.put(`${BASE}/applicant-batches/${encodeURIComponent(id)}`, { name }));
-  }
-  deleteApplicantBatch(id: string): Observable<boolean> {
-    return this.call(this.api.delete(`${BASE}/applicant-batches/${encodeURIComponent(id)}`));
-  }
-  approveCompleteInBatch(batchId: string): Observable<number> {
-    return this.call(this.api.post(`${BASE}/applicant-batches/${encodeURIComponent(batchId)}/approve-complete`, {}));
-  }
+  /* ── Applicants (real API: /api/Otm/meap/applicants) ──
+   * Applicants are a raw list. There are no application batches: batching only exists on exams and payouts. */
   getApplicants(filters?: ApplicantFilters): Observable<Applicant[]> {
-    return this.call(this.api.get(`${BASE}/applicants`, this.qs(filters)));
+    const params = { Barangay: filters?.barangay, Status: filters?.status, SearchTerm: filters?.search?.trim() };
+    return this.call(this.allPages<MeapApplicantDto>(APPLICANTS_PATH, params).pipe(map((l) => l.map(toApplicant))));
   }
-  createApplicant(payload: Omit<Applicant, 'id' | 'refNo' | 'batchName' | 'examResult' | 'scholarId'>): Observable<Applicant> {
-    return this.call(this.api.post(`${BASE}/applicants`, payload));
+  createApplicant(input: ApplicantInput): Observable<Applicant> {
+    const body = { ...toApiFields(input), status: APPLICANT_STATUS.pending, examResult: 0, examTotal: 0 };
+    return this.call(this.api.post<MeapApplicantDto>(APPLICANTS_PATH, body).pipe(
+      tap((d) => saveDocFiles(d.id, input.documentFiles)),
+      map(toApplicant)
+    ));
   }
-  updateApplicantStatus(id: string, status: Applicant['status']): Observable<Applicant> {
-    return this.call(this.api.put(`${BASE}/applicants/${encodeURIComponent(id)}/status`, { status }));
+  /** The API replaces the whole record on PUT, so the current one is read first and only the form fields change. */
+  updateApplicant(id: string, input: Partial<ApplicantInput>): Observable<Applicant> {
+    const url = `${APPLICANTS_PATH}/${encodeURIComponent(id)}`;
+    return this.call(this.api.get<MeapApplicantDto>(url).pipe(
+      switchMap((current) => this.api.put<MeapApplicantDto>(url, { ...current, ...toApiFields(input) })),
+      tap((d) => { if (input.documentFiles) saveDocFiles(d.id, input.documentFiles); }),
+      map(toApplicant)
+    ));
   }
-  updateApplicant(id: string, payload: Partial<Omit<Applicant, 'id' | 'refNo' | 'status'>>): Observable<Applicant> {
-    return this.call(this.api.put(`${BASE}/applicants/${encodeURIComponent(id)}`, payload));
+  updateApplicantStatus(id: string, status: Applicant['status'], reason?: string): Observable<Applicant> {
+    const body = { status, statusRemarks: null, rejectReason: status === APPLICANT_STATUS.rejected ? (reason ?? null) : null };
+    return this.call(this.api.patch<MeapApplicantDto>(`${APPLICANTS_PATH}/${encodeURIComponent(id)}/status`, body).pipe(map(toApplicant)));
   }
   deleteApplicant(id: string): Observable<boolean> {
-    return this.call(this.api.delete(`${BASE}/applicants/${encodeURIComponent(id)}`));
+    return this.call(this.api.delete(`${APPLICANTS_PATH}/${encodeURIComponent(id)}`).pipe(
+      tap(() => saveDocFiles(id, {})),
+      map(() => true)
+    ));
+  }
+
+  /** Walks every page of a list endpoint (the screens page and filter the full list themselves). */
+  private allPages<T>(path: string, params: Record<string, string | number | undefined> = {}): Observable<T[]> {
+    const get = (n: number) => this.api.get<PagedResult<T>>(path, { ...params, PageNumber: n, PageSize: 100 });
+    let n = 1;
+    return get(n).pipe(
+      expand((r) => (r.hasNextPage && n < 200 ? get(++n) : EMPTY)),
+      reduce((acc, r) => acc.concat(r.items), [] as T[])
+    );
   }
 
   /* ── Exams ── */

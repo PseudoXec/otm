@@ -7,6 +7,8 @@ export const isValidPhone = (v: string): boolean => PH_MOBILE_RE.test(v.replace(
 /** Field limits for the Scholarship forms. */
 export const SCHOLAR_LIMITS = {
   applicantName: 80,
+  personName: 100,
+  suffix: 32,
   school: 100,
   course: 80,
   phone: 20,

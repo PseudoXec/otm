@@ -177,9 +177,9 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   readonly eligibleBatchOptions = computed(() => {
     const counts = new Map<string, { id: string; name: string; count: number }>();
     for (const a of this.eligibleApplicants()) {
-      const row = counts.get(a.batchId) ?? { id: a.batchId, name: a.batchName || 'Batch', count: 0 };
+      const row = counts.get(a.batchId ?? '') ?? { id: a.batchId ?? '', name: a.batchName || 'Batch', count: 0 };
       row.count++;
-      counts.set(a.batchId, row);
+      counts.set(a.batchId ?? '', row);
     }
     return [...counts.values()].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
   });

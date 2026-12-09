@@ -184,7 +184,6 @@
                   <tr>
                     <th scope="col">Applicant Name</th>
                     <th scope="col">School / Course</th>
-                    <th scope="col">Batch</th>
                     <th scope="col">Barangay</th>
                     <th scope="col">Date Applied</th>
                     <th scope="col">Status</th>
@@ -205,7 +204,6 @@
                           <span class="cell-sub-text">{{ a.course }}</span>
                         </div>
                       </td>
-                      <td class="nowrap">{{ a.batchName }}</td>
                       <td>{{ a.barangay }}</td>
                       <td>{{ a.dateApplied }}</td>
                       <td>
@@ -215,12 +213,12 @@
                   }
                   @if (loadingApplicants() && !allApplicants().length && !loadError()) {
                     <tr>
-                      <td colspan="6"><app-skeleton [rows]="4" [cols]="5"></app-skeleton></td>
+                      <td colspan="5"><app-skeleton [rows]="4" [cols]="5"></app-skeleton></td>
                     </tr>
                   }
                   @if (loadError() && !loadingApplicants()) {
                     <tr>
-                      <td colspan="6">
+                      <td colspan="5">
                         <app-error-state
                           title="Couldn't load applicants"
                           [message]="loadError()!"
@@ -231,7 +229,7 @@
                   }
                   @if (!loadingApplicants() && !loadError() && allApplicants().length === 0) {
                     <tr>
-                      <td colspan="6">
+                      <td colspan="5">
                         <app-empty-state
                           icon="list"
                           title="No applications yet"
@@ -257,177 +255,6 @@
             <app-stat-card title="Exam Eligible" [value]="eligibleCount()" [loading]="loadingApplicants() && !allApplicants().length"></app-stat-card>
             <app-stat-card title="Rejected" [value]="rejectedCount()" [loading]="loadingApplicants() && !allApplicants().length"></app-stat-card>
           </div>
-          <!-- Application batches -->
-          <section class="batch-panel">
-            <div class="batch-panel-head">
-              <div class="batch-panel-title">
-                <span class="batch-panel-icon" aria-hidden="true">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                    <polyline points="2 17 12 22 22 17"></polyline>
-                    <polyline points="2 12 12 17 22 12"></polyline>
-                  </svg>
-                </span>
-                <div>
-                  <h3 class="batch-panel-heading">Application Batches</h3>
-                  <p class="batch-panel-sub">
-                    Group applicants into batches, then assign a whole batch to an exam in one step.
-                  </p>
-                </div>
-              </div>
-              @if (batches().length && !loadingBatches()) {
-                <div class="batch-panel-tools">
-                  <button *appCanWrite
-                    type="button"
-                    class="btn-primary btn-sm"
-                    (click)="openBatchModal()"
-                    id="btn-new-batch"
-                  >
-                    + New Batch
-                  </button>
-                </div>
-              }
-            </div>
-            <!-- No batches yet -->
-            @if (loadingBatches() && !batches().length) {
-              <div role="status" aria-label="Loading batches">
-                @for (n of [0, 1, 2]; track n) {
-                  <div class="skeleton-row">
-                    <span class="skeleton skeleton-box"></span>
-                    <span class="skeleton-lines">
-                      <span class="skeleton skeleton-line w-40"></span>
-                      <span class="skeleton skeleton-line w-60"></span>
-                    </span>
-                  </div>
-                }
-              </div>
-            }
-            @if (!loadingBatches() && !batches().length) {
-              <div class="batch-empty">
-                <span class="batch-empty-icon" aria-hidden="true">
-                  <svg
-                    width="26"
-                    height="26"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M12 5v14M5 12h14"></path>
-                  </svg>
-                </span>
-                <div class="batch-empty-text">
-                  <strong>No batches yet</strong>
-                  <span
-                    >Create your first batch (for example &ldquo;Batch 1&rdquo;), then start adding
-                    applicants to it.</span
-                  >
-                </div>
-                <button *appCanWrite
-                  type="button"
-                  class="btn-primary"
-                  (click)="openBatchModal()"
-                  id="btn-new-batch-empty"
-                >
-                  + Create first batch
-                </button>
-              </div>
-            }
-            <!-- Every batch is always listed: just its name, and one button to open it -->
-            @if (batches().length) {
-              <ul class="batch-list">
-                @for (b of batches(); track b) {
-                  <li class="batch-row" [class.is-filtered]="filterBatch() === b.id">
-                    <span class="batch-row-icon" aria-hidden="true">
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                        <polyline points="2 17 12 22 22 17"></polyline>
-                        <polyline points="2 12 12 17 22 12"></polyline>
-                      </svg>
-                    </span>
-                    <div class="batch-row-text">
-                      <strong class="batch-row-name">{{ b.name }}</strong>
-                      <span class="batch-row-sub"
-                        >{{ b.applicantCount }} applicant{{
-                          b.applicantCount === 1 ? '' : 's'
-                        }}</span
-                      >
-                    </div>
-                    <button
-                      type="button"
-                      class="icon-btn"
-                      (click)="openBatchView(b.id)"
-                      [attr.id]="'btn-view-batch-' + b.id"
-                      title="View batch"
-                      [attr.aria-label]="'View ' + b.name"
-                    >
-                      <app-icon name="eye"></app-icon>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-            @if (unbatchedCount()) {
-              <p class="batch-hint">
-                {{ unbatchedCount() }} applicant{{ unbatchedCount() === 1 ? ' is' : 's are' }} not
-                in any batch. Edit the applicant to put them in a batch.
-              </p>
-            }
-            <app-record-modal
-              [isOpen]="isBatchViewOpen()"
-              [title]="selectedBatchInfo()?.name ?? 'Batch'"
-              subtitle="Application batch"
-              [fields]="selectedBatchFields()"
-              [deleteBlockedReason]="
-                (selectedBatchInfo()?.applicantCount ?? 0) > 0
-                  ? 'Move or delete its applicants before deleting this batch.'
-                  : ''
-              "
-              (closed)="closeBatchView()"
-              (edit)="openEditBatchModal()"
-              (remove)="deleteSelectedBatch()"
-            >
-              <button
-                primary
-                type="button"
-                class="btn-secondary"
-                (click)="showBatchApplicants()"
-                id="btn-show-batch-applicants"
-              >
-                Show applicants
-              </button>
-              <button *appCanWrite
-                primary
-                type="button"
-                class="btn-primary"
-                [disabled]="!selectedBatchInfo()?.readyToApproveCount"
-                (click)="approveBatchComplete()"
-                id="btn-approve-batch"
-              >
-                Approve {{ selectedBatchInfo()?.readyToApproveCount ?? 0 }} with complete documents
-              </button>
-            </app-record-modal>
-          </section>
           <!-- Application Table Container -->
           <div class="sch-card-panel">
             <div class="panel-header-row">
@@ -446,16 +273,6 @@
                 + Add Applicant
               </button>
             </div>
-            @if (filterBatchName()) {
-              <div class="batch-filter-chip">
-                <span
-                  >Showing applicants of <strong>{{ filterBatchName() }}</strong></span
-                >
-                <button type="button" class="batch-filter-clear" (click)="selectBatch('')">
-                  Show all
-                </button>
-              </div>
-            }
             <!-- Filter Toolbar matching shared design system -->
             <div class="filter-toolbar">
               <div class="search-box-icon">
@@ -514,7 +331,6 @@
                   <tr>
                     <th scope="col">Applicant Name</th>
                     <th scope="col">School / Course</th>
-                    <th scope="col">Batch</th>
                     <th scope="col">Barangay</th>
                     <th scope="col">Date Applied</th>
                     <th scope="col">Documents</th>
@@ -537,7 +353,6 @@
                           <span class="cell-sub-text">{{ a.course }}</span>
                         </div>
                       </td>
-                      <td class="nowrap">{{ a.batchName }}</td>
                       <td>{{ a.barangay }}</td>
                       <td>{{ a.dateApplied }}</td>
                       <td>
@@ -590,12 +405,12 @@
                   }
                   @if (loadingApplicants() && !allApplicants().length && !loadError()) {
                     <tr>
-                      <td colspan="8"><app-skeleton [rows]="5" [cols]="6"></app-skeleton></td>
+                      <td colspan="7"><app-skeleton [rows]="5" [cols]="6"></app-skeleton></td>
                     </tr>
                   }
                   @if (loadError() && !loadingApplicants()) {
                     <tr>
-                      <td colspan="8">
+                      <td colspan="7">
                         <app-error-state
                           title="Couldn't load applicants"
                           [message]="loadError()!"
@@ -606,8 +421,8 @@
                   }
                   @if (!loadingApplicants() && !loadError() && filteredApplicants().length === 0) {
                     <tr>
-                      <td colspan="8">
-                        @if (scopedApplicants().length === 0) {
+                      <td colspan="7">
+                        @if (allApplicants().length === 0) {
                           <app-empty-state
                             icon="list"
                             title="No applicants yet"
@@ -618,7 +433,7 @@
                             </button>
                           </app-empty-state>
                         }
-                        @if (scopedApplicants().length > 0) {
+                        @if (allApplicants().length > 0) {
                           <app-empty-state
                             icon="search"
                             title="No applicants match the current filters"
@@ -677,40 +492,95 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
-      <!-- Batch -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="add-batch">Batch *</label>
-          <select formControlName="batchId" class="form-input" id="add-batch">
-            @for (b of batches(); track b) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }
-          </select>
-          <app-field-error [control]="applicantForm.controls.batchId" />
+          <label for="add-firstName">First Name *</label>
+          <input
+            type="text"
+            formControlName="firstName"
+            placeholder="e.g. Juan"
+            class="form-input"
+            id="add-firstName"
+          />
+          <app-field-error [control]="applicantForm.controls.firstName" />
+        </div>
+        <div class="form-field">
+          <label for="add-lastName">Last Name *</label>
+          <input
+            type="text"
+            formControlName="lastName"
+            placeholder="e.g. Dela Cruz"
+            class="form-input"
+            id="add-lastName"
+          />
+          <app-field-error [control]="applicantForm.controls.lastName" />
         </div>
       </div>
 
-      <!-- Row 1 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="add-name">Full Name *</label>
+          <label for="add-middleName">Middle Name</label>
           <input
             type="text"
-            formControlName="name"
-            placeholder="e.g. Juan Dela Cruz"
+            formControlName="middleName"
             class="form-input"
-            id="add-name"
+            id="add-middleName"
           />
-          <app-field-error [control]="applicantForm.controls.name" />
+          <app-field-error [control]="applicantForm.controls.middleName" />
         </div>
+        <div class="form-field">
+          <label for="add-suffixName">Suffix</label>
+          <input
+            type="text"
+            formControlName="suffixName"
+            placeholder="e.g. Jr."
+            class="form-input"
+            id="add-suffixName"
+          />
+          <app-field-error [control]="applicantForm.controls.suffixName" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="add-birthDate">Birth Date *</label>
+          <input
+            type="date"
+            formControlName="birthDate"
+            class="form-input"
+            id="add-birthDate"
+          />
+          <app-field-error [control]="applicantForm.controls.birthDate" />
+        </div>
+        <div class="form-field">
+          <label for="add-gender">Gender *</label>
+          <select formControlName="gender" class="form-input" id="add-gender">
+            @for (o of genders; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.gender" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
         <div class="form-field">
           <label for="add-barangay">Barangay *</label>
           <select formControlName="barangay" class="form-input" id="add-barangay">
-            @for (b of barangays; track b) {
-              <option [value]="b">{{ b }}</option>
+            @for (o of barangays; track o) {
+              <option [value]="o">{{ o }}</option>
             }
           </select>
           <app-field-error [control]="applicantForm.controls.barangay" />
+        </div>
+        <div class="form-field">
+          <label for="add-yearLevel">Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="add-yearLevel">
+            @for (o of yearLevels; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.yearLevel" />
         </div>
       </div>
 
@@ -832,39 +702,95 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
-      <!-- Batch -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="edit-batch">Batch *</label>
-          <select formControlName="batchId" class="form-input" id="edit-batch">
-            @for (b of batches(); track b) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }
-          </select>
-          <app-field-error [control]="applicantForm.controls.batchId" />
+          <label for="edit-firstName">First Name *</label>
+          <input
+            type="text"
+            formControlName="firstName"
+            placeholder="e.g. Juan"
+            class="form-input"
+            id="edit-firstName"
+          />
+          <app-field-error [control]="applicantForm.controls.firstName" />
+        </div>
+        <div class="form-field">
+          <label for="edit-lastName">Last Name *</label>
+          <input
+            type="text"
+            formControlName="lastName"
+            placeholder="e.g. Dela Cruz"
+            class="form-input"
+            id="edit-lastName"
+          />
+          <app-field-error [control]="applicantForm.controls.lastName" />
         </div>
       </div>
 
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="edit-name">Full Name *</label>
+          <label for="edit-middleName">Middle Name</label>
           <input
             type="text"
-            formControlName="name"
-            placeholder="e.g. Juan Dela Cruz"
+            formControlName="middleName"
             class="form-input"
-            id="edit-name"
+            id="edit-middleName"
           />
-          <app-field-error [control]="applicantForm.controls.name" />
+          <app-field-error [control]="applicantForm.controls.middleName" />
         </div>
+        <div class="form-field">
+          <label for="edit-suffixName">Suffix</label>
+          <input
+            type="text"
+            formControlName="suffixName"
+            placeholder="e.g. Jr."
+            class="form-input"
+            id="edit-suffixName"
+          />
+          <app-field-error [control]="applicantForm.controls.suffixName" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="edit-birthDate">Birth Date *</label>
+          <input
+            type="date"
+            formControlName="birthDate"
+            class="form-input"
+            id="edit-birthDate"
+          />
+          <app-field-error [control]="applicantForm.controls.birthDate" />
+        </div>
+        <div class="form-field">
+          <label for="edit-gender">Gender *</label>
+          <select formControlName="gender" class="form-input" id="edit-gender">
+            @for (o of genders; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.gender" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
         <div class="form-field">
           <label for="edit-barangay">Barangay *</label>
           <select formControlName="barangay" class="form-input" id="edit-barangay">
-            @for (b of barangays; track b) {
-              <option [value]="b">{{ b }}</option>
+            @for (o of barangays; track o) {
+              <option [value]="o">{{ o }}</option>
             }
           </select>
           <app-field-error [control]="applicantForm.controls.barangay" />
+        </div>
+        <div class="form-field">
+          <label for="edit-yearLevel">Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="edit-yearLevel">
+            @for (o of yearLevels; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.yearLevel" />
         </div>
       </div>
 
@@ -896,7 +822,7 @@
       <div class="form-row">
         <div class="form-field">
           <label for="edit-date">Date Applied</label>
-          <input type="text" formControlName="dateApplied" class="form-input" id="edit-date" />
+          <input type="date" formControlName="dateApplied" class="form-input" id="edit-date" />
           <app-field-error [control]="applicantForm.controls.dateApplied" />
         </div>
       </div>
@@ -1034,6 +960,16 @@
             <span class="view-value">{{ a.course }}</span>
           </div>
         </div>
+        <div class="form-row two-cols">
+          <div class="form-field">
+            <span class="view-label">Birth Date</span>
+            <span class="view-value">{{ a.birthDate || '-' }}</span>
+          </div>
+          <div class="form-field">
+            <span class="view-label">Gender / Year Level</span>
+            <span class="view-value">{{ a.gender || '-' }} · {{ a.yearLevel || '-' }}</span>
+          </div>
+        </div>
         <div class="form-row">
           <div class="form-field">
             <span class="view-label">Status</span>
@@ -1164,52 +1100,4 @@
       </button>
     </div>
   }
-</app-modal>
-
-<!-- ==================== NEW BATCH MODAL ==================== -->
-<app-modal
-  [isOpen]="isBatchModalOpen()"
-  [title]="editingBatchId() ? 'Edit Batch' : 'New Batch'"
-  [subtitle]="
-    editingBatchId()
-      ? 'Rename this batch. Its applicants stay in it.'
-      : 'Applicants are encoded into a batch, so a whole batch can be assigned to an exam at once'
-  "
-  maxWidth="460px"
-  (closed)="isBatchModalOpen.set(false)"
->
-  <div modal-body>
-    <div class="form-field">
-      <label for="new-batch-name">Batch name *</label>
-      <input
-        type="text"
-        class="form-input"
-        id="new-batch-name"
-        placeholder="e.g. Batch 1"
-        [class.ng-invalid]="batchNameError()"
-        [class.ng-touched]="batchNameError()"
-        [value]="batchNameInput()"
-        (input)="onBatchNameInput($any($event.target).value)"
-        (keyup.enter)="submitBatch()"
-      />
-      @if (batchNameError(); as err) {
-        <span class="field-error" role="alert">{{ err }}</span>
-      }
-    </div>
-  </div>
-  <div modal-footer>
-    <button type="button" class="btn-secondary" (click)="isBatchModalOpen.set(false)">
-      Cancel
-    </button>
-    <button
-      type="button"
-      class="btn-primary"
-      (click)="submitBatch()"
-      [appBusy]="saving()"
-      [disabled]="saving()"
-      id="create-batch-btn"
-    >
-      {{ editingBatchId() ? 'Save Changes' : 'Create Batch' }}
-    </button>
-  </div>
 </app-modal>
