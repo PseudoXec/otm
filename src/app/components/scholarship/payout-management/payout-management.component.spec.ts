@@ -4,6 +4,7 @@ import { ScholarshipDataService } from '../../../services/scholarship-data.servi
 import { of } from 'rxjs';
 import { PayoutSchedule } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 
 describe('PayoutManagementComponent - Date Started Filter', () => {
   const mockPayouts: PayoutSchedule[] = [
@@ -39,7 +40,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PayoutManagementComponent],
-      providers: [{ provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
+      providers: [provideRouter([]), { provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
     }).compileComponents();
   });
 

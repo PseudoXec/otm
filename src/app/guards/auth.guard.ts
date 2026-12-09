@@ -8,7 +8,7 @@ import { AuthService } from '../services/auth.service';
  * state provider changes, leaving all routing definitions untouched.
  */
 // TODO(backend): Verify JWT presence, expiry, and optionally call /api/auth/me if expired
-export const authGuard: CanActivateFn = (route, state) => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 

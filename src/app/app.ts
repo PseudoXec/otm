@@ -1,14 +1,17 @@
-import { Component, ElementRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainerComponent } from './components/shared/feedback/toast-container.component';
 import { ConfirmDialogComponent } from './components/shared/feedback/confirm-dialog.component';
+import { OfflineBannerComponent } from './components/shared/feedback/offline-banner.component';
 import { ProgressBarComponent } from './components/shared/feedback/progress-bar.component';
+import { KeyboardService } from './services/keyboard.service';
 import { MotionProfileService } from './motion/motion-profile.service';
 import { MotionService } from './motion/motion.service';
 import { RouteTransitionService } from './motion/route-transition.service';
 
 @Component({
-  imports: [RouterOutlet, ToastContainerComponent, ConfirmDialogComponent, ProgressBarComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, ToastContainerComponent, ConfirmDialogComponent, ProgressBarComponent, OfflineBannerComponent],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -21,6 +24,7 @@ export class App {
   private readonly profile = inject(MotionProfileService);
   private readonly motion = inject(MotionService);
   private readonly routeTransitions = inject(RouteTransitionService);
+  private readonly keyboard = inject(KeyboardService);
 
   /** Keyboard users can jump past the sidebar straight to the page content. */
   skipToMain(event: Event): void {
@@ -32,6 +36,7 @@ export class App {
     // GSAP, Lenis and the route-transition fallback are created once the first
     // render is done (browser only) and run outside Angular's zone.
     afterNextRender(() => {
+      this.keyboard.init();
       this.zone.runOutsideAngular(() => {
         this.profile.init();
         this.routeTransitions.intro();

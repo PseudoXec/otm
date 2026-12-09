@@ -36,7 +36,7 @@
       border: 1px solid var(--border-medium);
       border-radius: var(--radius-5xl);
       font-size: var(--font-size-sm);
-      outline: none;
+      outline: 2px solid transparent;
       transition: border-color 0.15s ease;
 
       &:focus {
@@ -61,7 +61,7 @@
       font-weight: var(--font-weight-medium);
       color: var(--text-dark);
       cursor: pointer;
-      outline: none;
+      outline: 2px solid transparent;
       transition: border-color 0.15s ease;
 
       &:focus {

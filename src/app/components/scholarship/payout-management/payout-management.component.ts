@@ -1,9 +1,8 @@
 import { IconComponent } from '../../shared/icon/icon.component';
 import { DialogDirective } from '../../shared/a11y/dialog.directive';
 import { StackTableDirective } from '../../shared/table/stack-table.directive';
-import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PageTrailService } from '../../../services/page-trail.service';
-import { Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
 import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -13,7 +12,7 @@ import { SelectEnhanceDirective } from '../../shared/select/select-enhance.direc
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
@@ -23,11 +22,19 @@ import { EmptyStateComponent } from '../../shared/feedback/empty-state.component
 import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
 import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
 import { BusyDirective } from '../../shared/feedback/busy.directive';
+import { debounced } from '../../../api/debounced';
+import { CanWriteDirective } from '../../../guards/role.directives';
+import { bindUrlState, readPage, readParam, toPage } from '../../../api/url-state';
+import { ActivatedRoute } from '@angular/router';
+import { applyServerErrors, notBlank, wholeNumber } from '../../../api/form-errors';
+import { FieldErrorComponent } from '../../shared/feedback/field-error.component';
+import { SCHOLAR_LIMITS } from '../../../models/validation';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-payout-management',
   standalone: true,
-  imports: [IconComponent, StackTableDirective, DialogDirective, BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, RecordModalComponent],
+  imports: [FieldErrorComponent, CanWriteDirective, IconComponent, StackTableDirective, DialogDirective, BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, RecordModalComponent],
   templateUrl: './payout-management.component.html',
   styleUrls: ['./payout-management.component.scss']
 })
@@ -51,10 +58,13 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   readonly allScholars = signal<Scholar[]>([]);
 
   // Search & Filter state for main table
-  readonly searchQuery = signal<string>('');
-  readonly filterBarangay = signal<string>('All Barangay');
-  readonly filterDate = signal<string>('');
-  readonly filterStatus = signal<string>('All Status');
+  private readonly route = inject(ActivatedRoute);
+  readonly searchQuery = signal<string>(readParam(this.route, 'yq') ?? '');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly searchQueryQ = debounced(this.searchQuery);
+  readonly filterBarangay = signal<string>(readParam(this.route, 'ybrgy') ?? 'All Barangay');
+  readonly filterDate = signal<string>(readParam(this.route, 'ydate') ?? '');
+  readonly filterStatus = signal<string>(readParam(this.route, 'ystatus') ?? 'All Status');
 
   // KPI Metrics (3 Cards matching design: Scholars Paid, Pending, On Hold)
   readonly scholarsPaid = computed(() => this.payoutSchedules().reduce((sum, p) => sum + (p.claimedCount || 0), 0));
@@ -71,6 +81,10 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     else this.toast.success(text);
   }
   private readonly fail = (e: unknown) => this.toast.error(e);
+  /** A form submit failed: field errors go under their inputs, anything else becomes a toast. */
+  private failForm(e: unknown, form: FormGroup): void {
+    if (!applyServerErrors(form, e)) this.fail(e);
+  }
   private localIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -79,7 +93,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   // Filtered Main Payout Table
   readonly filteredPayouts = computed(() => {
     let list = this.payoutSchedules();
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = this.searchQueryQ().trim().toLowerCase();
 
     if (q) {
       list = list.filter(
@@ -152,6 +166,8 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   // Assign Scholars State
   readonly assignSearchQuery = signal<string>('');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly assignSearchQueryQ = debounced(this.assignSearchQuery);
   readonly assignFilterYearLevel = signal<string>('Year Level');
   readonly selectedScholarIds = signal<Set<string>>(new Set());
 
@@ -170,7 +186,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     return [...counts.values()].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
   });
   readonly filteredEligibleScholars = computed(() => {
-    const q = this.assignSearchQuery().trim().toLowerCase();
+    const q = this.assignSearchQueryQ().trim().toLowerCase();
     const year = this.assignFilterYearLevel();
     const batch = this.assignScholarBatch();
     let list = this.eligibleScholars();
@@ -191,16 +207,16 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   // Reactive Forms
   readonly schedulePayoutForm = this.fb.group({
-    payoutName: ['', [Validators.required]],
+    payoutName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.payoutName)]],
     dateStarted: ['', [Validators.required]],
-    venue: ['Bulwagan ng Victoria', [Validators.required]]
+    venue: ['Bulwagan ng Victoria', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.venue)]]
   });
 
   readonly addBatchForm = this.fb.group({
-    batchName: ['', [Validators.required]],
+    batchName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.batchName)]],
     dateScheduled: ['', [Validators.required]],
     timeOfPayout: ['08:00', [Validators.required]],
-    venue: ['', [Validators.required]]
+    venue: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.venue)]]
   });
 
   // Verify Eligibility Form
@@ -212,7 +228,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   readonly verifyError = signal<string>('');
 
   // Pagination
-  readonly currentPage = signal<number>(1);
+  readonly currentPage = signal<number>(readPage(this.route, 'yp'));
   private readonly pageTrail = inject(PageTrailService);
   /** The payout drill-downs extend the page header's breadcrumb trail (no second breadcrumb). */
   private readonly publishTrail = effect(() => {
@@ -300,9 +316,9 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   }
 
   loadScholars(): void {
-    this.dataService.getScholars().subscribe((scholars) => {
+    this.dataService.getScholars().subscribe({ next: (scholars) => {
       this.allScholars.set(scholars);
-    });
+    }, error: (e) => this.fail(e) });
   }
 
   // ==========================================
@@ -374,7 +390,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.saving.set(false);
-        this.fail(e);
+        this.failForm(e, this.schedulePayoutForm);
       }
     });
   }
@@ -492,10 +508,10 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.loadPayouts();
     const payout = this.selectedPayout();
     if (!payout) return;
-    this.dataService.getPayoutSchedules().subscribe((all) => {
+    this.dataService.getPayoutSchedules().subscribe({ next: (all) => {
       const fresh = all.find((p) => p.id === payout.id);
       if (fresh) this.selectedPayout.set(fresh);
-    });
+    }, error: (e) => this.fail(e) });
     this.loadBatches(payout.id);
   }
 
@@ -588,7 +604,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.saving.set(false);
-          this.fail(e);
+          this.failForm(e, this.addBatchForm);
         }
       });
   }
@@ -622,11 +638,11 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.selectedScholarIds.set(new Set());
     this.assignedClaims.set([]);
     // Only Active scholars who are not already in this payout.
-    this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((eligible) => {
+    this.dataService.getEligibleScholarsForPayout(payout.id).subscribe({ next: (eligible) => {
       this.eligibleScholars.set(eligible);
       this.isAssignModalOpen.set(true);
-    });
-    this.dataService.getPayoutClaims(batch.id).subscribe((c) => this.assignedClaims.set(c));
+    }, error: (e) => this.fail(e) });
+    this.dataService.getPayoutClaims(batch.id).subscribe({ next: (c) => this.assignedClaims.set(c), error: (e) => this.fail(e) });
   }
 
   /** Who is already in the batch being assigned to, so a misclick can be undone. */
@@ -646,8 +662,8 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       next: () => {
         this.saving.set(false);
         this.flash(`${c.scholarName} was removed from ${batch.batchName}.`);
-        this.dataService.getPayoutClaims(batch.id).subscribe((list) => this.assignedClaims.set(list));
-        this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((list) => this.eligibleScholars.set(list));
+        this.dataService.getPayoutClaims(batch.id).subscribe({ next: (list) => this.assignedClaims.set(list), error: (e) => this.fail(e) });
+        this.dataService.getEligibleScholarsForPayout(payout.id).subscribe({ next: (list) => this.eligibleScholars.set(list), error: (e) => this.fail(e) });
         this.refreshDetail();
       },
       error: (e) => {
@@ -718,9 +734,9 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.selectedBatch.set(batch);
     this.currentPage.set(1);
     this.viewMode.set('claims');
-    this.dataService.getPayoutClaims(batch.id).subscribe((claims) => {
+    this.dataService.getPayoutClaims(batch.id).subscribe({ next: (claims) => {
       this.payoutClaims.set(claims);
-    });
+    }, error: (e) => this.fail(e) });
   }
 
   backToPayoutBatches(): void {
@@ -787,7 +803,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.dataService.savePayoutBatchClaims(batch.id, [draft]).subscribe({
       next: () => {
         this.saving.set(false);
-        this.dataService.getPayoutClaims(batch.id).subscribe((claims) => this.payoutClaims.set(claims));
+        this.dataService.getPayoutClaims(batch.id).subscribe({ next: (claims) => this.payoutClaims.set(claims), error: (e) => this.fail(e) });
         this.closeVerifyEligibility();
         this.flash(`${claim.scholarName}'s requirements were saved.`);
         this.refreshDetail();
@@ -820,9 +836,30 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
   private readonly resetPageOnFilter = effect(() => {
-    this.searchQuery(); this.filterBarangay(); this.filterDate(); this.filterStatus();
-    untracked(() => this.currentPage.set(1));
+    this.searchQueryQ(); this.filterBarangay(); this.filterDate(); this.filterStatus();
+    untracked(() => {
+      if (this.firstFilterRun) {
+        this.firstFilterRun = false;
+        return;
+      }
+      if (this.url.restoring) return;
+      this.currentPage.set(1);
+    });
   });
+  private firstFilterRun = true;
+
+  /** Payout list search, filters and page live in the address bar (yq, ybrgy, ydate, ystatus, yp). */
+  private readonly url = bindUrlState(
+    this.route,
+    [
+      { key: 'yq', get: () => this.searchQueryQ(), set: (v) => this.searchQuery.set(v ?? ''), default: '' },
+      { key: 'ybrgy', get: () => this.filterBarangay(), set: (v) => this.filterBarangay.set(v ?? 'All Barangay'), default: 'All Barangay' },
+      { key: 'ydate', get: () => this.filterDate(), set: (v) => this.filterDate.set(v ?? ''), default: '' },
+      { key: 'ystatus', get: () => this.filterStatus(), set: (v) => this.filterStatus.set(v ?? 'All Status'), default: 'All Status' },
+      { key: 'yp', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
+    ],
+    () => this.viewMode() === 'list',
+  );
 
   setPage(page: number): void {
     this.currentPage.set(page);

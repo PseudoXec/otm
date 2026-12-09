@@ -1,6 +1,7 @@
 .auth-page-container {
   font-family: var(--font-family);
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -97,7 +98,7 @@
   font-size: var(--font-size-body-alt);
   color: var(--text-main);
   background-color: var(--bg-card);
-  outline: none;
+  outline: 2px solid transparent;
   transition: var(--transition-ui);
 
   &::placeholder {
@@ -385,6 +386,7 @@
 .form-group { margin: 0; }
 .form-control {
   min-height: clamp(40px, 6vh, 48px);
+  min-height: clamp(40px, 6dvh, 48px);
   padding: var(--space-sm) 0.95rem;
   font-size: var(--font-size-base);
 }

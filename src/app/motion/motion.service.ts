@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, NgZone, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -47,7 +47,6 @@ const IN_MODAL = '[role="dialog"], .modal-panel, .custom-modal-dialog, .modal-ba
 
 @Injectable({ providedIn: 'root' })
 export class MotionService {
-  private readonly zone = inject(NgZone);
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly profile = inject(MotionProfileService);
@@ -65,6 +64,7 @@ export class MotionService {
   private readonly hidden = new Set<Element>();
   private progressBar?: HTMLElement;
   private progressObserver?: ResizeObserver;
+  private layoutObserver?: ResizeObserver;
   private readonly parallaxTweens = new Map<Element, gsap.core.Tween>();
   private refreshCall?: gsap.core.Tween;
   private scanFrame = 0;
@@ -93,9 +93,16 @@ export class MotionService {
       this.scanFrame = requestAnimationFrame(() => {
         this.scanFrame = 0;
         this.scan();
+        this.scheduleRefresh();
       });
     });
     this.observer.observe(root, { childList: true, subtree: true });
+    // skeletons -> real data change the page height after the triggers were measured:
+    // re-measure whenever the layout settles so panels already on screen reveal at once
+    if (typeof ResizeObserver === 'function') {
+      this.layoutObserver = new ResizeObserver(() => this.scheduleRefresh());
+      this.layoutObserver.observe(root);
+    }
 
 
     this.scan();
@@ -194,6 +201,13 @@ export class MotionService {
   // ------------------------------------------------------------ choreography
 
   /** Find new, un-animated elements and give each a hidden start state + entrance. */
+  /** Debounced ScrollTrigger.refresh so scroll-revealed blocks never wait on stale measurements. */
+  private scheduleRefresh(): void {
+    if (this.reduced) return;
+    this.refreshCall?.kill();
+    this.refreshCall = gsap.delayedCall(0.12, () => ScrollTrigger.refresh());
+  }
+
   private scan(): void {
     if (this.reduced) return;
     // drop triggers whose element left the DOM (route changes)
@@ -245,7 +259,9 @@ export class MotionService {
     else media.forEach((el) => this.revealMedia(el, delay));
 
     // Cards, panels, tables: scroll-triggered, batched so siblings stagger
-    const blocks = fresh(SEL.blocks);
+    // A block nested inside another block (e.g. the table inside its panel) rides along with its parent
+    // instead of waiting on its own scroll trigger, so it is never hidden while the panel is visible.
+    const blocks = fresh(SEL.blocks).filter((el) => !el.parentElement?.closest(SEL.blocks));
     claim(blocks);
     const ledger = blocks.filter((el) => el.matches(SEL.ledger));
     this.batchOnScroll(
@@ -290,33 +306,52 @@ export class MotionService {
     });
   }
 
+  /** Nearest ancestor that really scrolls (the dashboard's .main-content on desktop); null = the window. */
+  private scrollerOf(el: HTMLElement): HTMLElement | null {
+    const view = this.doc.defaultView;
+    for (let p = el.parentElement; p && p !== this.doc.body && p !== this.doc.documentElement; p = p.parentElement) {
+      const oy = view?.getComputedStyle(p).overflowY;
+      if (oy === 'auto' || oy === 'scroll') return p;
+    }
+    return null;
+  }
+
   private batchOnScroll(els: HTMLElement[], delay: number): void {
     if (!els.length) return;
     const lite = this.lite;
     this.hide(els, lite ? { opacity: 0, y: 20 } : { opacity: 0, y: 48, scale: 0.985 });
-    ScrollTrigger.batch(els, {
-      start: 'top 92%',
-      once: true,
-      onEnter: (all) => {
-        // elements settled for a shared-element transition are already visible
-        const batch = all.filter((el) => this.hidden.has(el));
-        if (!batch.length) return;
-        gsap.to(batch, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: lite ? 0.55 : 1.1,
-          ease: lite ? 'power3.out' : 'expo.out',
-          delay,
-          stagger: lite ? 0.05 : 0.1,
-          clearProps: 'transform,opacity',
-          onComplete: () => batch.forEach((el) => this.hidden.delete(el)),
-        });
-      },
+    // ScrollTrigger watches the window by default. Where the page scrolls inside a container, panels below the
+    // fold would never "enter" the window viewport and sat hidden until the safety timer. Batch per scroller.
+    const groups = new Map<HTMLElement | null, HTMLElement[]>();
+    els.forEach((el) => {
+      const sc = this.scrollerOf(el);
+      groups.set(sc, [...(groups.get(sc) ?? []), el]);
+    });
+    groups.forEach((group, scroller) => {
+      ScrollTrigger.batch(group, {
+        ...(scroller ? { scroller } : {}),
+        start: 'top 92%',
+        once: true,
+        onEnter: (all) => {
+          // elements settled for a shared-element transition are already visible
+          const batch = all.filter((el) => this.hidden.has(el));
+          if (!batch.length) return;
+          gsap.to(batch, {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: lite ? 0.55 : 0.8,
+            ease: lite ? 'power3.out' : 'expo.out',
+            delay,
+            stagger: lite ? 0.05 : 0.08,
+            clearProps: 'transform,opacity',
+            onComplete: () => batch.forEach((el) => this.hidden.delete(el)),
+          });
+        },
+      });
     });
   }
 
-  /** Portal rows: a curtain wipes each row open left -> right, then its content slides in behind it. */
   private revealLedger(rows: HTMLElement[], delay: number): void {
     if (!rows.length) return;
     const kids = rows.flatMap((row) => Array.from(row.children) as HTMLElement[]);
@@ -520,6 +555,7 @@ export class MotionService {
     this.stopSmoothScroll();
     ScrollTrigger.getAll().forEach((t) => t.kill());
     this.progressObserver?.disconnect();
+    this.layoutObserver?.disconnect();
     this.refreshCall?.kill();
     this.parallaxTweens.clear();
     this.progressBar?.remove();

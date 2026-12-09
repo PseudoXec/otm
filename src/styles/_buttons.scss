@@ -1,0 +1,181 @@
+@use 'sass:list';
+
+/* ==========================================================================
+   Button standard - one size, one shape, one type scale.
+   Text buttons: 40px tall (44px on phones), 8px radius, 14px / 600.
+   Icon buttons: 36px square (40px on phones).
+   Variants: primary (teal), secondary (outlined), danger (red).
+   Selectors are repeated (.x.x) so they win over component-scoped styles.
+   ========================================================================== */
+
+$primary: '.btn-primary.btn-primary', '.btn-teal-primary.btn-teal-primary', '.btn-pill-teal.btn-pill-teal',
+  '.btn-pill-teal-lg.btn-pill-teal-lg', '.btn-save.btn-save', '.btn-new-task.btn-new-task',
+  '.btn-save-settings.btn-save-settings', '.btn-submit.btn-submit', '.preview-btn.primary.primary',
+  '.profile-btn-save.profile-btn-save';
+
+$secondary: '.btn-secondary.btn-secondary', '.btn-pill-gray.btn-pill-gray', '.btn-cancel.btn-cancel',
+  '.btn-test.btn-test', '.preview-btn.preview-btn', '.portal-signout-btn.portal-signout-btn',
+  '.profile-btn-cancel.profile-btn-cancel';
+
+$danger: '.btn-danger.btn-danger', '.preview-btn.danger-btn.danger-btn';
+
+$text-buttons: list.join(list.join($primary, $secondary, comma), $danger, comma);
+
+$icon-buttons: '.icon-btn.icon-btn', '.action-btn.action-btn', '.person-action-btn.person-action-btn',
+  '.reg-action-btn.reg-action-btn', '.log-delete-btn.log-delete-btn', 'button.btn-icon.btn-icon',
+  '.btn-logout.btn-logout';
+
+/* ---------- Shared text-button shape ---------- */
+#{$text-buttons} {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transition-ui);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Primary ---------- */
+#{$primary} {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--text-white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(0, 77, 64, 0.3);
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+  }
+}
+
+/* ---------- Secondary ---------- */
+#{$secondary} {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+  box-shadow: none;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-ice);
+    border-color: var(--color-primary-ring);
+    color: var(--color-primary-dark);
+  }
+}
+
+/* Login CTA keeps its full width; everything else about it follows the standard */
+.btn-submit.btn-submit {
+  width: 100%;
+}
+
+/* ---------- Danger ---------- */
+#{$danger} {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-dark);
+  box-shadow: none;
+
+  &:hover:not(:disabled) {
+    background: var(--color-danger-border);
+    border-color: var(--color-danger-border);
+    color: var(--status-rejected-text);
+  }
+}
+
+/* ---------- Icon-only buttons ---------- */
+#{$icon-buttons} {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: var(--transition-ui);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  &:hover:not(:disabled) {
+    background: var(--color-primary-subtle);
+    border-color: var(--color-primary-ring);
+    color: var(--color-primary);
+  }
+  &.danger:hover:not(:disabled),
+  &.delete-trash:hover:not(:disabled),
+  &.log-delete-btn:hover:not(:disabled) {
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+/* ---------- Phones: bigger touch targets ---------- */
+@media (max-width: 720px) {
+  #{$text-buttons} {
+    min-height: 44px;
+  }
+  #{$icon-buttons} {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$text-buttons} {
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}

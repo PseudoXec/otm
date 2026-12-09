@@ -7,6 +7,7 @@
     "check:contrast": "python3 scripts/check-contrast.py",
     "ng": "ng",
     "start": "ng serve",
+    "start:fast": "ng serve --configuration production",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
@@ -14,6 +15,7 @@
   "private": true,
   "packageManager": "npm@11.19.0",
   "dependencies": {
+    "@angular/cdk": "~22.1.8",
     "@angular/common": "^22.1.0",
     "@angular/compiler": "^22.1.0",
     "@angular/core": "^22.1.0",

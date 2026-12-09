@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, effect, untracked } from '@angular/core';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { StackTableDirective } from '../../shared/table/stack-table.directive';
 import { CommonModule } from '@angular/common';
@@ -16,11 +16,18 @@ import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
 import { ToastService } from '../../../services/toast.service';
 import { ApplicantBatch, Scholar } from '../../../models/scholarship.models';
 import { paginate } from '../../../utils/paginate';
+import { debounced } from '../../../api/debounced';
+import { CanWriteDirective } from '../../../guards/role.directives';
+import { bindUrlState, readPage, readParam, toPage } from '../../../api/url-state';
+import { ActivatedRoute } from '@angular/router';
+import { toApiError } from '../../../api/api-error';
+import { SCHOLAR_LIMITS } from '../../../models/validation';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scholars',
   standalone: true,
-  imports: [IconComponent, StackTableDirective,
+  imports: [CanWriteDirective, IconComponent, StackTableDirective,
     EmptyStateComponent,
     ErrorStateComponent,
     SkeletonComponent,
@@ -45,19 +52,22 @@ export class ScholarsComponent implements OnInit {
   readonly loading = signal<boolean>(true);
   /** Message of the last failed load; null when the list loaded fine. */
   readonly loadError = signal<string | null>(null);
-  readonly scholarFilterBarangay = signal<string>('All Barangay');
-  readonly scholarFilterStatus = signal<string>('All Status');
-  readonly scholarFilterBatch = signal<string>('');
-  readonly scholarSearch = signal<string>('');
+  private readonly route = inject(ActivatedRoute);
+  readonly scholarFilterBarangay = signal<string>(readParam(this.route, 'sbrgy') ?? 'All Barangay');
+  readonly scholarFilterStatus = signal<string>(readParam(this.route, 'sstatus') ?? 'All Status');
+  readonly scholarFilterBatch = signal<string>(readParam(this.route, 'sbatch') ?? '');
+  readonly scholarSearch = signal<string>(readParam(this.route, 'sq') ?? '');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly scholarSearchQ = debounced(this.scholarSearch);
   readonly selectedScholar = signal<Scholar | null>(null);
   readonly isScholarProfileModalOpen = signal<boolean>(false);
 
-  readonly currentPage = signal<number>(1);
+  readonly currentPage = signal<number>(readPage(this.route, 'sp'));
   readonly pageSize = 10;
 
   readonly visibleScholars = computed(() => {
     let list = this.scholars();
-    const q = this.scholarSearch().trim().toLowerCase();
+    const q = this.scholarSearchQ().trim().toLowerCase();
     if (q) list = list.filter((s) => s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q));
     if (this.scholarFilterBarangay() !== 'All Barangay') list = list.filter((s) => s.barangay === this.scholarFilterBarangay());
     if (this.scholarFilterStatus() !== 'All Status') list = list.filter((s) => s.status === this.scholarFilterStatus());
@@ -80,13 +90,18 @@ export class ScholarsComponent implements OnInit {
 
   readonly barangayList = ['All Barangay', ...BARANGAYS];
 
+  private firstLoad = true;
+  private firstFilterRun = true;
+
   ngOnInit(): void {
     this.refreshScholars();
   }
 
   /** Re-reads scholars and batches; also called whenever a filter changes. */
   refreshScholars(): void {
-    this.currentPage.set(1);
+    // the first load keeps the page the address asked for; later reloads (after a change) start again at page 1
+    if (this.firstLoad) this.firstLoad = false;
+    else this.currentPage.set(1);
     this.loading.set(true);
     this.loadError.set(null);
     this.dataService.getScholars().subscribe({
@@ -101,7 +116,7 @@ export class ScholarsComponent implements OnInit {
         this.loadError.set(this.toast.messageOf(e));
       }
     });
-    this.dataService.getApplicantBatches().subscribe((b) => this.batches.set(b));
+    this.dataService.getApplicantBatches().subscribe({ next: (b) => this.batches.set(b), error: (e) => this.fail(e) });
   }
 
   clearFilters(): void {
@@ -115,9 +130,25 @@ export class ScholarsComponent implements OnInit {
 
   /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
   private readonly resetPageOnFilter = effect(() => {
-    this.scholarSearch(); this.scholarFilterBarangay(); this.scholarFilterStatus(); this.scholarFilterBatch();
-    untracked(() => this.currentPage.set(1));
+    this.scholarSearchQ(); this.scholarFilterBarangay(); this.scholarFilterStatus(); this.scholarFilterBatch();
+    untracked(() => {
+      if (this.firstFilterRun) {
+        this.firstFilterRun = false;
+        return;
+      }
+      if (this.url.restoring) return;
+      this.currentPage.set(1);
+    });
   });
+
+  /** Search, filters and page live in the address bar (sq, sbrgy, sstatus, sbatch, sp). */
+  private readonly url = bindUrlState(this.route, [
+    { key: 'sq', get: () => this.scholarSearchQ(), set: (v) => this.scholarSearch.set(v ?? ''), default: '' },
+    { key: 'sbrgy', get: () => this.scholarFilterBarangay(), set: (v) => this.scholarFilterBarangay.set(v ?? 'All Barangay'), default: 'All Barangay' },
+    { key: 'sstatus', get: () => this.scholarFilterStatus(), set: (v) => this.scholarFilterStatus.set(v ?? 'All Status'), default: 'All Status' },
+    { key: 'sbatch', get: () => this.scholarFilterBatch(), set: (v) => this.scholarFilterBatch.set(v ?? ''), default: '' },
+    { key: 'sp', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
+  ]);
 
   setPage(page: number): void {
     this.currentPage.set(page);
@@ -137,10 +168,17 @@ export class ScholarsComponent implements OnInit {
   // ─── Disqualify / reinstate (the only thing on the profile that is set by hand) ───
   readonly isDisqualifying = signal<boolean>(false);
   readonly dqReason = signal<string>('');
+  /** Problem with the reason (too long, or the server refused it). Clears when the text is edited. */
+  readonly dqError = signal<string>('');
+  onDqInput(value: string): void {
+    this.dqReason.set(value);
+    this.dqError.set(value.trim().length > SCHOLAR_LIMITS.reason ? `Keep this under ${SCHOLAR_LIMITS.reason} characters.` : '');
+  }
   readonly saving = signal<boolean>(false);
 
   startDisqualify(): void {
     this.dqReason.set('');
+    this.dqError.set('');
     this.isDisqualifying.set(true);
   }
 
@@ -151,7 +189,7 @@ export class ScholarsComponent implements OnInit {
 
   confirmDisqualify(): void {
     const scholar = this.selectedScholar();
-    if (!scholar || this.saving()) return;
+    if (!scholar || this.saving() || this.dqError()) return;
     this.saving.set(true);
     this.dataService.disqualifyScholar(scholar.id, this.dqReason()).subscribe({
       next: () => {
@@ -162,7 +200,9 @@ export class ScholarsComponent implements OnInit {
       },
       error: (e) => {
         this.saving.set(false);
-        this.fail(e);
+        const msg = toApiError(e).fieldErrors['reason']?.[0];
+        if (msg) this.dqError.set(msg);
+        else this.fail(e);
       }
     });
   }

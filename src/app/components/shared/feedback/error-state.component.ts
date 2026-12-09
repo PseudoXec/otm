@@ -1,7 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 /** "Couldn't load this" panel with a Retry button. Emits `retry` when pressed. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-error-state',
   standalone: true,
   template: `

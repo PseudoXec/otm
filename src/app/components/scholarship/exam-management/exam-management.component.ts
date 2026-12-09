@@ -1,9 +1,8 @@
 import { IconComponent } from '../../shared/icon/icon.component';
 import { DialogDirective } from '../../shared/a11y/dialog.directive';
 import { StackTableDirective } from '../../shared/table/stack-table.directive';
-import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PageTrailService } from '../../../services/page-trail.service';
-import { Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
 import { BatchMeta } from '../../shared/batch-card/batch-card.component';
@@ -11,11 +10,11 @@ import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { ExamSchedule, ExamBatch, ExamAttendee, Applicant, ApplicantBatch } from '../../../models/scholarship.models';
+import { ExamSchedule, ExamBatch, ExamAttendee, Applicant } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { RecordModalComponent, RecordField } from '../../shared/record-modal/record-modal.component';
 import { ToggleGroupComponent, ToggleOption } from '../../shared/toggle-group/toggle-group.component';
@@ -24,11 +23,19 @@ import { ErrorStateComponent } from '../../shared/feedback/error-state.component
 import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
 import { BusyDirective } from '../../shared/feedback/busy.directive';
 import { ProgressComponent } from '../../shared/feedback/progress.component';
+import { debounced } from '../../../api/debounced';
+import { CanWriteDirective } from '../../../guards/role.directives';
+import { bindUrlState, readPage, readParam, toPage } from '../../../api/url-state';
+import { ActivatedRoute } from '@angular/router';
+import { applyServerErrors, notBlank, wholeNumber } from '../../../api/form-errors';
+import { FieldErrorComponent } from '../../shared/feedback/field-error.component';
+import { SCHOLAR_LIMITS } from '../../../models/validation';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exam-management',
   standalone: true,
-  imports: [IconComponent, StackTableDirective, DialogDirective, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent, RecordModalComponent],
+  imports: [FieldErrorComponent, CanWriteDirective, IconComponent, StackTableDirective, DialogDirective, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, ToggleGroupComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, ProgressComponent, RecordModalComponent],
   templateUrl: './exam-management.component.html',
   styleUrls: ['./exam-management.component.scss']
 })
@@ -51,10 +58,13 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   readonly selectedBatch = signal<ExamBatch | null>(null);
 
   // Filters & Search for Main Table
-  readonly searchQuery = signal<string>('');
-  readonly filterExam = signal<string>('All Exams');
-  readonly filterDate = signal<string>('');
-  readonly filterStatus = signal<string>('All Status');
+  private readonly route = inject(ActivatedRoute);
+  readonly searchQuery = signal<string>(readParam(this.route, 'xq') ?? '');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly searchQueryQ = debounced(this.searchQuery);
+  readonly filterExam = signal<string>(readParam(this.route, 'xexam') ?? 'All Exams');
+  readonly filterDate = signal<string>(readParam(this.route, 'xdate') ?? '');
+  readonly filterStatus = signal<string>(readParam(this.route, 'xstatus') ?? 'All Status');
 
   // KPI Metrics
   readonly totalExamTakers = computed(() =>
@@ -73,6 +83,10 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     else this.toast.success(text);
   }
   private readonly fail = (e: unknown) => this.toast.error(e);
+  /** A form submit failed: field errors go under their inputs, anything else becomes a toast. */
+  private failForm(e: unknown, form: FormGroup): void {
+    if (!applyServerErrors(form, e)) this.fail(e);
+  }
   private localIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -81,7 +95,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   // Filtered Exam List
   readonly filteredExams = computed(() => {
     let list = this.examSchedules();
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = this.searchQueryQ().trim().toLowerCase();
 
     if (q) {
       list = list.filter(
@@ -155,6 +169,8 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
 
   // Assign Applicants State
   readonly assignSearchQuery = signal<string>('');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly assignSearchQueryQ = debounced(this.assignSearchQuery);
   readonly eligibleApplicants = signal<Applicant[]>([]);
   /** '' = every application batch */
   readonly assignApplicationBatch = signal<string>('');
@@ -170,7 +186,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   readonly selectedApplicantIds = signal<Set<string>>(new Set());
 
   readonly filteredEligibleApplicants = computed(() => {
-    const q = this.assignSearchQuery().trim().toLowerCase();
+    const q = this.assignSearchQueryQ().trim().toLowerCase();
     const batchId = this.assignApplicationBatch();
     const applicants = batchId ? this.eligibleApplicants().filter((a) => a.batchId === batchId) : this.eligibleApplicants();
     if (!q) return applicants;
@@ -185,8 +201,10 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   // Batch Results State
   readonly selectedBatchAttendees = signal<ExamAttendee[]>([]);
   readonly attendeeSearch = signal<string>('');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly attendeeSearchQ = debounced(this.attendeeSearch);
   readonly filteredAttendees = computed(() => {
-    const q = this.attendeeSearch().trim().toLowerCase();
+    const q = this.attendeeSearchQ().trim().toLowerCase();
     const list = this.selectedBatchAttendees();
     return q ? list.filter((a) => a.applicantName.toLowerCase().includes(q) || a.school.toLowerCase().includes(q)) : list;
   });
@@ -211,21 +229,21 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
 
   // Reactive Forms
   readonly scheduleExamForm = this.fb.group({
-    examName: ['', [Validators.required]],
+    examName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.examName)]],
     dateScheduled: ['', [Validators.required]],
-    venue: ['Bulwagan ng Victoria', [Validators.required]],
-    passingScore: [75, [Validators.required, Validators.min(1), Validators.max(100)]]
+    venue: ['Bulwagan ng Victoria', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.venue)]],
+    passingScore: [75, [Validators.required, wholeNumber, Validators.min(1), Validators.max(100)]]
   });
 
   readonly addBatchForm = this.fb.group({
-    batchName: ['', [Validators.required]],
+    batchName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.batchName)]],
     dateScheduled: ['', [Validators.required]],
     timeOfExam: ['08:00', [Validators.required]],
-    venue: ['', [Validators.required]]
+    venue: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.venue)]]
   });
 
   // Pagination State
-  readonly currentPage = signal<number>(1);
+  readonly currentPage = signal<number>(readPage(this.route, 'xp'));
   private readonly pageTrail = inject(PageTrailService);
   /** The exam drill-down extends the page header's breadcrumb trail (no second breadcrumb). */
   private readonly publishTrail = effect(() => {
@@ -354,7 +372,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.saving.set(false);
-        this.fail(e);
+        this.failForm(e, this.scheduleExamForm);
       }
     });
   }
@@ -472,10 +490,10 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     this.loadExams();
     const exam = this.selectedExam();
     if (!exam) return;
-    this.dataService.getExamSchedules().subscribe((all) => {
+    this.dataService.getExamSchedules().subscribe({ next: (all) => {
       const fresh = all.find((e) => e.id === exam.id);
       if (fresh) this.selectedExam.set(fresh);
-    });
+    }, error: (e) => this.fail(e) });
     this.loadBatches(exam.id);
   }
 
@@ -569,7 +587,7 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.saving.set(false);
-          this.fail(e);
+          this.failForm(e, this.addBatchForm);
         }
       });
   }
@@ -602,11 +620,11 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
     this.selectedApplicantIds.set(new Set());
     this.assignedAttendees.set([]);
     // Only approved (Eligible for Examination) applicants who are not already in this exam.
-    this.dataService.getEligibleForExam(exam.id).subscribe((eligible) => {
+    this.dataService.getEligibleForExam(exam.id).subscribe({ next: (eligible) => {
       this.eligibleApplicants.set(eligible);
       this.isAssignModalOpen.set(true);
-    });
-    this.dataService.getExamAttendees(batch.id).subscribe((a) => this.assignedAttendees.set(a));
+    }, error: (e) => this.fail(e) });
+    this.dataService.getExamAttendees(batch.id).subscribe({ next: (a) => this.assignedAttendees.set(a), error: (e) => this.fail(e) });
   }
 
   /** Who is already in the batch being assigned to, so a misclick can be undone. */
@@ -626,8 +644,8 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
       next: () => {
         this.saving.set(false);
         this.flash(`${a.applicantName} was removed from ${batch.batchName}.`, false);
-        this.dataService.getExamAttendees(batch.id).subscribe((list) => this.assignedAttendees.set(list));
-        this.dataService.getEligibleForExam(exam.id).subscribe((list) => this.eligibleApplicants.set(list));
+        this.dataService.getExamAttendees(batch.id).subscribe({ next: (list) => this.assignedAttendees.set(list), error: (e) => this.fail(e) });
+        this.dataService.getEligibleForExam(exam.id).subscribe({ next: (list) => this.eligibleApplicants.set(list), error: (e) => this.fail(e) });
         this.refreshDetail();
       },
       error: (e) => {
@@ -705,10 +723,10 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
   openBatchResults(batch: ExamBatch): void {
     this.selectedBatch.set(batch);
     this.attendeeSearch.set('');
-    this.dataService.getExamAttendees(batch.id).subscribe((attendees) => {
+    this.dataService.getExamAttendees(batch.id).subscribe({ next: (attendees) => {
       this.selectedBatchAttendees.set(attendees);
       this.isResultsModalOpen.set(true);
-    });
+    }, error: (e) => this.fail(e) });
   }
   closeBatchResults(): void {
     this.isResultsModalOpen.set(false);
@@ -783,9 +801,30 @@ export class ExamManagementComponent implements OnInit, OnDestroy {
 
   /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
   private readonly resetPageOnFilter = effect(() => {
-    this.searchQuery(); this.filterExam(); this.filterDate(); this.filterStatus();
-    untracked(() => this.currentPage.set(1));
+    this.searchQueryQ(); this.filterExam(); this.filterDate(); this.filterStatus();
+    untracked(() => {
+      if (this.firstFilterRun) {
+        this.firstFilterRun = false;
+        return;
+      }
+      if (this.url.restoring) return;
+      this.currentPage.set(1);
+    });
   });
+  private firstFilterRun = true;
+
+  /** Exam list search, filters and page live in the address bar (xq, xexam, xdate, xstatus, xp). */
+  private readonly url = bindUrlState(
+    this.route,
+    [
+      { key: 'xq', get: () => this.searchQueryQ(), set: (v) => this.searchQuery.set(v ?? ''), default: '' },
+      { key: 'xexam', get: () => this.filterExam(), set: (v) => this.filterExam.set(v ?? 'All Exams'), default: 'All Exams' },
+      { key: 'xdate', get: () => this.filterDate(), set: (v) => this.filterDate.set(v ?? ''), default: '' },
+      { key: 'xstatus', get: () => this.filterStatus(), set: (v) => this.filterStatus.set(v ?? 'All Status'), default: 'All Status' },
+      { key: 'xp', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
+    ],
+    () => this.viewMode() === 'list',
+  );
 
   setPage(page: number): void {
     this.currentPage.set(page);

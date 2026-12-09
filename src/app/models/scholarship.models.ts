@@ -206,3 +206,7 @@ export interface DashboardStats {
   barangayDistribution: BarangayStat[];
   upcomingExams: UpcomingExamItem[];
 }
+
+/** Filters accepted by the applicant and scholar list endpoints. */
+export type ApplicantFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
+export type ScholarFilters = { barangay?: string; status?: string; search?: string; batchId?: string };

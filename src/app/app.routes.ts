@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { accountStatusGuard } from './guards/account-status.guard';
+import { dashboardAccessGuard } from './guards/dashboard-access.guard';
 
 export const routes: Routes = [
   {
@@ -38,7 +39,8 @@ export const routes: Routes = [
       import('./components/scholarship/scholarship-dashboard/scholarship-dashboard.component').then(
         (m) => m.ScholarshipDashboardComponent
       ),
-    canActivate: [authGuard, accountStatusGuard],
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'scholarship' },
     title: 'Victoria MEAP - Scholarship Dashboard'
   },
   {
@@ -47,7 +49,8 @@ export const routes: Routes = [
       import('./components/travel-order/travel-order.component').then(
         (m) => m.TravelOrderComponent
       ),
-    canActivate: [authGuard, accountStatusGuard],
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'travel_order' },
     title: 'Victoria MEAP - Travel Order'
   },
   {
@@ -56,7 +59,8 @@ export const routes: Routes = [
       import('./components/scheduling/scheduling.component').then(
         (m) => m.SchedulingComponent
       ),
-    canActivate: [authGuard, accountStatusGuard],
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'scheduling' },
     title: 'Victoria MEAP - Scheduling'
   },
   {

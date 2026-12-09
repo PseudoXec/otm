@@ -414,6 +414,7 @@
   box-shadow: var(--shadow-xl);
   width: 90%;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1082,4 +1083,21 @@ table.meap-table.meap-table td:last-child .action-btn-group { flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-md);
+}
+
+/* Invalid fields (after the user has touched them) get a red outline; the message sits under the field. */
+.form-input.ng-invalid.ng-touched,
+.rounded-input.ng-invalid.ng-touched {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+}
+
+/* Message under a field that is not a reactive-form control (batch name, disqualify reason). */
+.field-error {
+  display: block;
+  margin-top: var(--space-2xs, 0.25rem);
+  color: var(--color-danger-dark, #b91c1c);
+  font-size: var(--font-size-label, 0.8rem);
+  font-weight: 600;
+  line-height: 1.3;
 }

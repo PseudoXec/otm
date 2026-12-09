@@ -1,7 +1,12 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ScholarshipDataService } from './scholarship-data.service';
+import { mockApiInterceptor } from '../interceptors/mock-api.interceptor';
+import { MockControlService } from '../mock/mock-control.service';
+import { registerScholarshipMocks } from '../mock/scholarship.mock';
+import { ApiRequestError, toApiError } from '../api/api-error';
 import { Applicant } from '../models/scholarship.models';
 
 const get = <T>(o: Observable<T>) => firstValueFrom(o);
@@ -11,7 +16,7 @@ const failure = async (o: Observable<unknown>): Promise<string> => {
 const docs = (all: boolean) => ({ reportOfGrade: all, grade12Id: all, goodMoral: all, indigency: all });
 const applicant = (name: string, batchId: string, complete: boolean) => ({
   batchId, name, school: 'TSU', course: 'BSCS', barangay: 'San Gavino',
-  dateApplied: 'Nov 01, 2026', contactNumber: '0917', email: `${name}@x.com`,
+  dateApplied: 'Nov 01, 2026', contactNumber: '09171234567', email: `${name}@x.com`,
   documentsStatus: (complete ? 'Complete' : 'Incomplete') as Applicant['documentsStatus'],
   documents: docs(complete), status: 'Pending Review' as Applicant['status']
 });
@@ -23,6 +28,8 @@ describe('ScholarshipDataService - scholarship chain', () => {
   afterAll(() => { (environment as { mockDelayMs: number }).mockDelayMs = originalDelay; });
   beforeEach(() => {
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([mockApiInterceptor]))] });
+    registerScholarshipMocks({ seed: false }); // a fresh, empty backend for every test
     svc = TestBed.inject(ScholarshipDataService);
   });
 
@@ -129,5 +136,100 @@ describe('ScholarshipDataService - scholarship chain', () => {
     const stats = await get(svc.getDashboardStats());
     expect(stats.totalActiveScholars).toBe(1);
     expect(stats.examPassRates).toBe(100);
+  });
+});
+
+describe('ScholarshipDataService - seeded mock backend', () => {
+  let svc: ScholarshipDataService;
+  const originalDelay = environment.mockDelayMs;
+  beforeAll(() => { (environment as { mockDelayMs: number }).mockDelayMs = 0; });
+  afterAll(() => { (environment as { mockDelayMs: number }).mockDelayMs = originalDelay; });
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([mockApiInterceptor]))] });
+    registerScholarshipMocks({ seed: true });
+    svc = TestBed.inject(ScholarshipDataService);
+  });
+
+  it('seeds 50+ applicants, exams, scholars and a payout through the real rules', async () => {
+    const applicants = await get(svc.getApplicants());
+    expect(applicants.length).toBe(62);
+    expect(new Set(applicants.map((a) => a.batchName)).size).toBe(3);
+    const scholars = await get(svc.getScholars());
+    expect(scholars.length).toBeGreaterThan(5);
+    expect((await get(svc.getExamSchedules())).length).toBe(2);
+    expect((await get(svc.getPayoutSchedules())).length).toBe(1);
+    const stats = await get(svc.getDashboardStats());
+    expect(stats.totalApplicants).toBe(62);
+  });
+
+  it('filters applicants and scholars on the server', async () => {
+    const all = await get(svc.getApplicants());
+    const brgy = all[0].barangay;
+    const inBrgy = await get(svc.getApplicants({ barangay: brgy }));
+    expect(inBrgy.length).toBeGreaterThan(0);
+    expect(inBrgy.every((a) => a.barangay === brgy)).toBe(true);
+    const found = await get(svc.getApplicants({ search: all[3].name }));
+    expect(found.some((a) => a.id === all[3].id)).toBe(true);
+    const none = await get(svc.getApplicants({ search: 'zzzz-no-match' }));
+    expect(none.length).toBe(0);
+  });
+
+  it('turns server failures into errors the screens can read (.message) and map (apiError)', async () => {
+    const control = TestBed.inject(MockControlService);
+    for (const status of [401, 403, 404, 500] as const) {
+      control.fail({ status });
+      const err = await get(svc.getApplicants()).then(() => null, (e: unknown) => e);
+      expect(err).toBeInstanceOf(ApiRequestError);
+      expect(toApiError(err).status).toBe(status);
+      expect((err as Error).message.length).toBeGreaterThan(0);
+    }
+    expect(await failure(svc.updateApplicantStatus('nope', 'Rejected'))).toMatch(/not found/i);
+  });
+
+  /** Runs a call and returns the field errors the server sent back (empty when it didn't fail). */
+  const fieldErrors = (o: ReturnType<ScholarshipDataService['createApplicant']>) =>
+    get(o).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+
+  it('puts every wrong applicant field on its own field, with plain-words messages', async () => {
+    const batch = (await get(svc.getApplicantBatches()))[0];
+    const base = { batchId: batch.id, name: 'New Person', school: 'TSU', course: 'BSCS', barangay: 'Poblacion', dateApplied: 'Dec 01, 2026', contactNumber: '09171234567', email: 'new.person@example.com', documentsStatus: 'Incomplete' as const, documents: { reportOfGrade: false, grade12Id: false, goodMoral: false, indigency: false }, status: 'Pending Review' as const };
+    const bad = await fieldErrors(svc.createApplicant({ ...base, batchId: 'nope', name: '   ', school: 'x'.repeat(101), contactNumber: '0917', email: 'ana@x' }));
+    expect(Object.keys(bad).sort()).toEqual(['batchId', 'contactNumber', 'email', 'name', 'school']);
+    expect(bad['contactNumber'][0]).toMatch(/valid mobile number/);
+    expect(bad['school'][0]).toMatch(/under 100/);
+    const dup = await fieldErrors(svc.createApplicant({ ...base, email: 'APPLICANT1@example.com' }));
+    expect(dup['email']?.[0]).toMatch(/already exists/);
+  });
+
+  it('refuses a duplicate exam name, a decimal passing score and a missing venue, each on its own field', async () => {
+    const exam = (await get(svc.getExamSchedules()))[0];
+    const err = await get(svc.createExamSchedule({ examName: exam.examName.toUpperCase(), dateScheduled: '', venue: ' ', passingScore: 75.5 })).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(Object.keys(err).sort()).toEqual(['dateScheduled', 'examName', 'passingScore', 'venue']);
+    expect(err['examName'][0]).toMatch(/already exists/);
+    expect(err['passingScore'][0]).toMatch(/whole number/);
+  });
+
+  it('refuses a duplicate batch name inside the same exam and the same payout', async () => {
+    const exam = (await get(svc.getExamSchedules()))[0];
+    const eb = (await get(svc.getExamBatches(exam.id)))[0];
+    const e1 = await get(svc.createExamBatch(exam.id, { batchName: eb.batchName.toLowerCase(), dateScheduled: 'Dec 01, 2026', timeOfExam: '08:00', venue: 'Hall' })).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e1['batchName']?.[0]).toMatch(/already exists/);
+    const payout = (await get(svc.getPayoutSchedules()))[0];
+    const pb = (await get(svc.getPayoutBatches(payout.id)))[0];
+    const e2 = await get(svc.createPayoutBatch(payout.id, { batchName: pb.batchName, dateScheduled: 'Dec 01, 2026', timeOfPayout: '08:00', venue: 'Hall' })).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e2['batchName']?.[0]).toMatch(/already exists/);
+    const e3 = await get(svc.createPayoutSchedule({ payoutName: payout.payoutName, dateStarted: 'Dec 01, 2026', venue: 'Hall' })).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e3['payoutName']?.[0]).toMatch(/already exists/);
+  });
+
+  it('puts batch-name and disqualify-reason problems on their fields', async () => {
+    const e1 = await get(svc.createApplicantBatch('Batch 1')).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e1['name']?.[0]).toMatch(/already exists/);
+    const scholar = (await get(svc.getScholars()))[0];
+    const e2 = await get(svc.disqualifyScholar(scholar.id, '   ')).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e2['reason']?.[0]).toMatch(/reason/i);
+    const e3 = await get(svc.disqualifyScholar(scholar.id, 'x'.repeat(301))).then(() => ({}) as Record<string, string[]>, (e: unknown) => toApiError(e).fieldErrors);
+    expect(e3['reason']?.[0]).toMatch(/under 300/);
   });
 });
