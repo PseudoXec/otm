@@ -64,7 +64,7 @@
           <th scope="col">Scholar Name</th>
           <th scope="col">School / Course</th>
           <th scope="col">Barangay</th>
-          <th scope="col">Date Started</th>
+          <th scope="col">Date Applied</th>
           <th scope="col">Documents</th>
           <th scope="col">Grade Requirement</th>
           <th scope="col">Status</th>
@@ -84,15 +84,20 @@
             <td>{{ s.barangay }}</td>
             <td>{{ s.dateStarted }}</td>
             <td>
-              @if (s.documentsComplied?.applicationRequirements) {
+              @if (!s.documentsComplied) {
+                <span class="doc-status">Not available yet</span>
+              } @else if (s.documentsComplied.applicationRequirements) {
                 <span class="doc-status complete">Complete</span>
-              }
-              @if (!s.documentsComplied?.applicationRequirements) {
+              } @else {
                 <span class="doc-status">Incomplete</span>
               }
             </td>
             <td>
-              <app-badge [label]="s.gradeRequirement"></app-badge>
+              @if (s.gradeRequirement) {
+                <app-badge [label]="s.gradeRequirement"></app-badge>
+              } @else {
+                <span class="doc-status">Not available yet</span>
+              }
             </td>
             <td class="stack-keep">
               <app-badge [label]="s.status"></app-badge>
@@ -176,7 +181,7 @@
     <div modal-body>
       @if (scholar.disqualification; as dq) {
         <div class="dq-banner">
-          <strong>Disqualified on {{ dq.date }}</strong>
+          <strong>Disqualified{{ dq.date ? ' on ' + dq.date : '' }}</strong>
           <span>{{ dq.reason }}</span>
         </div>
       }
@@ -207,39 +212,46 @@
             <div class="info-row">
               <span class="label">Email</span> <span class="val">{{ scholar.email }}</span>
             </div>
-            <div class="info-row">
-              <span class="label">Qualified via</span>
-              <span class="val"
-                >{{ scholar.examName }}
-                @if (scholar.examScore !== undefined) {
-                  (score {{ scholar.examScore }})
-                }
-              </span>
-            </div>
+            @if (scholar.examName || scholar.examScore !== undefined) {
+              <div class="info-row">
+                <span class="label">Qualified via</span>
+                <span class="val"
+                  >{{ scholar.examName }}
+                  @if (scholar.examScore !== undefined) {
+                    (score {{ scholar.examScore }}{{ scholar.examTotal ? ' / ' + scholar.examTotal : '' }})
+                  }
+                </span>
+              </div>
+            }
             <div class="info-row">
               <span class="label">Status</span>
               <span class="val"><app-badge [label]="scholar.status"></app-badge></span>
             </div>
             <div class="info-row">
               <span class="label">Grade requirement</span>
-              <span class="val"
-                ><app-badge
-                  [label]="scholar.gradeRequirement"
-                  [variant]="
-                    scholar.gradeRequirement === 'Passed'
-                      ? 'success'
-                      : scholar.gradeRequirement === 'Failed'
-                        ? 'danger'
-                        : 'warning'
-                  "
-                ></app-badge
-              ></span>
+              <span class="val">
+                @if (scholar.gradeRequirement; as grade) {
+                  <app-badge
+                    [label]="grade"
+                    [variant]="grade === 'Passed' ? 'success' : grade === 'Failed' ? 'danger' : 'warning'"
+                  ></app-badge>
+                } @else {
+                  Not available yet
+                }
+              </span>
             </div>
           </div>
         </div>
         <!-- Right Column: Scholarship Timeline -->
         <div class="timeline-card">
           <h4 class="card-subtitle">Scholarship Timeline</h4>
+          @if (profileLoading()) {
+            <p class="step-note muted">Loading payouts…</p>
+          } @else if (!hasDocuments(scholar)) {
+            <p class="step-note muted">
+              Documents, semesters and claim status are not available yet. Payouts received are listed below.
+            </p>
+          }
           <div class="timeline-track">
             @for (t of scholar.timeline; track t) {
               <div class="timeline-step" [class.upcoming]="t.status === 'Upcoming'">

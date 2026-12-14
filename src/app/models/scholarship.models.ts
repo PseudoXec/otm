@@ -134,12 +134,13 @@ export interface Scholar {
   status: 'Active' | 'Disqualified' | 'Completed';
   /** Present only while the scholar is tagged as disqualified. */
   disqualification?: { reason: string; date: string };
-  /** Worked out from the latest payout's report of grade. */
-  gradeRequirement: 'Passed' | 'Failed' | 'Under Review';
-  /** Exam score that qualified the applicant. */
+  /** Worked out from the latest payout's report of grade. Missing when the API cannot tell yet. */
+  gradeRequirement?: 'Passed' | 'Failed' | 'Under Review';
+  /** Exam score that qualified the applicant, and the total it was out of. */
   examScore?: number;
+  examTotal?: number;
   /** Worked out from the application and the payouts. Never edited by hand. */
-  documentsComplied: {
+  documentsComplied?: {
     applicationRequirements: boolean;
     reportOfGrade: boolean;
     identificationCard: boolean;
@@ -229,12 +230,13 @@ export interface UpcomingExamItem {
 export interface DashboardStats {
   totalApplicants: number;
   totalActiveScholars: number;
-  examPassRates: number;
+  /** null = the API cannot tell yet (shown as N/A). */
+  examPassRates: number | null;
   needsAction: {
     applicationsAwaitingReview: number;
-    enrollmentDocsPending: number;
+    enrollmentDocsPending: number | null;
     scholarsFlagged: number;
-    payoutsOnHold: number;
+    payoutsOnHold: number | null;
   };
   barangayDistribution: BarangayStat[];
   upcomingExams: UpcomingExamItem[];

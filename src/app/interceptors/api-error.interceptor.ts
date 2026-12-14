@@ -34,8 +34,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) => {
       const expired = err instanceof HttpErrorResponse && err.status === 401;
       // A 401 from login / refresh is a wrong credential, not an expired session.
       const isSignIn = req.url.endsWith(AUTH_PATHS.login) || req.url.endsWith(AUTH_PATHS.refresh);
-      // A test session is rejected by the real API: show the error, but stay signed in.
-      if (!expired || isSignIn || !auth.currentUser() || auth.isTestSession()) return throwError(() => err);
+      if (!expired || isSignIn || !auth.currentUser()) return throwError(() => err);
 
       // Try the refresh token once, then repeat the request.
       return auth.refreshSession().pipe(

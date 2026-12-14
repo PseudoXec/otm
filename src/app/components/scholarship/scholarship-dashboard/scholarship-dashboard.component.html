@@ -82,7 +82,7 @@
             <app-stat-card
               title="Exam Pass Rates"
               [loading]="loadingStats()"
-              [value]="(stats()?.examPassRates ?? 0) + '%'"
+              [value]="stats()?.examPassRates == null ? 'N/A' : stats()!.examPassRates + '%'"
             ></app-stat-card>
           </div>
           <!-- Content Grid: Donut Chart & Needs Action / Exam Schedule -->
@@ -114,7 +114,7 @@
                     @if (loadingStats()) {
                       <span class="action-badge badge-orange"><span class="skeleton skeleton-pill"></span></span>
                     } @else {
-                      <span class="action-badge badge-orange">{{ stats()?.needsAction?.enrollmentDocsPending ?? 0 }}</span>
+                      <span class="action-badge badge-orange">{{ stats()?.needsAction?.enrollmentDocsPending ?? 'N/A' }}</span>
                     }
                   </div>
                   <div class="action-item" (click)="onSectionChanged('scholars')">
@@ -130,7 +130,7 @@
                     @if (loadingStats()) {
                       <span class="action-badge badge-blue"><span class="skeleton skeleton-pill"></span></span>
                     } @else {
-                      <span class="action-badge badge-blue">{{ stats()?.needsAction?.payoutsOnHold ?? 0 }}</span>
+                      <span class="action-badge badge-blue">{{ stats()?.needsAction?.payoutsOnHold ?? 'N/A' }}</span>
                     }
                   </div>
                 </div>

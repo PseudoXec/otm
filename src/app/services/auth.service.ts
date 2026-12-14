@@ -6,7 +6,6 @@ import { catchError, delay, finalize, map, shareReplay, switchMap, tap } from 'r
 import { AuthResponse, LoginRequest, RegisterRequest, User, UserRole } from '../models/auth.models';
 import { environment } from '../../environments/environment';
 import { AUTH_PATHS, authBodies, authErrorMessage, readTokens, readUser } from '../api/auth-api';
-import { TEST_TOKEN_PREFIX, testLogin } from './test-accounts';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 
@@ -44,15 +43,6 @@ export class AuthService {
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     const email = credentials.email.trim();
-
-    // Test accounts are checked first; every other email goes to the real API.
-    const test = testLogin(email, credentials.password);
-    if (test) {
-      this.clearSession();
-      this.setTokens(test.token, '');
-      this.setUser(test.user);
-      return of(test);
-    }
 
     return this.http.post(this.base + AUTH_PATHS.login, authBodies.login(email, credentials.password)).pipe(
       switchMap((body) => {
@@ -94,12 +84,7 @@ export class AuthService {
   /** Re-reads the signed-in account from the server, e.g. to see if it was approved. */
   verifySession(): Observable<User | null> {
     if (!this.currentUser()) return of(null);
-    if (this.isTestSession()) return of(this.currentUser());
     return this.fetchMe().pipe(tap((user) => this.setUser(user)));
-  }
-
-  isTestSession(): boolean {
-    return !environment.production && this.read(STORAGE_KEY_TOKEN).startsWith(TEST_TOKEN_PREFIX);
   }
 
   /** Swaps the refresh token for a new access token. Calls made together share one request. */

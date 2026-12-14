@@ -1,29 +1,10 @@
 # OTM front end: hand-off (before the API exists)
 
-Everything below runs today against an in-memory mock backend. Nothing in the screens knows the backend is fake,
-so connecting the real API is a matter of turning the mock off and making the real endpoints match what the
-services already call.
+There is no mock layer any more. Every screen calls the real backend (`apiBaseUrl` in `src/environments/`).
+Screens whose endpoints do not exist yet (Exam management, Payout management, Scheduling) simply fail to load and
+show their error state with a Retry button. Sign in with a real account.
 
-## 1. Switch to the real API
-
-1. `src/environments/environment.prod.ts` (and `environment.ts` for dev): set `apiBaseUrl`, and `useMocks: false`.
-2. Make the endpoints in section 3 exist (paths, shapes and error format are the contract).
-3. Delete the mock layer (section 2). Nothing else imports it.
-
-Other settings in the same files: `mockDelayMs` (simulated latency, 500ms in dev) and `requestTimeoutMs`
-(a request with no answer after this long fails with "taking too long" and a Retry button).
-
-## 2. Delete when the backend is real
-
-| Path | What it is |
-| --- | --- |
-| `src/app/mock/` | mock routes, seed data, and the in-memory Scholarship engine |
-| `src/app/interceptors/mock-api.interceptor.ts` | answers API calls from the mock routes |
-| `src/app/app.config.ts` | the `if (environment.useMocks) { register...Mocks() }` block and `mockApiInterceptor` |
-| `AuthService` | the two hard-coded test accounts (`test@victoria.gov.ph` / `test1234`, admin; `viewer@victoria.gov.ph` / `viewer1234`, read-only) |
-
-The `*.spec.ts` files that import from `mock/` use the mock as a test double. Either keep the mock for tests or
-replace those with HttpTestingController tests.
+`requestTimeoutMs` (same files): a request with no answer after this long fails with "taking too long" and a Retry button.
 
 ## 3. What the services call (the contract to confirm)
 
@@ -56,7 +37,12 @@ Still assumed, please confirm with the backend: the status text (`Pending Review
 `Rejected`), that `citizenId` and `examBatchId` may be left out (0) on create, and that `examBatchId` can be
 cleared to take an applicant out of an exam batch. Applicant documents are kept in this browser only until the
 file endpoints exist (`docFilesOf` / `saveDocFiles` in the same file; delete them then).
-Everything below this note is still the mock, except applicants.
+**Scholars and the Dashboard are now on the real API** (`/api/Otm/meap/scholars`, `/{id}/payouts`, `/{id}/status`,
+`/api/Otm/dashboard`, `/api/Otm/exam-batches`; mapping in `src/app/api/meap-scholars.ts`). Assumed: scholar status text
+`Active` / `Disqualified` / `Completed`. The API has no documents, grade requirement, claim status, disqualification
+date, exam pass rate, enrollment-docs or payouts-on-hold counts, so the screens show "Not available yet" / "N/A".
+Exam and Payout management, and Scheduling, have no backend yet and show "failed to load" until it exists.
+Everything below this note is the contract those screens will call once the endpoints exist.
 
 **Scholarship** (`services/scholarship-data.service.ts`, 41 endpoints under `/scholarship`)
 `applicant-batches`, `applicants`, `exams` (+ `/batches`, `/eligible`), `exam-batches/:id/(applicants|attendees|results)`,

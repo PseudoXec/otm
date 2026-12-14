@@ -5,17 +5,8 @@ import { routes } from './app.routes';
 import { apiErrorInterceptor } from './interceptors/api-error.interceptor';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { loadingInterceptor } from './interceptors/loading.interceptor';
-import { mockApiInterceptor } from './interceptors/mock-api.interceptor';
 import { IdlePreloadStrategy } from './motion/idle-preload.strategy';
-import { environment } from '../environments/environment';
-import { registerSchedulingMocks } from './mock/scheduling.mock';
-import { registerScholarshipMocks } from './mock/scholarship.mock';
 import { RouteTransitionService } from './motion/route-transition.service';
-
-if (environment.useMocks) {
-  registerSchedulingMocks();
-  registerScholarshipMocks();
-}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -30,6 +21,6 @@ export const appConfig: ApplicationConfig = {
         onViewTransitionCreated: (info) => inject(RouteTransitionService).onViewTransitionCreated(info)
       })
     ),
-    provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor, apiErrorInterceptor, mockApiInterceptor]))
+    provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor, apiErrorInterceptor]))
   ]
 };

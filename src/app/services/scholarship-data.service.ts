@@ -1,9 +1,13 @@
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable, throwError } from 'rxjs';
+import { EMPTY, Observable, forkJoin, throwError } from 'rxjs';
 import { catchError, expand, map, reduce, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { ApiClient } from '../api/api-client';
 import { ApiRequestError, toApiError } from '../api/api-error';
+import {
+  ExamBatchDto, MeapCashPayoutDto, MeapScholarDto, OtmDashboardDto, SCHOLAR_STATUS, SCHOLARS_PATH, DASHBOARD_PATH,
+  EXAM_BATCHES_PATH, toDashboardStats, toScholar
+} from '../api/meap-scholars';
 import {
   APPLICANT_STATUS, APPLICANTS_PATH, MeapApplicantDto, PagedResult, saveDocFiles, toApiFields, toApplicant
 } from '../api/meap-applicants';
@@ -136,18 +140,26 @@ export class ScholarshipDataService {
     return this.call(this.api.put(`${BASE}/exam-batches/${encodeURIComponent(batchId)}/results`, { attendees: incoming }));
   }
 
-  /* ── Scholars ── */
+  /* ── Scholars (real API: /api/Otm/meap/scholars) ── */
   getScholars(filters?: ScholarFilters): Observable<Scholar[]> {
-    return this.call(this.api.get(`${BASE}/scholars`, this.qs(filters)));
+    const params = { Barangay: filters?.barangay, Status: filters?.status, SearchTerm: filters?.search?.trim() };
+    return this.call(this.allPages<MeapScholarDto>(SCHOLARS_PATH, params).pipe(map((l) => l.map((d) => toScholar(d)))));
   }
+  /** The scholar plus their cash payouts (the timeline). */
   getScholarDetail(id: string): Observable<Scholar> {
-    return this.call(this.api.get(`${BASE}/scholars/${encodeURIComponent(id)}`));
+    const url = `${SCHOLARS_PATH}/${encodeURIComponent(id)}`;
+    return this.call(forkJoin([this.api.get<MeapScholarDto>(url), this.api.get<MeapCashPayoutDto[]>(`${url}/payouts`)]).pipe(
+      map(([d, payouts]) => toScholar(d, payouts))
+    ));
   }
   disqualifyScholar(id: string, reason: string): Observable<Scholar> {
-    return this.call(this.api.put(`${BASE}/scholars/${encodeURIComponent(id)}/disqualify`, { reason }));
+    return this.setScholarStatus(id, { status: SCHOLAR_STATUS.disqualified, statusRemarks: null, rejectReason: reason.trim() });
   }
   reinstateScholar(id: string): Observable<Scholar> {
-    return this.call(this.api.put(`${BASE}/scholars/${encodeURIComponent(id)}/reinstate`, {}));
+    return this.setScholarStatus(id, { status: SCHOLAR_STATUS.active, statusRemarks: null, rejectReason: null });
+  }
+  private setScholarStatus(id: string, body: { status: string; statusRemarks: string | null; rejectReason: string | null }): Observable<Scholar> {
+    return this.call(this.api.patch<MeapScholarDto>(`${SCHOLARS_PATH}/${encodeURIComponent(id)}/status`, body).pipe(map((d) => toScholar(d))));
   }
 
   /**
@@ -199,8 +211,12 @@ export class ScholarshipDataService {
     return this.call(this.api.put(`${BASE}/payout-batches/${encodeURIComponent(batchId)}/claims`, { claims: incoming }));
   }
 
-  /* ── Dashboard ── */
+  /* ── Dashboard (real API: /api/Otm/dashboard, plus the scholar and exam batch lists for the chart and the schedule) ── */
   getDashboardStats(): Observable<DashboardStats> {
-    return this.call(this.api.get(`${BASE}/dashboard`));
+    return this.call(forkJoin([
+      this.api.get<OtmDashboardDto>(DASHBOARD_PATH),
+      this.allPages<MeapScholarDto>(SCHOLARS_PATH),
+      this.allPages<ExamBatchDto>(EXAM_BATCHES_PATH)
+    ]).pipe(map(([d, scholars, batches]) => toDashboardStats(d, scholars, batches))));
   }
 }

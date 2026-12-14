@@ -148,9 +148,29 @@ export class ScholarsComponent implements OnInit {
     this.currentPage.set(page);
   }
 
+  /** True while the open scholar's payouts are being fetched. */
+  readonly profileLoading = signal<boolean>(false);
+
   viewScholarProfile(scholar: Scholar): void {
     this.selectedScholar.set(scholar);
     this.isScholarProfileModalOpen.set(true);
+    // The list has no payouts, so the timeline is read when the profile opens.
+    this.profileLoading.set(true);
+    this.dataService.getScholarDetail(scholar.id).subscribe({
+      next: (full) => {
+        this.profileLoading.set(false);
+        if (this.selectedScholar()?.id === full.id) this.selectedScholar.set(full);
+      },
+      error: (e) => {
+        this.profileLoading.set(false);
+        this.fail(e);
+      }
+    });
+  }
+
+  /** Whether any timeline row carries documents (the API cannot send them yet). */
+  hasDocuments(scholar: Scholar): boolean {
+    return scholar.timeline.some((t) => !!t.docs);
   }
 
   closeProfileModal(): void {

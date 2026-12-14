@@ -41,6 +41,7 @@ describe('ScholarsComponent', () => {
 
   const mockScholarshipDataService = {
     getScholars: vi.fn().mockReturnValue(of([mockScholar])),
+    getScholarDetail: vi.fn().mockReturnValue(of(mockScholar)),
   };
 
   beforeEach(async () => {
