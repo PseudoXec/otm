@@ -21,8 +21,8 @@ export const DASHBOARDS: Dashboard[] = [
   },
   {
     id: 'travel_order',
-    name: 'Purchase Order / Travel Order',
-    description: 'Track municipal and provincial official travel requests and claims.',
+    name: 'Documents',
+    description: 'Log ongoing and outgoing documents and cheques, plus purchase order and travel order records.',
     status: 'active',
     route: '/travel-order',
     icon: 'route',

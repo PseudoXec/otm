@@ -1,5 +1,6 @@
 .portal-layout {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--bg-muted);
   display: flex;
   flex-direction: column;
@@ -269,7 +270,7 @@
 /* ==========================================================================
    Premium layer - hero on the left, dashboards as a numbered ledger
    ========================================================================== */
-.portal-layout { background: var(--bg-page-brand); min-height: 100vh; }
+.portal-layout { background: var(--bg-page-brand); min-height: 100vh; min-height: 100dvh; }
 .portal-header { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 3px solid var(--brand-yellow); position: sticky; top: 0; z-index: 20; }
 
 .portal-main {
@@ -398,6 +399,9 @@
 .backdrop-mark {
   position: absolute;
   width: clamp(280px, 46vw, 640px);
+  /* the seal is square: without this the height="256" attribute stretches it */
+  height: auto;
+  aspect-ratio: 1 / 1;
   right: clamp(-6rem, -4vw, -1rem);
   bottom: -6vh;
   opacity: 0.07;
@@ -409,13 +413,35 @@
   align-items: center;
   gap: var(--space-md);
 }
+.portal-profile-btn {
+  display: flex; align-items: center; gap: var(--space-md);
+  padding: 0.3rem 0.75rem 0.3rem 0.3rem; text-align: left;
+  border: 1px solid transparent; border-radius: var(--radius-pill);
+  background: transparent; cursor: pointer; font: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  &:hover, &:focus-visible {
+    background: var(--color-primary-subtle); border-color: var(--color-primary-ring);
+  }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  &:hover .portal-edit-hint, &:focus-visible .portal-edit-hint { opacity: 1; }
+}
+.portal-avatar-wrap { position: relative; flex-shrink: 0; display: block; }
 .portal-avatar-btn {
-  width: 42px; height: 42px; border-radius: var(--radius-circle);
+  display: block; width: 42px; height: 42px; border-radius: var(--radius-circle);
   border: 2px solid var(--color-primary-ring);
-  overflow: hidden; cursor: pointer; padding: 0;
-  background: var(--color-primary-subtle);
-  flex-shrink: 0; transition: border-color 0.15s ease;
-  &:hover { border-color: var(--color-primary); }
+  overflow: hidden; background: var(--color-primary-subtle);
+}
+.portal-edit-badge {
+  position: absolute; right: -4px; bottom: -4px;
+  width: 20px; height: 20px; border-radius: var(--radius-circle);
+  display: grid; place-items: center;
+  background: var(--color-primary); color: var(--text-white);
+  border: 2px solid var(--bg-card);
+  svg { width: 10px; height: 10px; }
+}
+.portal-edit-hint {
+  font-size: var(--font-size-caption); font-weight: 700;
+  color: var(--color-primary); opacity: 0.75; transition: opacity 0.15s ease;
 }
 .portal-avatar-img {
   width: 100%; height: 100%; object-fit: cover; display: block;
@@ -457,6 +483,7 @@
   width: 100%; max-width: 440px; padding: var(--space-3xl);
   box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
   max-height: 90vh; overflow-y: auto;
+  max-height: 90dvh; overflow-y: auto;
 }
 .profile-modal-title {
   font-size: var(--font-size-title-2xs); font-weight: 800;
@@ -500,7 +527,7 @@
 .profile-input {
   width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-md);
   padding: 0.55rem var(--space-md); font-size: var(--font-size-sm);
-  color: var(--text-main); background: var(--bg-card); outline: none;
+  color: var(--text-main); background: var(--bg-card); outline: 2px solid transparent;
   font-family: inherit; box-sizing: border-box;
   transition: border-color 0.15s ease;
   &:focus { border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(0,121,107,0.15); }

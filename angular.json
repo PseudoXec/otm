@@ -33,6 +33,7 @@
             "styles": [
               "node_modules/@fontsource-variable/hanken-grotesk/index.css",
               "node_modules/@fontsource-variable/fraunces/opsz.css",
+              "node_modules/@angular/cdk/a11y-prebuilt.css",
               "src/styles.scss"
             ]
           },
@@ -41,12 +42,12 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "560kB",
                   "maximumError": "1MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "16kB",
+                  "maximumWarning": "26kB",
                   "maximumError": "32kB"
                 }
               ],
@@ -61,7 +62,7 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": { "scripts": true, "styles": false, "vendor": false }
             }
           },
           "defaultConfiguration": "production"

@@ -4,13 +4,13 @@ import { ScholarshipDataService } from '../../../services/scholarship-data.servi
 import { of, throwError } from 'rxjs';
 import { Scholar } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 
 describe('ScholarsComponent', () => {
   const mockScholar: Scholar = {
     id: 'sch-001',
     name: 'Juan Dela Cruz',
     school: 'Tarlac Agricultural University',
-    course: 'BS Information Technology',
     yearLevel: '4th Year',
     barangay: 'San Gavino',
     dateStarted: 'Sept. 01, 2026',
@@ -46,7 +46,7 @@ describe('ScholarsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ScholarsComponent],
-      providers: [{ provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
+      providers: [provideRouter([]), { provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
     }).compileComponents();
   });
 
@@ -104,7 +104,12 @@ describe('ScholarsComponent', () => {
     expect(el.querySelector('app-error-state')).toBeNull();
   });
 
-  it('distinguishes "no scholars yet" from "no match for filters"', () => {
+  it('distinguishes "no scholars yet" from "no match for filters"', async () => {
+    const afterDebounce = async (f: { detectChanges(): void }) => {
+      f.detectChanges(); // lets the search box start its 300ms wait
+      await new Promise((r) => setTimeout(r, 400));
+      f.detectChanges();
+    };
     mockScholarshipDataService.getScholars.mockReturnValueOnce(of([]));
     const fixture = TestBed.createComponent(ScholarsComponent);
     fixture.detectChanges();
@@ -113,10 +118,10 @@ describe('ScholarsComponent', () => {
 
     fixture.componentInstance.scholars.set([mockScholar]);
     fixture.componentInstance.scholarSearch.set('zzz');
-    fixture.detectChanges();
+    await afterDebounce(fixture);
     expect(el.querySelector('app-empty-state')?.textContent).toContain('No scholars match your filters');
     fixture.componentInstance.clearFilters();
-    fixture.detectChanges();
+    await afterDebounce(fixture);
     expect(el.querySelector('app-empty-state')).toBeNull();
   });
 

@@ -1,8 +1,9 @@
 import { BusyDirective } from './busy.directive';
-import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { ConfirmService } from '../../../services/confirm.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-confirm-dialog',
   standalone: true,
   host: { '(document:keydown.escape)': 'confirm.cancel()' },

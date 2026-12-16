@@ -186,7 +186,7 @@
     padding: 0.65rem 2.75rem 0.65rem var(--space-xl);
     font-size: var(--font-size-base);
     color: var(--text-main);
-    outline: none;
+    outline: 2px solid transparent;
 
     &::placeholder {
       color: var(--text-light);
@@ -287,7 +287,7 @@
   font-size: var(--font-size-subhead);
   font-weight: var(--font-weight-semibold);
   text-align: center;
-  outline: none;
+  outline: 2px solid transparent;
 
   &:focus {
     border-color: var(--color-primary);
@@ -333,7 +333,7 @@
 
   &::placeholder { color: var(--text-muted); }
   &:hover { border-color: var(--color-primary); }
-  &:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-ring); }
+  &:focus { outline: 2px solid transparent; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-ring); }
 }
 
 /* ─── Already assigned (undo a misclick) ────────────────────── */

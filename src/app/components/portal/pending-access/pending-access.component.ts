@@ -1,14 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pending-access',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './pending-access.component.html',
-  styleUrls: ['./pending-access.component.scss']
+  styleUrls: ['./pending-access.component.scss'],
 })
 export class PendingAccessComponent {
   readonly authService = inject(AuthService);
@@ -45,7 +46,7 @@ export class PendingAccessComponent {
       error: () => {
         this.isChecking.set(false);
         this.checkFeedback.set('Unable to verify account status. Please try again later.');
-      }
+      },
     });
   }
 

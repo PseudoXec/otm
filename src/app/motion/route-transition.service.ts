@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import gsap from 'gsap';
 import { MotionProfileService } from './motion-profile.service';
+import { isUrlStateNavigation } from '../api/url-state';
 import { MotionService } from './motion.service';
 
 const BRAND_MARK = '<img src="images/logo.png" alt="" aria-hidden="true" />';
@@ -39,7 +40,7 @@ const SHARED_CARD = 'vt-card';
 const SHARED_TITLE = 'vt-title';
 
 /** Show the load intro once per browser tab session instead of on every full load. */
-const INTRO_ONCE = false;
+const INTRO_ONCE = true;
 
 /**
  * Route transitions.
@@ -74,6 +75,23 @@ export class RouteTransitionService {
     // skipTransition() / interrupted navigations reject these promises; that is expected
     t.ready.catch(noop);
     t.finished.catch(noop);
+    const playing = t.finished.then(noop, noop);
+    this.playing = playing;
+    void playing.then(() => {
+      if (this.playing === playing) this.playing = null;
+    });
+
+    // A list's page / search / filters being written to the address bar is not a page change:
+    // no animation (the CSS for data-vt="silent" turns it off), and the scroll position and focus stay put.
+    // The transition is not skipped: skipTransition() rejects its promises and Angular logs that as an error.
+    if (isUrlStateNavigation(this.router.currentNavigation()?.extras?.info)) {
+      const root = this.doc.documentElement;
+      root.dataset['vt'] = 'silent';
+      t.finished.finally(() => {
+        if (root.dataset['vt'] === 'silent') delete root.dataset['vt'];
+      }).catch(noop);
+      return;
+    }
 
     if (this.motion.prefersReducedMotion) {
       // No skipTransition(): it rejects with an AbortError. The reduced-motion CSS
@@ -126,6 +144,20 @@ export class RouteTransitionService {
   }
 
   /** Deepest activated route path of a snapshot ('' for the root). */
+  /** The page transition that is playing right now (null when none). */
+  private playing: Promise<void> | null = null;
+
+  /**
+   * Resolves when no page transition is playing. List-state address updates wait for this, so a new
+   * transition never cuts a playing one short.
+   */
+  whenIdle(): Promise<void> {
+    return this.playing ?? Promise.resolve();
+  }
+
+  /** True while a list-state (page / search / filter) navigation is running: the fallback curtain stays down. */
+  private silentNavigation = false;
+
   private leaf(snapshot: ActivatedRouteSnapshot): string {
     let node = snapshot;
     while (node.firstChild) node = node.firstChild;
@@ -184,8 +216,8 @@ export class RouteTransitionService {
       return;
     }
     // reveals wait for the curtain to lift
-    // (the intro lasts about 5s: the curtain starts lifting at ~3.9s)
-    this.motion.entranceDelay = this.profile.lite ? 2.5 : 3.9;
+    // (the intro lasts about 2.6s: the curtain starts lifting at ~1.8s)
+    this.motion.entranceDelay = this.profile.lite ? 1.2 : 1.8;
     const mark = el.querySelector('.intro-mark');
     const lines = el.querySelectorAll('.intro-line');
     gsap
@@ -195,9 +227,9 @@ export class RouteTransitionService {
           this.motion.entranceDelay = 0;
         },
       })
-      .from(mark, { scale: 0.7, opacity: 0, duration: 1.2, ease: 'power3.out' })
-      .from(lines, { y: 16, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.25 }, '-=0.35')
-      .to(el, { clipPath: 'inset(0 0 100% 0)', duration: 1.4, ease: 'power3.inOut' }, '+=1.4')
+      .from(mark, { scale: 0.7, opacity: 0, duration: 0.6, ease: 'power3.out' })
+      .from(lines, { y: 16, opacity: 0, duration: 0.55, ease: 'power3.out', stagger: 0.12 }, '-=0.3')
+      .to(el, { clipPath: 'inset(0 0 100% 0)', duration: 0.8, ease: 'power3.inOut' }, '+=0.35')
       .timeScale(this.profile.lite ? 1.6 : 1);
   }
 
@@ -222,11 +254,16 @@ export class RouteTransitionService {
 
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        if (this.firstNavigation || this.motion.prefersReducedMotion) return;
+        this.silentNavigation = isUrlStateNavigation(this.router.currentNavigation()?.extras?.info);
+        if (this.silentNavigation || this.firstNavigation || this.motion.prefersReducedMotion) return;
         this.cover();
       } else if (event instanceof NavigationEnd) {
         const wasFirst = this.firstNavigation;
         this.firstNavigation = false;
+        if (this.silentNavigation) {
+          this.silentNavigation = false;
+          return;
+        }
         if (wasFirst || this.motion.prefersReducedMotion) return;
         // let the new view mount, then lift the curtain
         requestAnimationFrame(() =>

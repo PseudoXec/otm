@@ -13,7 +13,7 @@ export class IdlePreloadStrategy implements PreloadingStrategy {
   preload(_route: Route, load: () => Observable<unknown>): Observable<unknown> {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return of(null);
-    // after the intro and first paint, one chunk at a time
-    return timer(2500).pipe(mergeMap(() => load()));
+    // shortly after first paint, one chunk at a time
+    return timer(800).pipe(mergeMap(() => load()));
   }
 }

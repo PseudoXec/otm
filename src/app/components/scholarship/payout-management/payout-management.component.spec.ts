@@ -4,6 +4,7 @@ import { ScholarshipDataService } from '../../../services/scholarship-data.servi
 import { of } from 'rxjs';
 import { PayoutSchedule } from '../../../models/scholarship.models';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 
 describe('PayoutManagementComponent - Date Started Filter', () => {
   const mockPayouts: PayoutSchedule[] = [
@@ -12,7 +13,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
       payoutName: 'Payout SY 2026-2027',
       dateStarted: 'Sept. 01, 2026',
       venue: 'Bulwagan ng Victoria',
-      noOfBatches: 2,
+      timeOfPayout: '9:00 AM',
       assignedCount: 200,
       claimedCount: 180,
       onHoldCount: 0,
@@ -23,7 +24,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
       payoutName: 'Payout 2nd Semester 2026',
       dateStarted: 'Oct. 01, 2026',
       venue: 'Bulwagan ng Victoria',
-      noOfBatches: 3,
+      timeOfPayout: '9:00 AM',
       assignedCount: 250,
       claimedCount: 100,
       onHoldCount: 0,
@@ -39,7 +40,7 @@ describe('PayoutManagementComponent - Date Started Filter', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PayoutManagementComponent],
-      providers: [{ provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
+      providers: [provideRouter([]), { provide: ScholarshipDataService, useValue: mockScholarshipDataService }]
     }).compileComponents();
   });
 

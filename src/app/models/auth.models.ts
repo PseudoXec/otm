@@ -1,5 +1,11 @@
 import { DashboardId, UserAccountStatus } from './dashboard.models';
 
+/**
+ * admin / staff: full access. viewer: can look but not create, edit or delete.
+ * An account with no role is treated as staff, so existing accounts keep working.
+ */
+export type UserRole = 'admin' | 'staff' | 'viewer';
+
 export interface User {
   id: string;
   name: string;
@@ -11,6 +17,7 @@ export interface User {
   designation?: string;
   createdAt: string;
   dashboards?: DashboardId[];
+  role?: UserRole;
 }
 
 export interface LoginRequest {
@@ -19,11 +26,13 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
-  fullName: string;
   email: string;
-  phone: string;
   password: string;
-  confirmPassword: string;
+  firstName: string;
+  lastName: string;
+  office: string;
+  position: string;
+  photo?: File | null;
 }
 
 export interface AuthResponse {

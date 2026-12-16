@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type EmptyIcon = 'list' | 'search' | 'users' | 'calendar' | 'wallet' | 'car';
 
@@ -10,6 +10,7 @@ export type EmptyIcon = 'list' | 'search' | 'users' | 'calendar' | 'wallet' | 'c
  *   </app-empty-state>
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-empty-state',
   standalone: true,
   template: `

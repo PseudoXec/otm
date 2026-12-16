@@ -1,33 +1,40 @@
+import { UploadedFiles } from '../../../services/uploaded-files.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { DialogDirective } from '../../shared/a11y/dialog.directive';
 import { StackTableDirective } from '../../shared/table/stack-table.directive';
-import { Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PageTrailService } from '../../../services/page-trail.service';
-import { Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { paginate } from '../../../utils/paginate';
-import { BatchCardComponent, BatchMeta } from '../../shared/batch-card/batch-card.component';
 import { RecordModalComponent, RecordField } from '../../shared/record-modal/record-modal.component';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
 import { SelectEnhanceDirective } from '../../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../../shared/datetime/datetime-enhance.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BARANGAYS } from '../../../models/barangays';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { ScholarshipDataService } from '../../../services/scholarship-data.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { PayoutSchedule, PayoutBatch, PayoutClaim, Scholar } from '../../../models/scholarship.models';
+import { PayoutSchedule, PayoutClaim, Scholar } from '../../../models/scholarship.models';
 import { BadgeComponent } from '../../shared/badge/badge.component';
 import { EmptyStateComponent } from '../../shared/feedback/empty-state.component';
 import { ErrorStateComponent } from '../../shared/feedback/error-state.component';
 import { SkeletonComponent } from '../../shared/feedback/skeleton.component';
 import { BusyDirective } from '../../shared/feedback/busy.directive';
+import { debounced } from '../../../api/debounced';
+import { CanWriteDirective } from '../../../guards/role.directives';
+import { bindUrlState, readPage, readParam, toPage } from '../../../api/url-state';
+import { ActivatedRoute } from '@angular/router';
+import { applyServerErrors, notBlank, wholeNumber } from '../../../api/form-errors';
+import { FieldErrorComponent } from '../../shared/feedback/field-error.component';
+import { SCHOLAR_LIMITS } from '../../../models/validation';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-payout-management',
   standalone: true,
-  imports: [IconComponent, StackTableDirective, DialogDirective, BatchCardComponent, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, RecordModalComponent],
+  imports: [FieldErrorComponent, CanWriteDirective, IconComponent, StackTableDirective, DialogDirective, StatCardComponent, DateTimeEnhanceDirective, SelectEnhanceDirective, PaginationComponent, CommonModule, FormsModule, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, ErrorStateComponent, SkeletonComponent, BusyDirective, RecordModalComponent],
   templateUrl: './payout-management.component.html',
   styleUrls: ['./payout-management.component.scss']
 })
@@ -36,25 +43,26 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   readonly barangays = BARANGAYS;
   readonly dataService = inject(ScholarshipDataService);
 
-  // View Mode: 'list' (Main Payouts Table) | 'batches' (Batches View) | 'claims' (Scholars Verification View)
-  readonly viewMode = signal<'list' | 'batches' | 'claims'>('list');
+  // View Mode: 'list' (payout schedules) | 'claims' (scholars assigned to one payout)
+  readonly viewMode = signal<'list' | 'claims'>('list');
 
   // Active selections
   readonly selectedPayout = signal<PayoutSchedule | null>(null);
-  readonly selectedBatch = signal<PayoutBatch | null>(null);
   readonly selectedClaim = signal<PayoutClaim | null>(null);
 
   // Data signals
   readonly payoutSchedules = signal<PayoutSchedule[]>([]);
-  readonly payoutBatches = signal<PayoutBatch[]>([]);
   readonly payoutClaims = signal<PayoutClaim[]>([]);
   readonly allScholars = signal<Scholar[]>([]);
 
   // Search & Filter state for main table
-  readonly searchQuery = signal<string>('');
-  readonly filterBarangay = signal<string>('All Barangay');
-  readonly filterDate = signal<string>('');
-  readonly filterStatus = signal<string>('All Status');
+  private readonly route = inject(ActivatedRoute);
+  readonly searchQuery = signal<string>(readParam(this.route, 'yq') ?? '');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly searchQueryQ = debounced(this.searchQuery);
+  readonly filterBarangay = signal<string>(readParam(this.route, 'ybrgy') ?? 'All Barangay');
+  readonly filterDate = signal<string>(readParam(this.route, 'ydate') ?? '');
+  readonly filterStatus = signal<string>(readParam(this.route, 'ystatus') ?? 'All Status');
 
   // KPI Metrics (3 Cards matching design: Scholars Paid, Pending, On Hold)
   readonly scholarsPaid = computed(() => this.payoutSchedules().reduce((sum, p) => sum + (p.claimedCount || 0), 0));
@@ -71,6 +79,10 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     else this.toast.success(text);
   }
   private readonly fail = (e: unknown) => this.toast.error(e);
+  /** A form submit failed: field errors go under their inputs, anything else becomes a toast. */
+  private failForm(e: unknown, form: FormGroup): void {
+    if (!applyServerErrors(form, e)) this.fail(e);
+  }
   private localIso(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -79,7 +91,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   // Filtered Main Payout Table
   readonly filteredPayouts = computed(() => {
     let list = this.payoutSchedules();
-    const q = this.searchQuery().trim().toLowerCase();
+    const q = this.searchQueryQ().trim().toLowerCase();
 
     if (q) {
       list = list.filter(
@@ -117,34 +129,19 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   // Modal Visibility Signals
   readonly isScheduleModalOpen = signal<boolean>(false);
-  readonly isAddBatchModalOpen = signal<boolean>(false);
-  /** Set while the batch form is editing an existing batch (null = adding a new one). */
-  readonly editingBatch = signal<PayoutBatch | null>(null);
   /** Set while the schedule form is editing an existing payout (null = scheduling a new one). */
   readonly editingPayout = signal<PayoutSchedule | null>(null);
   /** Records shown in the "view details" popups. */
   readonly viewPayout = signal<PayoutSchedule | null>(null);
-  readonly viewBatch = signal<PayoutBatch | null>(null);
   readonly viewPayoutFields = computed<RecordField[]>(() => {
     const p = this.viewPayout();
     return p ? [
       { label: 'Date', value: p.dateStarted },
       { label: 'Venue', value: p.venue },
       { label: 'Status', value: p.status },
-      { label: 'Batches', value: p.noOfBatches },
+      { label: 'Time', value: p.timeOfPayout },
       { label: 'Assigned', value: p.assignedCount },
       { label: 'Claimed', value: p.claimedCount }
-    ] : [];
-  });
-  readonly viewBatchFields = computed<RecordField[]>(() => {
-    const b = this.viewBatch();
-    return b ? [
-      { label: 'Date', value: b.dateScheduled },
-      { label: 'Time', value: b.timeOfPayout },
-      { label: 'Venue', value: b.venue },
-      { label: 'Status', value: b.status },
-      { label: 'Assigned', value: b.assignedCount },
-      { label: 'Claimed', value: b.claimedCount }
     ] : [];
   });
   readonly isAssignModalOpen = signal<boolean>(false);
@@ -152,29 +149,17 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   // Assign Scholars State
   readonly assignSearchQuery = signal<string>('');
+  /** What the list actually filters on: waits 300ms after typing stops. */
+  private readonly assignSearchQueryQ = debounced(this.assignSearchQuery);
   readonly assignFilterYearLevel = signal<string>('Year Level');
   readonly selectedScholarIds = signal<Set<string>>(new Set());
 
   /** Active scholars who are not yet in this payout. */
   readonly eligibleScholars = signal<Scholar[]>([]);
-  /** '' = every application batch */
-  readonly assignScholarBatch = signal<string>('');
-  readonly eligibleBatchOptions = computed(() => {
-    const counts = new Map<string, { id: string; name: string; count: number }>();
-    for (const sc of this.eligibleScholars()) {
-      const key = sc.batchId ?? '';
-      const row = counts.get(key) ?? { id: key, name: sc.batchName || 'No batch', count: 0 };
-      row.count++;
-      counts.set(key, row);
-    }
-    return [...counts.values()].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
-  });
   readonly filteredEligibleScholars = computed(() => {
-    const q = this.assignSearchQuery().trim().toLowerCase();
+    const q = this.assignSearchQueryQ().trim().toLowerCase();
     const year = this.assignFilterYearLevel();
-    const batch = this.assignScholarBatch();
     let list = this.eligibleScholars();
-    if (batch) list = list.filter((sc) => (sc.batchId ?? '') === batch);
     if (q) {
       list = list.filter(
         (sc) =>
@@ -191,19 +176,14 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   // Reactive Forms
   readonly schedulePayoutForm = this.fb.group({
-    payoutName: ['', [Validators.required]],
+    payoutName: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.payoutName)]],
     dateStarted: ['', [Validators.required]],
-    venue: ['Bulwagan ng Victoria', [Validators.required]]
-  });
-
-  readonly addBatchForm = this.fb.group({
-    batchName: ['', [Validators.required]],
-    dateScheduled: ['', [Validators.required]],
     timeOfPayout: ['08:00', [Validators.required]],
-    venue: ['', [Validators.required]]
+    venue: ['Bulwagan ng Victoria', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.venue)]]
   });
 
   // Verify Eligibility Form
+  private readonly uploaded = inject(UploadedFiles);
   readonly verifyRogFile = signal<string>('');
   readonly verifyCorFile = signal<string>('');
   /** Claimed / Not Claimed / On Hold can only be chosen once both files are uploaded. */
@@ -212,20 +192,14 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   readonly verifyError = signal<string>('');
 
   // Pagination
-  readonly currentPage = signal<number>(1);
+  readonly currentPage = signal<number>(readPage(this.route, 'yp'));
   private readonly pageTrail = inject(PageTrailService);
   /** The payout drill-downs extend the page header's breadcrumb trail (no second breadcrumb). */
   private readonly publishTrail = effect(() => {
     const view = this.viewMode();
     const payoutName = this.selectedPayout()?.payoutName ?? '';
-    if (view === 'batches') {
+    if (view === 'claims') {
       this.pageTrail.set({ section: 'payout', sectionAction: () => this.backToPayoutList(), items: [{ label: payoutName }] });
-    } else if (view === 'claims') {
-      this.pageTrail.set({
-        section: 'payout',
-        sectionAction: () => this.backToPayoutList(),
-        items: [{ label: payoutName, action: () => this.backToPayoutBatches() }, { label: this.selectedBatch()?.batchName ?? '' }]
-      });
     } else {
       this.pageTrail.clear();
     }
@@ -235,20 +209,6 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.pageTrail.clear();
   }  readonly pageSize = 10;
   readonly pagedPayouts = computed(() => paginate(this.filteredPayouts(), this.currentPage(), this.pageSize));
-  readonly pagedBatches = computed(() => paginate(this.payoutBatches(), this.currentPage(), this.pageSize));
-  readonly pagedBatchCards = computed(() =>
-    this.pagedBatches().map((batch) => ({
-      batch,
-      meta: [
-        { icon: 'calendar', label: 'Date', value: batch.dateScheduled },
-        { icon: 'clock', label: 'Time', value: batch.timeOfPayout },
-        { icon: 'pin', label: 'Venue', value: batch.venue },
-        { icon: 'users', label: 'Assigned', value: `${batch.assignedCount} scholar${batch.assignedCount === 1 ? '' : 's'}` }
-      ] as BatchMeta[]
-    }))
-  );
-  readonly trackBatch = (_: number, c: { batch: PayoutBatch }) => c.batch.id;
-
   /** Header of the claims screen, always in step with the claims shown below it. */
   readonly claimsSummary = computed(() => {
     const claims = this.payoutClaims();
@@ -258,17 +218,6 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       claimed,
       status: claims.length > 0 && claimed === claims.length ? 'Completed' : 'Incomplete'
     };
-  });
-  readonly claimsHeaderMeta = computed<BatchMeta[]>(() => {
-    const b = this.selectedBatch();
-    if (!b) return [];
-    const total = this.claimsSummary().total;
-    return [
-      { icon: 'calendar', label: 'Date', value: b.dateScheduled },
-      { icon: 'clock', label: 'Time', value: b.timeOfPayout },
-      { icon: 'pin', label: 'Venue', value: b.venue },
-      { icon: 'users', label: 'Assigned', value: `${total} scholar${total === 1 ? '' : 's'}` }
-    ];
   });
   readonly pagedClaims = computed(() => paginate(this.payoutClaims(), this.currentPage(), this.pageSize));
 
@@ -280,8 +229,8 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   /** True while the payout list is being fetched. */
   readonly loadingPayouts = signal<boolean>(true);
   readonly payoutsError = signal<string | null>(null);
-  readonly loadingBatches = signal<boolean>(false);
-  readonly batchesError = signal<string | null>(null);
+  readonly loadingClaims = signal<boolean>(false);
+  readonly claimsError = signal<string | null>(null);
   /** True while a create / assign / save request is running. */
   readonly saving = signal<boolean>(false);
 
@@ -300,9 +249,9 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   }
 
   loadScholars(): void {
-    this.dataService.getScholars().subscribe((scholars) => {
+    this.dataService.getScholars().subscribe({ next: (scholars) => {
       this.allScholars.set(scholars);
-    });
+    }, error: (e) => this.fail(e) });
   }
 
   // ==========================================
@@ -313,6 +262,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.schedulePayoutForm.reset({
       payoutName: '',
       dateStarted: this.localIso(),
+      timeOfPayout: '08:00',
       venue: 'Bulwagan ng Victoria'
     });
     this.isScheduleModalOpen.set(true);
@@ -324,12 +274,27 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     return isNaN(d.getTime()) ? this.localIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  private to24h(display: string): string {
+    const m = /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(display ?? '');
+    if (!m) return '08:00';
+    let h = parseInt(m[1], 10);
+    if (m[3]) h = (h % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+    return `${String(h).padStart(2, '0')}:${m[2]}`;
+  }
+  private to12h(time: string): string {
+    if (!time || !time.includes(':')) return time || '8:00 AM';
+    const [hStr, mStr] = time.split(':');
+    const h = parseInt(hStr, 10);
+    return `${h % 12 || 12}:${mStr} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
+
   openEditPayout(payout: PayoutSchedule, event?: Event): void {
     event?.stopPropagation();
     this.editingPayout.set(payout);
     this.schedulePayoutForm.reset({
       payoutName: payout.payoutName,
       dateStarted: this.toIsoDate(payout.dateStarted),
+      timeOfPayout: this.to24h(payout.timeOfPayout),
       venue: payout.venue
     });
     this.isScheduleModalOpen.set(true);
@@ -359,7 +324,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     if (this.saving()) return;
     this.saving.set(true);
     const editing = this.editingPayout();
-    const payload = { payoutName: val.payoutName!, dateStarted: formattedDate, venue: val.venue! };
+    const payload = { payoutName: val.payoutName!, dateStarted: formattedDate, timeOfPayout: this.to12h(val.timeOfPayout!), venue: val.venue! };
     const request$ = editing
       ? this.dataService.updatePayoutSchedule(editing.id, payload)
       : this.dataService.createPayoutSchedule(payload);
@@ -374,7 +339,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.saving.set(false);
-        this.fail(e);
+        this.failForm(e, this.schedulePayoutForm);
       }
     });
   }
@@ -397,41 +362,11 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.closePayoutView();
     await this.deletePayout(p);
   }
-  openViewedPayoutBatches(): void {
+  openViewedPayoutDetail(): void {
     const p = this.viewPayout();
     if (!p) return;
     this.closePayoutView();
-    this.openPayoutBatches(p);
-  }
-
-  openBatchView(batch: PayoutBatch, event?: Event): void {
-    event?.stopPropagation();
-    this.viewBatch.set(batch);
-  }
-  closeBatchView(): void { this.viewBatch.set(null); }
-  editViewedBatch(): void {
-    const b = this.viewBatch();
-    if (!b) return;
-    this.closeBatchView();
-    this.openEditBatch(b);
-  }
-  async deleteViewedBatch(): Promise<void> {
-    const b = this.viewBatch();
-    if (!b) return;
-    this.closeBatchView();
-    await this.deleteBatch(b);
-  }
-  assignViewedBatch(): void {
-    const b = this.viewBatch();
-    if (!b) return;
-    this.closeBatchView();
-    this.openAssignScholars(b);
-  }
-  claimsViewedBatch(): void {
-    const b = this.viewBatch();
-    if (!b) return;
-    this.closeBatchView();
-    this.openBatchClaims(b);
+    this.openPayoutDetail(p);
   }
 
   async deletePayout(payout: PayoutSchedule, event?: Event): Promise<void> {
@@ -449,33 +384,33 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
   }
 
   // ==========================================
-  // Batches Drill-Down Flow (Screen 3)
+  // Payout detail: the scholars assigned to this payout
   // ==========================================
-  openPayoutBatches(payout: PayoutSchedule): void {
+  openPayoutDetail(payout: PayoutSchedule): void {
     this.selectedPayout.set(payout);
     this.currentPage.set(1);
-    this.viewMode.set('batches');
-    this.loadBatches(payout.id);
+    this.viewMode.set('claims');
+    this.loadClaims(payout.id);
   }
 
   backToPayoutList(): void {
     this.currentPage.set(1);
     this.viewMode.set('list');
     this.selectedPayout.set(null);
-    this.payoutBatches.set([]);
+    this.payoutClaims.set([]);
   }
 
-  loadBatches(payoutId: string): void {
-    this.loadingBatches.set(true);
-    this.batchesError.set(null);
-    this.dataService.getPayoutBatches(payoutId).subscribe({
-      next: (batches) => {
-        this.payoutBatches.set(batches);
-        this.loadingBatches.set(false);
+  loadClaims(payoutId: string): void {
+    this.loadingClaims.set(true);
+    this.claimsError.set(null);
+    this.dataService.getPayoutClaims(payoutId).subscribe({
+      next: (claims) => {
+        this.payoutClaims.set(claims);
+        this.loadingClaims.set(false);
       },
       error: (e) => {
-        this.loadingBatches.set(false);
-        this.batchesError.set(this.toast.messageOf(e));
+        this.loadingClaims.set(false);
+        this.claimsError.set(this.toast.messageOf(e));
       }
     });
   }
@@ -487,167 +422,31 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     this.filterStatus.set('All Status');
   }
 
-  /** Re-reads the open payout, its batches and the payout list so every number stays in sync. */
+  /** Re-reads the open payout, its claims and the payout list so every number stays in sync. */
   private refreshDetail(): void {
     this.loadPayouts();
     const payout = this.selectedPayout();
     if (!payout) return;
-    this.dataService.getPayoutSchedules().subscribe((all) => {
+    this.dataService.getPayoutSchedules().subscribe({ next: (all) => {
       const fresh = all.find((p) => p.id === payout.id);
       if (fresh) this.selectedPayout.set(fresh);
-    });
-    this.loadBatches(payout.id);
+    }, error: (e) => this.fail(e) });
+    this.loadClaims(payout.id);
   }
-
-  // ==========================================
-  // Add Batch Flow (Modal 2)
-  // ==========================================
-  openAddBatch(): void {
-    this.editingBatch.set(null);
-    const payout = this.selectedPayout();
-    if (!payout) return;
-
-    const count = this.payoutBatches().length;
-    this.addBatchForm.reset({
-      batchName: `Batch ${count + 1}`,
-      dateScheduled: this.localIso(),
-      timeOfPayout: '08:00',
-      venue: payout.venue
-    });
-    this.isAddBatchModalOpen.set(true);
-  }
-
-  openEditBatch(batch: PayoutBatch, event?: Event): void {
-    event?.stopPropagation();
-    // the form takes 24h "HH:mm" and ISO dates, the stored batch has display text
-    const d = new Date(batch.dateScheduled);
-    const iso = isNaN(d.getTime()) ? this.localIso() : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const m = /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(batch.timeOfPayout ?? '');
-    let time = '08:00';
-    if (m) {
-      let h = parseInt(m[1], 10);
-      if (m[3]) h = (h % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0);
-      time = `${String(h).padStart(2, '0')}:${m[2]}`;
-    }
-    this.editingBatch.set(batch);
-    this.addBatchForm.reset({ batchName: batch.batchName, dateScheduled: iso, timeOfPayout: time, venue: batch.venue });
-    this.isAddBatchModalOpen.set(true);
-  }
-
-  closeAddBatch(): void {
-    this.editingBatch.set(null);
-    this.isAddBatchModalOpen.set(false);
-  }
-
-  submitAddBatch(): void {
-    const payout = this.selectedPayout();
-    if (!payout || this.addBatchForm.invalid) {
-      this.addBatchForm.markAllAsTouched();
-      return;
-    }
-
-    const val = this.addBatchForm.getRawValue();
-    let formattedDate = val.dateScheduled || payout.dateStarted;
-    if (val.dateScheduled && val.dateScheduled.includes('-')) {
-      const parts = val.dateScheduled.split('-');
-      if (parts.length === 3) {
-        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        formattedDate = d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-      }
-    }
-
-    let formattedTime = val.timeOfPayout || '8:00 AM';
-    if (val.timeOfPayout && val.timeOfPayout.includes(':')) {
-      const [hStr, mStr] = val.timeOfPayout.split(':');
-      const h = parseInt(hStr, 10);
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      const h12 = h % 12 || 12;
-      formattedTime = `${h12}:${mStr} ${ampm}`;
-    }
-
-    const editing = this.editingBatch();
-    if (this.saving()) return;
-    this.saving.set(true);
-    const payload = {
-          batchName: val.batchName!,
-          dateScheduled: formattedDate,
-          timeOfPayout: formattedTime,
-          venue: val.venue!
-        };
-    const request$ = editing
-      ? this.dataService.updatePayoutBatch(payout.id, editing.id, payload)
-      : this.dataService.createPayoutBatch(payout.id, payload, []);
-    request$
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.isAddBatchModalOpen.set(false);
-          this.editingBatch.set(null);
-          this.flash(editing ? `${val.batchName} was updated.` : `${val.batchName} was added.`);
-          this.refreshDetail();
-        },
-        error: (e) => {
-          this.saving.set(false);
-          this.fail(e);
-        }
-      });
-  }
-
-  async deleteBatch(batch: PayoutBatch, event?: Event): Promise<void> {
-    event?.stopPropagation();
-    const payout = this.selectedPayout();
-    if (!payout) return;
-    const ok = await this.confirm.danger({
-      title: 'Delete batch?',
-      message: `Delete "${batch.batchName}"? Its assigned scholars will go back to the unassigned list.`,
-      detail: 'This cannot be undone.',
-      confirmText: 'Delete batch',
-      action: () => this.dataService.deletePayoutBatch(payout.id, batch.id)
-    });
-    if (!ok) return;
-    this.flash(`"${batch.batchName}" was deleted.`);
-    this.refreshDetail();
-  }
-
-  // ==========================================
-  // Assign Scholars Flow (Modal 3)
-  // ==========================================
-  openAssignScholars(batch: PayoutBatch): void {
-    const payout = this.selectedPayout();
-    if (!payout) return;
-    this.selectedBatch.set(batch);
-    this.assignSearchQuery.set('');
-    this.assignFilterYearLevel.set('Year Level');
-    this.assignScholarBatch.set('');
-    this.selectedScholarIds.set(new Set());
-    this.assignedClaims.set([]);
-    // Only Active scholars who are not already in this payout.
-    this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((eligible) => {
-      this.eligibleScholars.set(eligible);
-      this.isAssignModalOpen.set(true);
-    });
-    this.dataService.getPayoutClaims(batch.id).subscribe((c) => this.assignedClaims.set(c));
-  }
-
-  /** Who is already in the batch being assigned to, so a misclick can be undone. */
-  readonly assignedClaims = signal<PayoutClaim[]>([]);
 
   /** Files or a claim status already exist for this scholar, so they can't be taken out any more. */
   isClaimLocked(c: PayoutClaim): boolean {
     return !!c.reportOfGradeFile || !!c.corFile || c.claimStatus !== 'Not Claimed';
   }
 
-  removeAssigned(c: PayoutClaim): void {
-    const batch = this.selectedBatch();
+  removeScholar(c: PayoutClaim): void {
     const payout = this.selectedPayout();
-    if (!batch || !payout || this.saving()) return;
+    if (!payout || this.saving()) return;
     this.saving.set(true);
-    this.dataService.unassignScholarFromPayoutBatch(batch.id, c.scholarId).subscribe({
+    this.dataService.unassignScholarFromPayout(payout.id, c.scholarId).subscribe({
       next: () => {
         this.saving.set(false);
-        this.flash(`${c.scholarName} was removed from ${batch.batchName}.`);
-        this.dataService.getPayoutClaims(batch.id).subscribe((list) => this.assignedClaims.set(list));
-        this.dataService.getEligibleScholarsForPayout(payout.id).subscribe((list) => this.eligibleScholars.set(list));
+        this.flash(`${c.scholarName} was removed from ${payout.payoutName}.`);
         this.refreshDetail();
       },
       error: (e) => {
@@ -656,9 +455,25 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       }
     });
   }
+
+  // ==========================================
+  // Assign Scholars Flow
+  // ==========================================
+  openAssignScholars(): void {
+    const payout = this.selectedPayout();
+    if (!payout) return;
+    this.assignSearchQuery.set('');
+    this.assignFilterYearLevel.set('Year Level');
+    this.selectedScholarIds.set(new Set());
+    // Only Active scholars who are not already in this payout.
+    this.dataService.getEligibleScholarsForPayout(payout.id).subscribe({ next: (eligible) => {
+      this.eligibleScholars.set(eligible);
+      this.isAssignModalOpen.set(true);
+    }, error: (e) => this.fail(e) });
+  }
+
   closeAssignScholars(): void {
     this.isAssignModalOpen.set(false);
-    this.selectedBatch.set(null);
   }
 
   toggleScholarSelection(id: string): void {
@@ -675,29 +490,23 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   toggleSelectAllScholars(): void {
     const all = this.filteredEligibleScholars();
-    const current = this.selectedScholarIds();
-    const next = new Set(current);
-
+    const next = new Set(this.selectedScholarIds());
     const allSelected = all.every((s) => next.has(s.id));
-    if (allSelected) {
-      all.forEach((s) => next.delete(s.id));
-    } else {
-      all.forEach((s) => next.add(s.id));
-    }
+    if (allSelected) all.forEach((s) => next.delete(s.id));
+    else all.forEach((s) => next.add(s.id));
     this.selectedScholarIds.set(next);
   }
 
   submitAssignScholars(): void {
-    const batch = this.selectedBatch();
-    if (!batch || this.saving()) return;
+    const payout = this.selectedPayout();
+    if (!payout || this.saving()) return;
     this.saving.set(true);
-    this.dataService.assignScholarsToPayoutBatch(batch.id, [...this.selectedScholarIds()]).subscribe({
+    this.dataService.assignScholarsToPayout(payout.id, [...this.selectedScholarIds()]).subscribe({
       next: ({ added, skipped }) => {
         this.saving.set(false);
         this.isAssignModalOpen.set(false);
-        this.selectedBatch.set(null);
         this.flash(
-          `${added} scholar${added === 1 ? '' : 's'} assigned to ${batch.batchName}.` +
+          `${added} scholar${added === 1 ? '' : 's'} assigned to ${payout.payoutName}.` +
             (skipped ? ` ${skipped} skipped (already in this payout).` : '')
         );
         this.refreshDetail();
@@ -705,29 +514,9 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       error: (e) => {
         this.saving.set(false);
         this.isAssignModalOpen.set(false);
-        this.selectedBatch.set(null);
         this.fail(e);
       }
     });
-  }
-
-  // ==========================================
-  // Claims / Verification Drill-Down (Screen 6)
-  // ==========================================
-  openBatchClaims(batch: PayoutBatch): void {
-    this.selectedBatch.set(batch);
-    this.currentPage.set(1);
-    this.viewMode.set('claims');
-    this.dataService.getPayoutClaims(batch.id).subscribe((claims) => {
-      this.payoutClaims.set(claims);
-    });
-  }
-
-  backToPayoutBatches(): void {
-    this.currentPage.set(1);
-    this.viewMode.set('batches');
-    this.selectedBatch.set(null);
-    this.payoutClaims.set([]);
   }
 
   // ==========================================
@@ -758,6 +547,7 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
       return;
     }
     this.verifyError.set('');
+    this.uploaded.remember(file);
     (which === 'rog' ? this.verifyRogFile : this.verifyCorFile).set(file.name);
   }
 
@@ -781,13 +571,12 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
     draft.claimStatus = this.verifyBothUploaded() ? this.verifyClaimStatus() : 'Not Claimed';
 
     // Saved straight away: no second "save" step is needed on the claims screen.
-    const batch = this.selectedBatch();
-    if (!batch || this.saving()) return;
+    const payout = this.selectedPayout();
+    if (!payout || this.saving()) return;
     this.saving.set(true);
-    this.dataService.savePayoutBatchClaims(batch.id, [draft]).subscribe({
+    this.dataService.savePayoutClaims(payout.id, [draft]).subscribe({
       next: () => {
         this.saving.set(false);
-        this.dataService.getPayoutClaims(batch.id).subscribe((claims) => this.payoutClaims.set(claims));
         this.closeVerifyEligibility();
         this.flash(`${claim.scholarName}'s requirements were saved.`);
         this.refreshDetail();
@@ -801,28 +590,36 @@ export class PayoutManagementComponent implements OnInit, OnDestroy {
 
   /** Leaves the claims screen. Every change was already saved when it was made. */
   finishClaims(): void {
-    this.backToPayoutBatches();
-    this.refreshDetail();
-  }
-
-  saveAllBatchResults(): void {
-    const batch = this.selectedBatch();
-    if (!batch) return;
-    this.dataService.savePayoutBatchClaims(batch.id, this.payoutClaims()).subscribe({
-      next: () => {
-        this.flash('Claims saved.');
-        this.backToPayoutBatches();
-        this.refreshDetail();
-      },
-      error: this.fail
-    });
+    this.backToPayoutList();
+    this.loadPayouts();
   }
 
   /** Any change to search or filters starts again from page 1 (so the pager never points past the results). */
   private readonly resetPageOnFilter = effect(() => {
-    this.searchQuery(); this.filterBarangay(); this.filterDate(); this.filterStatus();
-    untracked(() => this.currentPage.set(1));
+    this.searchQueryQ(); this.filterBarangay(); this.filterDate(); this.filterStatus();
+    untracked(() => {
+      if (this.firstFilterRun) {
+        this.firstFilterRun = false;
+        return;
+      }
+      if (this.url.restoring) return;
+      this.currentPage.set(1);
+    });
   });
+  private firstFilterRun = true;
+
+  /** Payout list search, filters and page live in the address bar (yq, ybrgy, ydate, ystatus, yp). */
+  private readonly url = bindUrlState(
+    this.route,
+    [
+      { key: 'yq', get: () => this.searchQueryQ(), set: (v) => this.searchQuery.set(v ?? ''), default: '' },
+      { key: 'ybrgy', get: () => this.filterBarangay(), set: (v) => this.filterBarangay.set(v ?? 'All Barangay'), default: 'All Barangay' },
+      { key: 'ydate', get: () => this.filterDate(), set: (v) => this.filterDate.set(v ?? ''), default: '' },
+      { key: 'ystatus', get: () => this.filterStatus(), set: (v) => this.filterStatus.set(v ?? 'All Status'), default: 'All Status' },
+      { key: 'yp', get: () => this.currentPage(), set: (v) => this.currentPage.set(toPage(v)), default: 1 },
+    ],
+    () => this.viewMode() === 'list',
+  );
 
   setPage(page: number): void {
     this.currentPage.set(page);

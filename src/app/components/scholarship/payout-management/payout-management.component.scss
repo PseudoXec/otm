@@ -258,7 +258,7 @@
       padding: 0.65rem 2.75rem 0.65rem var(--space-xl);
       font-size: var(--font-size-base);
       color: var(--text-main);
-      outline: none;
+      outline: 2px solid transparent;
 
       &::placeholder {
         color: var(--text-light);
@@ -467,7 +467,7 @@
 .document-upload-box.has-file .doc-filename { color: var(--text-main); font-style: normal; font-weight: 600; }
 .review-btn {
   flex: 1; padding: var(--space-sm) var(--space-md); border: 1.5px solid var(--border-color); border-radius: var(--radius-lg);
-  background: var(--bg-card); font: inherit; font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); cursor: pointer; transition: all 0.15s ease;
+  background: var(--bg-card); font: inherit; font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
   &.accept:hover, &.accept.on { background: var(--color-primary-soft); border-color: var(--color-teal-dark); color: var(--color-teal-dark); }
   &.reject:hover, &.reject.on { background: var(--color-danger-subtle); border-color: var(--color-danger-dark); color: var(--color-danger-dark); }
 }

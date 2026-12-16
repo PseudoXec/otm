@@ -55,14 +55,15 @@ describe('DialogDirective', () => {
     expect(fixture.componentInstance.closed()).toBe(1);
   });
 
-  it('Tab from the last control wraps to the first', async () => {
-    const { dlg } = await setup();
-    const last = dlg.querySelector('#last') as HTMLElement;
-    last.focus();
-    const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    dlg.dispatchEvent(ev);
-    // jsdom has no layout (offsetParent is null), so the trap sees no focusables and keeps focus on the panel
-    expect(ev.defaultPrevented).toBe(true);
+  it('traps Tab with CDK focus-trap anchors around the panel, and removes them on close', async () => {
+    const { fixture, dlg } = await setup();
+    const anchors = () => document.querySelectorAll('.cdk-focus-trap-anchor');
+    expect(anchors().length).toBe(2);
+    expect(dlg.previousElementSibling?.classList.contains('cdk-focus-trap-anchor')).toBe(true);
+    expect(dlg.nextElementSibling?.classList.contains('cdk-focus-trap-anchor')).toBe(true);
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    expect(anchors().length).toBe(0);
   });
 
   it('returns focus to the opener when it closes', async () => {

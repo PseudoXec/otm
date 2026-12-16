@@ -6,12 +6,19 @@
 @use './styles/global-components' as *;
 @use './styles/premium';
 @use './styles/feedback';
+@use './styles/buttons';
 
 
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+/* Phones held sideways: keep content out from under the notch / rounded corners */
+html {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 html, body {
