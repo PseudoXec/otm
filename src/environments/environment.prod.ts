@@ -1,5 +1,8 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://api.victoria.gov.ph/api', // TODO(backend): Production API base URL
-  mockDelayMs: 0
+  apiBaseUrl: 'http://192.168.200.222:5002',
+  useMocks: true,
+  mockDelayMs: 0,
+  /** A request with no answer after this long fails with a "taking too long" error (and a Retry button). */
+  requestTimeoutMs: 20000
 };

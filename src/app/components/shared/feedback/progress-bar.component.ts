@@ -1,9 +1,10 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { LoadingService } from '../../../services/loading.service';
 
 /** Slim page-level progress bar (route changes, data calls, HTTP requests). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-progress-bar',
   standalone: true,
   template: `

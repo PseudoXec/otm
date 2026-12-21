@@ -114,11 +114,25 @@
   align-items: center;
   box-shadow: var(--shadow-soft);
 
-  @media (max-width: 720px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-xl);
+  /* Details on top, action buttons on their own row underneath so nothing wraps awkwardly */
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xl);
+
+  .detail-meta-grid {
+    gap: var(--space-2xl) 3rem;
   }
+
+  .detail-actions-right {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--border-color);
+  }
+
 
   .exam-header-name {
     font-size: var(--font-size-3xl);
@@ -158,7 +172,7 @@
    ============================================================ */
 
 .custom-modal-dialog {
-  max-width: 780px;
+  max-width: 920px;
 }
 
 .form-group {
@@ -186,7 +200,7 @@
     padding: 0.65rem 2.75rem 0.65rem var(--space-xl);
     font-size: var(--font-size-base);
     color: var(--text-main);
-    outline: none;
+    outline: 2px solid transparent;
 
     &::placeholder {
       color: var(--text-light);
@@ -287,7 +301,7 @@
   font-size: var(--font-size-subhead);
   font-weight: var(--font-weight-semibold);
   text-align: center;
-  outline: none;
+  outline: 2px solid transparent;
 
   &:focus {
     border-color: var(--color-primary);
@@ -333,7 +347,7 @@
 
   &::placeholder { color: var(--text-muted); }
   &:hover { border-color: var(--color-primary); }
-  &:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-ring); }
+  &:focus { outline: 2px solid transparent; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-ring); }
 }
 
 /* ─── Already assigned (undo a misclick) ────────────────────── */

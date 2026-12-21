@@ -1,6 +1,7 @@
+import { NgOptimizedImage } from '@angular/common';
 import { DialogDirective } from '../../shared/a11y/dialog.directive';
-import { Component, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, signal, computed } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
@@ -8,23 +9,28 @@ import { Dashboard } from '../../../models/dashboard.models';
 import { DASHBOARDS } from '../../../models/dashboards.config';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard-portal',
   standalone: true,
-  imports: [DialogDirective, CommonModule, FormsModule],
+  imports: [NgOptimizedImage, DialogDirective, FormsModule],
   templateUrl: './dashboard-portal.component.html',
-  styleUrls: ['./dashboard-portal.component.scss']
+  styleUrls: ['./dashboard-portal.component.scss'],
 })
 export class DashboardPortalComponent {
   readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly currentUser = this.authService.currentUser;
   readonly previewModalDashboard = signal<Dashboard | null>(null);
 
   showProfile = false;
   profileError = '';
-  profileForm: { name: string; phone: string; avatar: string } =
-    { name: '', phone: '', avatar: '' };
+  profileForm: { name: string; phone: string; avatar: string } = {
+    name: '',
+    phone: '',
+    avatar: '',
+  };
 
   initials(name: string): string {
     const parts = (name || '').trim().split(/\s+/);
@@ -39,7 +45,7 @@ export class DashboardPortalComponent {
     this.profileForm = {
       name: u.name,
       phone: u.phone ?? '',
-      avatar: u.avatar ?? ''
+      avatar: u.avatar ?? '',
     };
     this.profileError = '';
     this.showProfile = true;
@@ -64,7 +70,10 @@ export class DashboardPortalComponent {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => { this.profileForm.avatar = reader.result as string; };
+    reader.onload = () => {
+      this.profileForm.avatar = reader.result as string;
+      this.cdr.markForCheck();
+    };
     reader.readAsDataURL(file);
   }
 
@@ -76,7 +85,7 @@ export class DashboardPortalComponent {
     this.authService.updateProfile({
       name: this.profileForm.name.trim(),
       phone: this.profileForm.phone.trim(),
-      avatar: this.profileForm.avatar || undefined
+      avatar: this.profileForm.avatar || undefined,
     });
     this.showProfile = false;
   }

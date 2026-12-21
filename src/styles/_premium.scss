@@ -80,6 +80,12 @@ h1,
 :where(input, select, textarea):focus-visible {
   outline-offset: 0;
 }
+/* Component styles zero the outline on many fields; this ring is a box-shadow, so it survives that.
+   Borderless search inputs sit inside a wrapper that already shows :focus-within, so they're excluded. */
+:where(input:not(.search-input), select, textarea):focus-visible {
+  box-shadow: var(--shadow-focus-ring);
+  border-color: var(--color-primary);
+}
 
 /* Programmatic focus on the page heading after navigation: no ring */
 [tabindex='-1']:focus {
@@ -123,6 +129,12 @@ h1,
 }
 
 /* forward: deeper into the app - old slides left and dims, new is wiped in from the right */
+/* A list's page / search / filter written to the address bar is not a page change: show the new
+   view at once, with no wipe and no cross-fade. */
+:root[data-vt='silent']::view-transition-group(*),
+:root[data-vt='silent']::view-transition-image-pair(*),
+:root[data-vt='silent']::view-transition-new(*) { animation: none !important; }
+:root[data-vt='silent']::view-transition-old(*) { display: none; }
 :root[data-vt='forward']::view-transition-old(root) { animation-name: vt-recede-left; }
 :root[data-vt='forward']::view-transition-new(root) { animation-name: vt-wipe-from-right; animation-duration: 0.85s; }
 /* back: mirrored */

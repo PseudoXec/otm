@@ -20,7 +20,6 @@ export interface Applicant {
   batchName?: string;
   name: string;
   school: string;
-  course: string;
   barangay: string;
   dateApplied: string;
   contactNumber: string;
@@ -46,8 +45,10 @@ export interface ExamSchedule {
   id: string;
   examName: string;
   dateScheduled: string;
+  timeOfExam: string;
   venue: string;
-  batchesCount: number;
+  /** How many different rooms the assigned applicants are spread over. */
+  roomsCount: number;
   assignedApplicants: number;
   presentAttendance: number;
   passingScore: number;
@@ -57,27 +58,15 @@ export interface ExamSchedule {
   status: 'Upcoming' | 'In Progress' | 'Completed';
 }
 
-export interface ExamBatch {
-  id: string;
-  examId: string;
-  batchName: string;
-  dateScheduled: string;
-  timeOfExam: string;
-  venue: string;
-  assignedCount: number;
-  presentCount: number;
-  status: 'Assigned' | 'Completed';
-}
-
 export interface ExamAttendee {
   id: string;
-  batchId: string;
+  examId: string;
   applicantId: string;
-  /** Application batch the applicant came from (display only). */
-  applicantBatchName?: string;
   applicantName: string;
   school: string;
   barangay: string;
+  /** Where this person sits the exam, e.g. "Room 101". */
+  room: string;
   score?: number;
   status: 'Present' | 'Absent' | 'Pending';
   remarks: 'Passed' | 'Failed' | 'Pending';
@@ -91,7 +80,6 @@ export interface Scholar {
   examName?: string;
   name: string;
   school: string;
-  course: string;
   yearLevel: string;
   barangay: string;
   dateStarted: string;
@@ -137,29 +125,17 @@ export interface PayoutSchedule {
   id: string;
   payoutName: string;
   dateStarted: string;
+  timeOfPayout: string;
   venue: string;
-  noOfBatches: number;
   assignedCount: number;
   claimedCount: number;
   onHoldCount: number;
   status: 'Upcoming' | 'In Progress' | 'Completed';
 }
 
-export interface PayoutBatch {
-  id: string;
-  payoutId: string;
-  batchName: string;
-  dateScheduled: string;
-  timeOfPayout: string;
-  venue: string;
-  assignedCount: number;
-  claimedCount: number;
-  status: 'Incomplete' | 'Completed';
-}
-
 export interface PayoutClaim {
   id: string;
-  payoutBatchId: string;
+  payoutId: string;
   scholarId: string;
   scholarName: string;
   school: string;
@@ -173,8 +149,6 @@ export interface PayoutClaim {
   eligibilityStatus: 'Eligible' | 'Pending Review';
   /** Claimed and On Hold can only be set once both files are uploaded. */
   claimStatus: 'Claimed' | 'Not Claimed' | 'On Hold';
-  /** Application batch the scholar came from (display only). */
-  scholarBatchName?: string;
 }
 
 export interface BarangayStat {
@@ -189,7 +163,7 @@ export interface UpcomingExamItem {
   month: string;
   day: string;
   venue: string;
-  batch: string;
+  name: string;
   assignedCount: number;
 }
 
@@ -206,3 +180,7 @@ export interface DashboardStats {
   barangayDistribution: BarangayStat[];
   upcomingExams: UpcomingExamItem[];
 }
+
+/** Filters accepted by the applicant and scholar list endpoints. */
+export type ApplicantFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
+export type ScholarFilters = { barangay?: string; status?: string; search?: string; batchId?: string };

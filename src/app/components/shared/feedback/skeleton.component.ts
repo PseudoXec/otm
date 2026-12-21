@@ -1,7 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /** Shimmering placeholder lines for a table or list that is loading: `<app-skeleton [rows]="5" [cols]="4" />` */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-skeleton',
   standalone: true,
   template: `

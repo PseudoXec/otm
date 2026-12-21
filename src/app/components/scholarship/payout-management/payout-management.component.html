@@ -1,16 +1,14 @@
 <div class="payout-management-container animate-fade-in">
-
   <!-- ============================================================ -->
   <!-- 1. MAIN PAYOUTS LIST VIEW                                    -->
   <!-- ============================================================ -->
-  <ng-container *ngIf="viewMode() === 'list'">
+  @if (viewMode() === 'list') {
     <!-- 3 KPI Stat Cards matching PayoutManagement - MEAP.png -->
     <div class="counter-cards-grid">
-      <app-stat-card title="Scholars Paid"  [value]="scholarsPaid()"></app-stat-card>
-      <app-stat-card title="Pending"        [value]="scholarsPending()"></app-stat-card>
-      <app-stat-card title="On Hold"        [value]="scholarsOnHold()"></app-stat-card>
+      <app-stat-card title="Scholars Paid" [value]="scholarsPaid()" [loading]="loadingPayouts() && payoutSchedules().length === 0"></app-stat-card>
+      <app-stat-card title="Pending" [value]="scholarsPending()" [loading]="loadingPayouts() && payoutSchedules().length === 0"></app-stat-card>
+      <app-stat-card title="On Hold" [value]="scholarsOnHold()" [loading]="loadingPayouts() && payoutSchedules().length === 0"></app-stat-card>
     </div>
-
     <!-- Filter Toolbar -->
     <div class="filter-toolbar">
       <div class="search-input-wrapper">
@@ -19,28 +17,56 @@
           class="search-input"
           placeholder="Search payout, venue..."
           [value]="searchQuery()"
-          (input)="searchQuery.set($any($event.target).value)" aria-label="Search payouts" />
-        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          (input)="searchQuery.set($any($event.target).value)"
+          aria-label="Search payouts"
+        />
+        <svg
+          class="search-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </div>
-
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterBarangay()"
-          (change)="filterBarangay.set($any($event.target).value)" aria-label="All Barangay">
+          (change)="filterBarangay.set($any($event.target).value)"
+          aria-label="All Barangay"
+        >
           <option value="All Barangay">All Barangay</option>
-          <option *ngFor="let b of barangays" [value]="b">{{ b }}</option>
+          @for (b of barangays; track b) {
+            <option [value]="b">{{ b }}</option>
+          }
         </select>
-        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg
+          class="select-chevron"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </div>
-
       <div class="date-filter-wrapper">
-        <svg class="date-filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg
+          class="date-filter-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
           <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -51,29 +77,38 @@
           class="date-filter-input"
           [value]="filterDate()"
           (change)="filterDate.set($any($event.target).value)"
-          title="Filter by date started" aria-label="Filter by date started" />
+          title="Filter by date started"
+          aria-label="Filter by date started"
+        />
       </div>
-
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterStatus()"
-          (change)="filterStatus.set($any($event.target).value)" aria-label="All Status">
+          (change)="filterStatus.set($any($event.target).value)"
+          aria-label="All Status"
+        >
           <option value="All Status">All Status</option>
           <option value="Upcoming">Upcoming</option>
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
         </select>
-        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg
+          class="select-chevron"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </div>
-
-      <button type="button" class="btn-teal-primary" (click)="openSchedulePayout()">
+      <button *appCanWrite type="button" class="btn-teal-primary" (click)="openSchedulePayout()">
         <span class="plus-icon">+</span> Schedule Payout
       </button>
     </div>
-
     <!-- Main Table Card -->
     <div class="table-card">
       <div class="table-responsive">
@@ -82,8 +117,8 @@
             <tr>
               <th scope="col">Payout Name</th>
               <th scope="col">Date Started</th>
+              <th scope="col">Time</th>
               <th scope="col">Venue</th>
-              <th scope="col">No. of Batch</th>
               <th scope="col">Assigned</th>
               <th scope="col">Attendance</th>
               <th scope="col">Status</th>
@@ -91,57 +126,101 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of pagedPayouts()" (click)="openPayoutBatches(p)" (keydown.enter)="$event.target === $event.currentTarget && openPayoutBatches(p)" tabindex="0" class="clickable-row">
-              <td class="font-bold cell-dark">{{ p.payoutName }}</td>
-              <td>{{ p.dateStarted }}</td>
-              <td>{{ p.venue }}</td>
-              <td>{{ p.noOfBatches }}</td>
-              <td>{{ p.assignedCount }}</td>
-              <td>{{ p.claimedCount }}</td>
-              <td>
-                <span class="status-cell-text">{{ p.status }}</span>
-              </td>
-              <td class="text-center" (click)="$event.stopPropagation()">
-                <div class="action-btn-group">
-                  <button type="button" class="btn-pill-teal" (click)="openPayoutBatches(p)">Batches</button>
-                  <button type="button" class="icon-btn" (click)="openPayoutView(p, $event)" title="View details" [attr.aria-label]="'View ' + p.payoutName">
-                    <app-icon name="eye"></app-icon>
-                  </button>
-                </div>
-              </td>
-            </tr>
-
-            <tr *ngIf="loadingPayouts() && payoutSchedules().length === 0 && !payoutsError()">
-              <td colspan="8"><app-skeleton [rows]="4" [cols]="6"></app-skeleton></td>
-            </tr>
-            <tr *ngIf="payoutsError() && !loadingPayouts()">
-              <td colspan="8"><app-error-state title="Couldn't load payouts" [message]="payoutsError()!" (retry)="loadPayouts()"></app-error-state></td>
-            </tr>
-            <tr *ngIf="!loadingPayouts() && !payoutsError() && filteredPayouts().length === 0">
-              <td colspan="8">
-                <app-empty-state *ngIf="payoutSchedules().length === 0" icon="wallet" title="No payout schedules yet" description="Schedule the first payout, then add batches and assign verified scholars.">
-                  <button type="button" class="btn-teal-primary" (click)="openSchedulePayout()">+ Schedule Payout</button>
-                </app-empty-state>
-                <app-empty-state *ngIf="payoutSchedules().length > 0" icon="search" title="No payouts match your filters" description="Try a different search, or clear the filters.">
-                  <button type="button" class="btn-secondary" (click)="clearSearch()">Clear filters</button>
-                </app-empty-state>
-              </td>
-            </tr>
+            @for (p of pagedPayouts(); track p) {
+              <tr
+                (click)="openPayoutDetail(p)"
+                (keydown.enter)="$event.target === $event.currentTarget && openPayoutDetail(p)"
+                tabindex="0"
+                class="clickable-row"
+              >
+                <td class="font-bold cell-dark">{{ p.payoutName }}</td>
+                <td>{{ p.dateStarted }}</td>
+                <td>{{ p.timeOfPayout }}</td>
+                <td>{{ p.venue }}</td>
+                <td>{{ p.assignedCount }}</td>
+                <td>{{ p.claimedCount }}</td>
+                <td>
+                  <span class="status-cell-text">{{ p.status }}</span>
+                </td>
+                <td class="text-center" (click)="$event.stopPropagation()">
+                  <div class="action-btn-group">
+                    <button type="button" class="btn-pill-teal" (click)="openPayoutDetail(p)">
+                      Scholars
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      (click)="openPayoutView(p, $event)"
+                      title="View details"
+                      [attr.aria-label]="'View ' + p.payoutName"
+                    >
+                      <app-icon name="eye"></app-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (loadingPayouts() && payoutSchedules().length === 0 && !payoutsError()) {
+              <tr>
+                <td colspan="8"><app-skeleton [rows]="4" [cols]="6"></app-skeleton></td>
+              </tr>
+            }
+            @if (payoutsError() && !loadingPayouts()) {
+              <tr>
+                <td colspan="8">
+                  <app-error-state
+                    title="Couldn't load payouts"
+                    [message]="payoutsError()!"
+                    (retry)="loadPayouts()"
+                  ></app-error-state>
+                </td>
+              </tr>
+            }
+            @if (!loadingPayouts() && !payoutsError() && filteredPayouts().length === 0) {
+              <tr>
+                <td colspan="8">
+                  @if (payoutSchedules().length === 0) {
+                    <app-empty-state
+                      icon="wallet"
+                      title="No payout schedules yet"
+                      description="Schedule the first payout, then assign scholars to it."
+                    >
+                      <button *appCanWrite type="button" class="btn-teal-primary" (click)="openSchedulePayout()">
+                        + Schedule Payout
+                      </button>
+                    </app-empty-state>
+                  }
+                  @if (payoutSchedules().length > 0) {
+                    <app-empty-state
+                      icon="search"
+                      title="No payouts match your filters"
+                      description="Try a different search, or clear the filters."
+                    >
+                      <button type="button" class="btn-secondary" (click)="clearSearch()">
+                        Clear filters
+                      </button>
+                    </app-empty-state>
+                  }
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
-
       <!-- Pagination -->
-      <app-pagination [total]="filteredPayouts().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
+      <app-pagination
+        [total]="filteredPayouts().length"
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        (pageChange)="setPage($event)"
+      ></app-pagination>
     </div>
-  </ng-container>
+  }
 
   <!-- ============================================================ -->
-  <!-- 2. PAYOUT DETAIL / BATCHES VIEW                              -->
+  <!-- 2. PAYOUT DETAIL: ASSIGNED SCHOLARS + CLAIMS                 -->
   <!-- ============================================================ -->
-  <ng-container *ngIf="viewMode() === 'batches'">
-
-    <!-- Payout Overview Card -->
+  @if (viewMode() === 'claims') {
     <div class="payout-detail-header-card">
       <div class="detail-info-left">
         <h2 class="payout-header-name">{{ selectedPayout()?.payoutName | uppercase }}</h2>
@@ -151,95 +230,30 @@
             <span class="meta-value">{{ selectedPayout()?.dateStarted }}</span>
           </div>
           <div class="meta-item">
+            <span class="meta-label">Time</span>
+            <span class="meta-value">{{ selectedPayout()?.timeOfPayout }}</span>
+          </div>
+          <div class="meta-item">
             <span class="meta-label">Venue</span>
             <span class="meta-value">{{ selectedPayout()?.venue }}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Total Assigned</span>
-            <span class="meta-value">{{ selectedPayout()?.assignedCount }} Scholars</span>
+            <span class="meta-label">Assigned</span>
+            <span class="meta-value">{{ claimsSummary().total }} Scholar{{ claimsSummary().total === 1 ? '' : 's' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Claimed</span>
+            <span class="meta-value">{{ claimsSummary().claimed }} of {{ claimsSummary().total }}</span>
           </div>
         </div>
       </div>
-
       <div class="detail-actions-right">
-        <button type="button" class="btn-teal-primary" (click)="openAddBatch()">
-          <span class="plus-icon">+</span> Create Payout Batch
+        <button type="button" class="btn-pill-gray" (click)="finishClaims()">Back</button>
+        <button *appCanWrite type="button" class="btn-teal-primary" (click)="openAssignScholars()">
+          <span class="plus-icon">+</span> Assign Scholars
         </button>
       </div>
     </div>
-
-    <!-- Payout Batches Table -->
-    <div class="table-card">
-      <div class="table-responsive">
-        <table class="meap-table">
-          <thead>
-            <tr>
-              <th scope="col">Payout Batch</th>
-              <th scope="col">Date Scheduled</th>
-              <th scope="col">Time</th>
-              <th scope="col">Venue</th>
-              <th scope="col">Assigned</th>
-              <th scope="col">Claimed</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let b of pagedBatchCards()">
-              <td class="font-bold cell-dark">{{ b.batch.batchName }}</td>
-              <td>{{ b.batch.dateScheduled }}</td>
-              <td>{{ b.batch.timeOfPayout }}</td>
-              <td>{{ b.batch.venue }}</td>
-              <td>{{ b.batch.assignedCount }}</td>
-              <td>{{ b.batch.claimedCount }}</td>
-              <td><app-badge [label]="b.batch.status"></app-badge></td>
-              <td class="text-center row-actions-full">
-                <div class="action-btn-group">
-                  <button type="button" class="btn-pill-teal" (click)="openAssignScholars(b.batch)">Assign</button>
-                  <button type="button" class="btn-pill-teal" (click)="openBatchClaims(b.batch)">Claims</button>
-                  <button type="button" class="icon-btn" (click)="openBatchView(b.batch, $event)" title="View details" [attr.aria-label]="'View ' + b.batch.batchName">
-                    <app-icon name="eye"></app-icon>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="loadingBatches() && payoutBatches().length === 0">
-              <td colspan="8"><app-skeleton [rows]="3" [cols]="6"></app-skeleton></td>
-            </tr>
-            <tr *ngIf="batchesError() && !loadingBatches()">
-              <td colspan="8"><app-error-state title="Couldn't load batches" [message]="batchesError()!" (retry)="loadBatches(selectedPayout()!.id)"></app-error-state></td>
-            </tr>
-            <tr *ngIf="!loadingBatches() && !batchesError() && payoutBatches().length === 0">
-              <td colspan="8">
-                <app-empty-state icon="users" title="No payout batches yet" description="Create a batch, then assign verified scholars to it.">
-                  <button type="button" class="btn-teal-primary" (click)="openAddBatch()">+ Create Payout Batch</button>
-                </app-empty-state>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <app-pagination [total]="payoutBatches().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
-    </div>
-  </ng-container>
-
-  <!-- ============================================================ -->
-  <!-- 3. BATCH CLAIMS / VERIFICATION VIEW                          -->
-  <!-- ============================================================ -->
-  <ng-container *ngIf="viewMode() === 'claims'">
-
-    <!-- Batch Metadata Card -->
-    <app-batch-card
-      size="header"
-      [name]="selectedBatch()?.batchName || ''"
-      [status]="claimsSummary().status"
-      [meta]="claimsHeaderMeta()"
-      progressLabel="Claimed"
-      [done]="claimsSummary().claimed"
-      [total]="claimsSummary().total"
-    ></app-batch-card>
-
-    <!-- Scholars / Claims Table Card -->
     <div class="table-card">
       <div class="table-responsive">
         <table class="meap-table">
@@ -255,394 +269,391 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let claim of pagedClaims()">
-              <td class="font-bold cell-dark">{{ claim.scholarName }}</td>
-              <td>{{ claim.school }}<span class="cell-sub-text" *ngIf="claim.scholarBatchName"> · {{ claim.scholarBatchName }}</span></td>
-              <td>{{ claim.yearLevel }}</td>
-              <td>{{ claim.barangay }}</td>
-              <td>
-                <span class="eligibility-text" [class.eligible]="claim.eligibilityStatus === 'Eligible'">
-                  {{ claim.eligibilityStatus }}
-                </span>
-              </td>
-              <td>
-                <span class="claim-status-text" [class.claimed]="claim.claimStatus === 'Claimed'">
-                  {{ claim.claimStatus }}
-                </span>
-              </td>
-              <td class="text-center">
-                <button
-                  type="button"
-                  class="icon-btn"
-                  (click)="openVerifyEligibility(claim)"
-                  title="Verify Eligibility"
-                 aria-label="Verify Eligibility">
-<app-icon name="eye"></app-icon>
-</button>
-              </td>
-            </tr>
-
-            <tr *ngIf="payoutClaims().length === 0">
-              <td colspan="7">
-                <app-empty-state icon="users" title="No scholars in this batch yet" description="Go back and assign scholars to this batch to verify their requirements." [compact]="true"></app-empty-state>
-              </td>
-            </tr>
+            @for (claim of pagedClaims(); track claim.id) {
+              <tr>
+                <td class="font-bold cell-dark">{{ claim.scholarName }}</td>
+                <td>{{ claim.school }}</td>
+                <td>{{ claim.yearLevel }}</td>
+                <td>{{ claim.barangay }}</td>
+                <td>
+                  <span class="eligibility-text" [class.eligible]="claim.eligibilityStatus === 'Eligible'">
+                    {{ claim.eligibilityStatus }}
+                  </span>
+                </td>
+                <td>
+                  <span class="claim-status-text" [class.claimed]="claim.claimStatus === 'Claimed'">
+                    {{ claim.claimStatus }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <div class="action-btn-group">
+                    <button *appCanWrite type="button" class="icon-btn" (click)="openVerifyEligibility(claim)" title="Verify Eligibility" aria-label="Verify Eligibility">
+                      <app-icon name="eye"></app-icon>
+                    </button>
+                    @if (!isClaimLocked(claim)) {
+                      <button *appCanWrite type="button" class="btn-remove-assigned" [disabled]="saving()" (click)="removeScholar(claim)">Remove</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (loadingClaims() && payoutClaims().length === 0) {
+              <tr><td colspan="7"><app-skeleton [rows]="3" [cols]="6"></app-skeleton></td></tr>
+            }
+            @if (claimsError() && !loadingClaims()) {
+              <tr>
+                <td colspan="7">
+                  <app-error-state title="Couldn't load scholars" [message]="claimsError()!" (retry)="loadClaims(selectedPayout()!.id)"></app-error-state>
+                </td>
+              </tr>
+            }
+            @if (!loadingClaims() && !claimsError() && payoutClaims().length === 0) {
+              <tr>
+                <td colspan="7">
+                  <app-empty-state icon="users" title="No scholars assigned yet" description="Assign scholars to this payout to verify their requirements.">
+                    <button *appCanWrite type="button" class="btn-teal-primary" (click)="openAssignScholars()">+ Assign Scholars</button>
+                  </app-empty-state>
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
-
-      <!-- Pagination and Save Button -->
-      <div class="table-footer-actions">
-        <app-pagination [total]="payoutClaims().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
-
-        <button type="button" class="btn-teal-primary" (click)="finishClaims()">
-          Done
-        </button>
-      </div>
+      <app-pagination [total]="payoutClaims().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
-  </ng-container>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: SCHEDULE PAYOUT                                       -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeSchedulePayout()">
-    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeSchedulePayout()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">{{ editingPayout() ? 'Edit Payout' : 'Schedule Payout' }}</h2>
-        <p class="modal-sub-title">{{ editingPayout() ? 'Update this payout\'s details' : 'Set up a new per-semester fund release run' }}</p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <form [formGroup]="schedulePayoutForm" (ngSubmit)="submitSchedulePayout()">
-        <div class="modal-form-body">
-          <!-- Row 1: Payout Name & Date Scheduled -->
-          <div class="form-grid-two">
-            <div class="form-group">
-              <label class="input-label" for="fld-1">Payout Name</label>
-              <input
-                type="text"
-                formControlName="payoutName"
-                class="rounded-input"
-                placeholder="e.g. Payout SY 2026-2027" id="fld-1" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-2">Date Scheduled</label>
-              <input
-                type="date"
-                formControlName="dateStarted"
-                class="rounded-input" id="fld-2" />
-            </div>
-          </div>
-
-          <!-- Row 2: Venue & Status -->
-          <div class="form-grid-two">
-            <div class="form-group">
-              <label class="input-label" for="fld-3">Venue</label>
-              <input
-                type="text"
-                formControlName="venue"
-                class="rounded-input"
-                placeholder="e.g. Bulwagan ng Victoria" id="fld-3" />
-            </div>
-
-            
-          </div>
+  @if (isScheduleModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeSchedulePayout()">
+      <div
+        class="custom-modal-dialog schedule-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeSchedulePayout()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">
+            {{ editingPayout() ? 'Edit Payout' : 'Schedule Payout' }}
+          </h2>
+          <p class="modal-sub-title">
+            {{
+              editingPayout()
+                ? "Update this payout's details"
+                : 'Set up a new per-semester fund release run'
+            }}
+          </p>
         </div>
-
         <div class="modal-divider"></div>
-
-        <div class="modal-actions-footer">
-          <button type="button" class="btn-pill-gray" (click)="closeSchedulePayout()">
-            Cancel
-          </button>
-          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            {{ editingPayout() ? 'Save Changes' : 'Schedule Payout' }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ============================================================ -->
-  <!-- MODAL: ADD BATCH                                             -->
-  <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
-    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAddBatch()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">{{ editingBatch() ? 'Edit Payout Batch' : 'Add Payout Batch' }}</h2>
-        <p class="modal-sub-title">{{ editingBatch() ? 'Update this batch under' : 'Add a new payout batch under' }} &ldquo;{{ selectedPayout()?.payoutName }}&rdquo;</p>
+        <form [formGroup]="schedulePayoutForm" (ngSubmit)="submitSchedulePayout()">
+          <div class="modal-form-body">
+            <!-- Row 1: Payout Name & Date Scheduled -->
+            <div class="form-grid-two">
+              <div class="form-group">
+                <label class="input-label" for="fld-1">Payout Name</label>
+                <input
+                  type="text"
+                  formControlName="payoutName"
+                  class="rounded-input"
+                  placeholder="e.g. Payout SY 2026-2027"
+                  id="fld-1"
+                />
+                <app-field-error [control]="schedulePayoutForm.controls.payoutName" />
+              </div>
+              <div class="form-group">
+                <label class="input-label" for="fld-2">Date Scheduled</label>
+                <input type="date" formControlName="dateStarted" class="rounded-input" id="fld-2" />
+                <app-field-error [control]="schedulePayoutForm.controls.dateStarted" />
+              </div>
+            </div>
+            <!-- Row 2: Time & Venue -->
+            <div class="form-grid-two">
+              <div class="form-group">
+                <label class="input-label" for="fld-2t">Time of Payout</label>
+                <input type="time" formControlName="timeOfPayout" class="rounded-input" id="fld-2t" />
+                <app-field-error [control]="schedulePayoutForm.controls.timeOfPayout" />
+              </div>
+              <div class="form-group">
+                <label class="input-label" for="fld-3">Venue</label>
+                <input
+                  type="text"
+                  formControlName="venue"
+                  class="rounded-input"
+                  placeholder="e.g. Bulwagan ng Victoria"
+                  id="fld-3"
+                />
+                <app-field-error [control]="schedulePayoutForm.controls.venue" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-divider"></div>
+          <div class="modal-actions-footer">
+            <button type="button" class="btn-pill-gray" (click)="closeSchedulePayout()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn-pill-teal-lg"
+              [appBusy]="saving()"
+              [disabled]="saving()"
+            >
+              {{ editingPayout() ? 'Save Changes' : 'Schedule Payout' }}
+            </button>
+          </div>
+        </form>
       </div>
-
-      <div class="modal-divider"></div>
-
-      <form [formGroup]="addBatchForm" (ngSubmit)="submitAddBatch()">
-        <div class="modal-form-body">
-          <!-- Row 1: Batch Name, Date Scheduled, Time of Payout (3 Columns) -->
-          <div class="form-grid-three">
-            <div class="form-group">
-              <label class="input-label" for="fld-4">Batch Name</label>
-              <input
-                type="text"
-                formControlName="batchName"
-                class="rounded-input"
-                placeholder="e.g. Batch 3" id="fld-4" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-5">Date Scheduled</label>
-              <input
-                type="date"
-                formControlName="dateScheduled"
-                class="rounded-input" id="fld-5" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-6">Time of Payout</label>
-              <input
-                type="time"
-                formControlName="timeOfPayout"
-                class="rounded-input" id="fld-6" />
-            </div>
-          </div>
-
-          <!-- Row 2: Venue (Full Width) -->
-          <div class="form-group">
-            <label class="input-label" for="fld-7">Venue</label>
-            <input
-              type="text"
-              formControlName="venue"
-              class="rounded-input full-width"
-              placeholder="e.g. Bulwagan ng Victoria" id="fld-7" />
-          </div>
-        </div>
-
-        <div class="modal-divider"></div>
-
-        <div class="modal-actions-footer">
-          <button type="button" class="btn-pill-gray" (click)="closeAddBatch()">
-            Cancel
-          </button>
-          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            {{ editingBatch() ? 'Save Changes' : 'Add Batch' }}
-          </button>
-        </div>
-      </form>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: ASSIGN SCHOLARS                                       -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isAssignModalOpen()" (click)="closeAssignScholars()">
-    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAssignScholars()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">Assign Scholars</h2>
-        <p class="modal-sub-title">Select scholars to add to &ldquo;{{ selectedBatch()?.batchName }}&rdquo;</p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-form-body">
-        <!-- Controls row: Search + Year Level Dropdown -->
-        <div class="assign-controls-row">
-          <div class="assign-search-wrapper">
-            <input
-              type="text"
-              class="assign-search-input"
-              placeholder="Search eligible scholars ..."
-              [value]="assignSearchQuery()"
-              (input)="assignSearchQuery.set($any($event.target).value)" aria-label="Search eligible scholars" />
-            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </div>
-
-          <div class="dropdown-wrapper">
-            <select
-              class="filter-select"
-              id="assign-scholar-batch"
-              [value]="assignScholarBatch()"
-              (change)="assignScholarBatch.set($any($event.target).value)"
-            >
-              <option value="">All batches ({{ eligibleScholars().length }})</option>
-              <option *ngFor="let b of eligibleBatchOptions()" [value]="b.id">{{ b.name }} ({{ b.count }})</option>
-            </select>
-          </div>
-
-          <div class="dropdown-wrapper">
-            <select
-              class="filter-select"
-              [value]="assignFilterYearLevel()"
-              (change)="assignFilterYearLevel.set($any($event.target).value)" aria-label="Year Level">
-              <option value="Year Level">Year Level</option>
-              <option value="1st Year">1st Year</option>
-              <option value="2nd Year">2nd Year</option>
-              <option value="3rd Year">3rd Year</option>
-              <option value="4th Year">4th Year</option>
-            </select>
-            <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </div>
+  @if (isAssignModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeAssignScholars()">
+      <div
+        class="custom-modal-dialog assign-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeAssignScholars()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">Assign Scholars</h2>
+          <p class="modal-sub-title">
+            Select scholars to add to &ldquo;{{ selectedPayout()?.payoutName }}&rdquo;
+          </p>
         </div>
-
-        <!-- Select All row -->
-        <div class="select-all-row" (click)="toggleSelectAllScholars()">
-          <span class="selected-count-badge">
-            {{ selectedScholarIds().size }} selected of {{ filteredEligibleScholars().length }}
-          </span>
-          <span class="toggle-all-link">Toggle All</span>
-        </div>
-
-        <!-- Scholars Boxed List -->
-        <div class="scholars-selection-box">
-          <div
-            *ngFor="let scholar of filteredEligibleScholars()"
-            class="scholar-check-row"
-            [class.selected]="isScholarSelected(scholar.id)"
-            (click)="toggleScholarSelection(scholar.id)"
-          >
-            <div class="custom-checkbox" [class.checked]="isScholarSelected(scholar.id)">
-              <svg *ngIf="isScholarSelected(scholar.id)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3">
-                <polyline points="20 6 9 17 4 12"></polyline>
+        <div class="modal-divider"></div>
+        <div class="modal-form-body">
+          <!-- Controls row: Search + Year Level Dropdown -->
+          <div class="assign-controls-row">
+            <div class="assign-search-wrapper">
+              <input
+                type="text"
+                class="assign-search-input"
+                placeholder="Search eligible scholars ..."
+                [value]="assignSearchQuery()"
+                (input)="assignSearchQuery.set($any($event.target).value)"
+                aria-label="Search eligible scholars"
+              />
+              <svg
+                class="search-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
             </div>
-
-            <div class="scholar-meta-text">
-              <span class="scholar-primary-name">{{ scholar.name }}</span>
-              <span class="scholar-secondary-info">{{ scholar.school }} | Barangay {{ scholar.barangay }} | {{ scholar.batchName }}</span>
+            <div class="dropdown-wrapper">
+              <select
+                class="filter-select"
+                [value]="assignFilterYearLevel()"
+                (change)="assignFilterYearLevel.set($any($event.target).value)"
+                aria-label="Year Level"
+              >
+                <option value="Year Level">Year Level</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+              <svg
+                class="select-chevron"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
             </div>
           </div>
-
-          <div *ngIf="filteredEligibleScholars().length === 0" class="no-scholars-found">
-            No scholars available. Scholars appear here after they pass an exam, and each scholar can be in a payout once.
+          <!-- Select All row -->
+          <div class="select-all-row" (click)="toggleSelectAllScholars()">
+            <span class="selected-count-badge">
+              {{ selectedScholarIds().size }} selected of {{ filteredEligibleScholars().length }}
+            </span>
+            <span class="toggle-all-link">Toggle All</span>
           </div>
-        </div>
-
-        <!-- Already in this batch: remove someone who was assigned by mistake -->
-        <div class="assigned-section">
-          <div class="assigned-title">Already in this batch ({{ assignedClaims().length }})</div>
-          <div class="assigned-box">
-            <div class="assigned-row" *ngFor="let claim of assignedClaims()">
-              <div class="assigned-meta">
-                <span class="assigned-name">{{ claim.scholarName }}</span>
-                <span class="assigned-info">{{ claim.school }} | Barangay {{ claim.barangay }} | {{ claim.scholarBatchName }}</span>
+          <!-- Scholars Boxed List -->
+          <div class="scholars-selection-box">
+            @for (scholar of filteredEligibleScholars(); track scholar) {
+              <div
+                class="scholar-check-row"
+                [class.selected]="isScholarSelected(scholar.id)"
+                (click)="toggleScholarSelection(scholar.id)"
+              >
+                <div class="custom-checkbox" [class.checked]="isScholarSelected(scholar.id)">
+                  @if (isScholarSelected(scholar.id)) {
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-width="3"
+                    >
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  }
+                </div>
+                <div class="scholar-meta-text">
+                  <span class="scholar-primary-name">{{ scholar.name }}</span>
+                  <span class="scholar-secondary-info"
+                    >{{ scholar.school }} | Barangay {{ scholar.barangay }} </span
+                  >
+                </div>
               </div>
-              <span class="assigned-locked" *ngIf="isClaimLocked(claim)" title="Results or files were already saved for this person">Locked</span>
-              <button type="button" class="btn-remove-assigned" *ngIf="!(isClaimLocked(claim))" [disabled]="saving()" (click)="removeAssigned(claim)">Remove</button>
-            </div>
-            <div class="assigned-empty" *ngIf="assignedClaims().length === 0">Nobody is assigned to this batch yet.</div>
+            }
+            @if (filteredEligibleScholars().length === 0) {
+              <div class="no-scholars-found">
+                No scholars available. Scholars appear here after they pass an exam, and each
+                scholar can be in a payout once.
+              </div>
+            }
           </div>
         </div>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-actions-footer">
-        <button type="button" class="btn-pill-gray" (click)="closeAssignScholars()">
-          Cancel
-        </button>
-        <button
-          type="button"
-          class="btn-pill-teal-lg"
-          [appBusy]="saving()"
-          [disabled]="selectedScholarIds().size === 0 || saving()"
-          (click)="submitAssignScholars()"
-        >
-          Assign {{ selectedScholarIds().size }} Scholars
-        </button>
+        <div class="modal-divider"></div>
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeAssignScholars()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-pill-teal-lg"
+            [appBusy]="saving()"
+            [disabled]="selectedScholarIds().size === 0 || saving()"
+            (click)="submitAssignScholars()"
+          >
+            Assign {{ selectedScholarIds().size }} Scholar{{ selectedScholarIds().size === 1 ? '' : 's' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: VERIFY ELIGIBILITY                                    -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isVerifyModalOpen()" (click)="closeVerifyEligibility()">
-    <div class="custom-modal-dialog verify-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeVerifyEligibility()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">Verify Eligibility</h2>
-        <p class="modal-sub-title">Check requirements before claiming</p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-form-body">
-        <div class="verify-requirement-card">
-          <div class="req-header-row">
-            <div class="req-title-col">
-              <span class="req-title">Report of Grade</span>
-              <span class="req-sub">Upload the report of grade</span>
-            </div>
-            <div class="req-badge-col">
-              <app-badge [label]="verifyRogFile() ? 'Uploaded' : 'Not uploaded'" [variant]="verifyRogFile() ? 'success' : 'neutral'"></app-badge>
-            </div>
-          </div>
-
-          <label class="document-upload-box" [class.has-file]="verifyRogFile()">
-            <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFilePicked('rog', $event)" />
-            <span class="doc-filename">{{ verifyRogFile() || 'No file uploaded' }}</span>
-            <span class="doc-action-text">{{ verifyRogFile() ? 'Replace file' : 'Upload ROG' }}</span>
-            <span class="doc-size-text">max 5MB</span>
-          </label>
+  @if (isVerifyModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeVerifyEligibility()">
+      <div
+        class="custom-modal-dialog verify-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeVerifyEligibility()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">Verify Eligibility</h2>
+          <p class="modal-sub-title">Check requirements before claiming</p>
         </div>
-
-        <div class="verify-requirement-card">
-          <div class="req-header-row">
-            <div class="req-title-col">
-              <span class="req-title">Certificate of Registration</span>
-              <span class="req-sub">Upload the COR</span>
+        <div class="modal-divider"></div>
+        <div class="modal-form-body">
+          <div class="verify-requirement-card">
+            <div class="req-header-row">
+              <div class="req-title-col">
+                <span class="req-title">Report of Grade</span>
+                <span class="req-sub">Upload the report of grade</span>
+              </div>
+              <div class="req-badge-col">
+                <app-badge
+                  [label]="verifyRogFile() ? 'Uploaded' : 'Not uploaded'"
+                  [variant]="verifyRogFile() ? 'success' : 'neutral'"
+                ></app-badge>
+              </div>
             </div>
-            <div class="req-badge-col">
-              <app-badge [label]="verifyCorFile() ? 'Uploaded' : 'Not uploaded'" [variant]="verifyCorFile() ? 'success' : 'neutral'"></app-badge>
+            <label class="document-upload-box" [class.has-file]="verifyRogFile()">
+              <input
+                type="file"
+                hidden
+                accept=".pdf,.jpg,.jpeg,.png"
+                (change)="onFilePicked('rog', $event)"
+              />
+              <span class="doc-filename">{{ verifyRogFile() || 'No file uploaded' }}</span>
+              <span class="doc-action-text">{{
+                verifyRogFile() ? 'Replace file' : 'Upload ROG'
+              }}</span>
+              <span class="doc-size-text">max 5MB</span>
+            </label>
+          </div>
+          <div class="verify-requirement-card">
+            <div class="req-header-row">
+              <div class="req-title-col">
+                <span class="req-title">Certificate of Registration</span>
+                <span class="req-sub">Upload the COR</span>
+              </div>
+              <div class="req-badge-col">
+                <app-badge
+                  [label]="verifyCorFile() ? 'Uploaded' : 'Not uploaded'"
+                  [variant]="verifyCorFile() ? 'success' : 'neutral'"
+                ></app-badge>
+              </div>
             </div>
+            <label class="document-upload-box" [class.has-file]="verifyCorFile()">
+              <input
+                type="file"
+                hidden
+                accept=".pdf,.jpg,.jpeg,.png"
+                (change)="onFilePicked('cor', $event)"
+              />
+              <span class="doc-filename">{{ verifyCorFile() || 'No file uploaded' }}</span>
+              <span class="doc-action-text">{{
+                verifyCorFile() ? 'Replace file' : 'Upload COR'
+              }}</span>
+              <span class="doc-size-text">max 5MB</span>
+            </label>
           </div>
-
-          <label class="document-upload-box" [class.has-file]="verifyCorFile()">
-            <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFilePicked('cor', $event)" />
-            <span class="doc-filename">{{ verifyCorFile() || 'No file uploaded' }}</span>
-            <span class="doc-action-text">{{ verifyCorFile() ? 'Replace file' : 'Upload COR' }}</span>
-            <span class="doc-size-text">max 5MB</span>
-          </label>
-        </div>
-
-        <!-- Box 3: Claim Status Dropdown -->
-        <div class="claim-status-control-card">
-          <div class="claim-status-text-block">
-            <span class="claim-status-title">Claim Status</span>
-            <span class="claim-status-sub">Available once both files are uploaded</span>
+          <!-- Box 3: Claim Status Dropdown -->
+          <div class="claim-status-control-card">
+            <div class="claim-status-text-block">
+              <span class="claim-status-title">Claim Status</span>
+              <span class="claim-status-sub">Available once both files are uploaded</span>
+            </div>
+            <select
+              class="rounded-input custom-select claim-dropdown"
+              [value]="verifyClaimStatus()"
+              [disabled]="!verifyBothUploaded()"
+              (change)="verifyClaimStatus.set($any($event.target).value)"
+              aria-label="Claimed"
+            >
+              <option value="Claimed">Claimed</option>
+              <option value="Not Claimed">Not yet Claimed</option>
+              <option value="On Hold">On Hold</option>
+            </select>
           </div>
-          <select
-            class="rounded-input custom-select claim-dropdown"
-            [value]="verifyClaimStatus()"
-            [disabled]="!verifyBothUploaded()"
-            (change)="verifyClaimStatus.set($any($event.target).value)" aria-label="Claimed">
-            <option value="Claimed">Claimed</option>
-            <option value="Not Claimed">Not yet Claimed</option>
-            <option value="On Hold">On Hold</option>
-          </select>
         </div>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <p class="verify-error" *ngIf="verifyError()">{{ verifyError() }}</p>
-      <div class="modal-actions-footer">
-        <button type="button" class="btn-pill-gray" (click)="closeVerifyEligibility()">
-          Cancel
-        </button>
-        <button type="button" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()" (click)="saveVerifyEligibility()">
-          Save
-        </button>
+        <div class="modal-divider"></div>
+        @if (verifyError()) {
+          <p class="verify-error">{{ verifyError() }}</p>
+        }
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeVerifyEligibility()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-pill-teal-lg"
+            [appBusy]="saving()"
+            [disabled]="saving()"
+            (click)="saveVerifyEligibility()"
+          >
+            Save
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
-  <!-- VIEW DETAILS: PAYOUT + PAYOUT BATCH                          -->
+  <!-- VIEW DETAILS: PAYOUT                                         -->
   <!-- ============================================================ -->
   <app-record-modal
     [isOpen]="!!viewPayout()"
@@ -653,20 +664,8 @@
     (edit)="editViewedPayout()"
     (remove)="deleteViewedPayout()"
   >
-    <button primary type="button" class="btn-primary" (click)="openViewedPayoutBatches()">View batches</button>
+    <button primary type="button" class="btn-primary" (click)="openViewedPayoutDetail()">
+      View scholars
+    </button>
   </app-record-modal>
-
-  <app-record-modal
-    [isOpen]="!!viewBatch()"
-    [title]="viewBatch()?.batchName ?? 'Batch'"
-    [subtitle]="'Payout batch under ' + (selectedPayout()?.payoutName ?? 'this payout')"
-    [fields]="viewBatchFields()"
-    (closed)="closeBatchView()"
-    (edit)="editViewedBatch()"
-    (remove)="deleteViewedBatch()"
-  >
-    <button primary type="button" class="btn-secondary" (click)="assignViewedBatch()">Assign</button>
-    <button primary type="button" class="btn-primary" (click)="claimsViewedBatch()">Claims</button>
-  </app-record-modal>
-
 </div>

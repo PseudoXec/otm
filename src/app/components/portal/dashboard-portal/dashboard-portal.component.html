@@ -2,7 +2,15 @@
   <!-- Depth layers behind the page: drift with scroll where the page scrolls -->
   <div class="portal-backdrop" aria-hidden="true">
     <span class="backdrop-glow" data-parallax="-0.12"></span>
-    <img class="backdrop-mark" src="images/logo.png" alt="" data-parallax="0.22" data-parallax-scale="0.1" />
+    <img
+      class="backdrop-mark"
+      ngSrc="images/logo.png"
+      width="256"
+      height="256"
+      alt=""
+      data-parallax="0.22"
+      data-parallax-scale="0.1"
+    />
   </div>
 
   <!-- Header Bar -->
@@ -10,7 +18,14 @@
     <div class="portal-header-content">
       <div class="brand-group">
         <div class="brand-emblem">
-          <img src="images/logo.png" alt="Municipality of Victoria, Tarlac seal" class="brand-logo" />
+          <img
+            ngSrc="images/logo.png"
+            width="256"
+            height="256"
+            priority
+            alt="Municipality of Victoria, Tarlac seal"
+            class="brand-logo"
+          />
         </div>
         <div>
           <span class="portal-title">LGU VICTORIA</span>
@@ -18,23 +33,50 @@
         </div>
       </div>
 
-      <div class="portal-user-bar" *ngIf="authService.currentUser() as user">
-
-        <!-- Clickable avatar opens profile edit -->
-        <button type="button" class="portal-avatar-btn" (click)="openProfile()" title="Edit profile" aria-label="Edit profile">
-          <img *ngIf="user.avatar" [src]="user.avatar" [alt]="user.name" class="portal-avatar-img"/>
-          <span *ngIf="!user.avatar" class="portal-avatar-initials">{{ initials(user.name) }}</span>
-        </button>
-
-        <div class="portal-user-info">
-          <span class="portal-user-name">{{ user.name }}</span>
-          <span class="portal-user-designation" *ngIf="user.designation">{{ user.designation }}</span>
+      @if (authService.currentUser(); as user) {
+        <div class="portal-user-bar">
+          <!-- Avatar + name open profile edit -->
+          <button
+            type="button"
+            class="portal-profile-btn"
+            (click)="openProfile()"
+            title="Edit profile"
+            aria-label="Edit profile"
+          >
+            <span class="portal-avatar-wrap">
+              <span class="portal-avatar-btn">
+                @if (user.avatar) {
+                  <img [src]="user.avatar" [alt]="user.name" class="portal-avatar-img" />
+                } @else {
+                  <span class="portal-avatar-initials">{{ initials(user.name) }}</span>
+                }
+              </span>
+              <span class="portal-edit-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                </svg>
+              </span>
+            </span>
+            <span class="portal-user-info">
+              <span class="portal-user-name">{{ user.name }}</span>
+              @if (user.designation) {
+                <span class="portal-user-designation">{{ user.designation }}</span>
+              }
+              <span class="portal-edit-hint">Edit profile</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="portal-signout-btn"
+            (click)="signOut()"
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            Sign Out
+          </button>
         </div>
-
-        <button type="button" class="portal-signout-btn" (click)="signOut()" title="Sign out" aria-label="Sign out">
-          Sign Out
-        </button>
-      </div>
+      }
     </div>
   </header>
 
@@ -50,134 +92,173 @@
 
     <!-- Dashboard Grid -->
     <div class="dashboard-grid">
-      <div
-        class="dashboard-card"
-        *ngFor="let dash of userDashboards()"
-        [class.active-card]="dash.status === 'active'"
-        [attr.data-dash-id]="dash.id"
-        (click)="launchDashboard(dash)"
-      >
-        <div class="card-top-row">
-          <div class="dash-icon-box" [class.scholarship]="dash.id === 'scholarship'">
-            <!-- Scholarship Icon -->
-            <svg *ngIf="dash.id === 'scholarship'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-
-            <!-- Travel Order Icon -->
-            <svg *ngIf="dash.id === 'travel_order'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-            </svg>
-
-            <!-- Scheduling Icon -->
-            <svg *ngIf="dash.id === 'scheduling'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
+      @for (dash of userDashboards(); track dash) {
+        <div
+          class="dashboard-card"
+          [class.active-card]="dash.status === 'active'"
+          [attr.data-dash-id]="dash.id"
+          (click)="launchDashboard(dash)"
+        >
+          <div class="card-top-row">
+            <div class="dash-icon-box" [class.scholarship]="dash.id === 'scholarship'">
+              <!-- Scholarship Icon -->
+              @if (dash.id === 'scholarship') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+              }
+              <!-- Documents Icon -->
+              @if (dash.id === 'travel_order') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 3 14 8 19 8" />
+                  <line x1="9" y1="13" x2="15" y2="13" />
+                  <line x1="9" y1="17" x2="13" y2="17" />
+                </svg>
+              }
+              <!-- Scheduling Icon -->
+              @if (dash.id === 'scheduling') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+              }
+            </div>
+            <span class="status-badge" [class.active]="dash.status === 'active'">
+              {{ dash.status === 'active' ? 'Active & Ready' : 'Figma Ready' }}
+            </span>
           </div>
-
-          <span class="status-badge" [class.active]="dash.status === 'active'">
-            {{ dash.status === 'active' ? 'Active & Ready' : 'Figma Ready' }}
-          </span>
+          <h3 class="dash-card-title">{{ dash.name }}</h3>
+          <p class="dash-card-desc">{{ dash.description }}</p>
+          <div class="card-footer">
+            <span class="action-link" [class.primary]="dash.status === 'active'">
+              {{ dash.status === 'active' ? 'Launch Dashboard →' : 'View Module Status' }}
+            </span>
+          </div>
         </div>
-
-        <h3 class="dash-card-title">{{ dash.name }}</h3>
-        <p class="dash-card-desc">{{ dash.description }}</p>
-
-        <div class="card-footer">
-          <span class="action-link" [class.primary]="dash.status === 'active'">
-            {{ dash.status === 'active' ? 'Launch Dashboard →' : 'View Module Status' }}
-          </span>
-        </div>
-      </div>
+      }
     </div>
   </main>
 
   <!-- Preview Modal for Figma Ready modules -->
-  <div class="modal-backdrop" *ngIf="previewModalDashboard() as modalDash" (click)="closePreviewModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()" appDialog (dialogClose)="closePreviewModal()">
-      <div class="modal-header">
-        <h2 class="modal-title">{{ modalDash.name }}</h2>
-        <button type="button" class="btn-close-modal" (click)="closePreviewModal()" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="figma-status-badge">
-          🎨 Figma Design Ready
+  @if (previewModalDashboard(); as modalDash) {
+    <div class="modal-backdrop" (click)="closePreviewModal()">
+      <div
+        class="modal-card"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closePreviewModal()"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title">{{ modalDash.name }}</h2>
+          <button
+            type="button"
+            class="btn-close-modal"
+            (click)="closePreviewModal()"
+            aria-label="Close"
+          >
+            ✕
+          </button>
         </div>
-        <p class="modal-text">
-          Access to this dashboard has been successfully granted to your account.
-        </p>
-        <p class="modal-subtext">
-          The internal views for <strong>{{ modalDash.name }}</strong> will be deployed in the next development phase directly from Figma design assets.
-        </p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-primary" (click)="closePreviewModal()">
-          Understood
-        </button>
+        <div class="modal-body">
+          <div class="figma-status-badge">🎨 Figma Design Ready</div>
+          <p class="modal-text">
+            Access to this dashboard has been successfully granted to your account.
+          </p>
+          <p class="modal-subtext">
+            The internal views for <strong>{{ modalDash.name }}</strong> will be deployed in the
+            next development phase directly from Figma design assets.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" (click)="closePreviewModal()">
+            Understood
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- Profile Edit Modal -->
-  <div class="profile-modal-backdrop" *ngIf="showProfile" (click)="closeProfile($event)">
-    <div class="profile-modal-panel" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeProfileByKey()"
-         *ngIf="authService.currentUser() as user">
-
-      <!-- Avatar upload -->
-      <div class="profile-avatar-section">
-        <div class="profile-avatar-wrap">
-          <img *ngIf="profileForm.avatar" [src]="profileForm.avatar"
-               class="profile-avatar-img" alt="Profile photo"/>
-          <div *ngIf="!profileForm.avatar" class="profile-avatar-placeholder">
-            {{ initials(profileForm.name || user.name) }}
-          </div>
-          <label class="profile-avatar-upload" title="Change photo">
-            <input type="file" accept="image/*" hidden (change)="onAvatarPicked($event)"/>
-            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
-              <path d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 
+  @if (showProfile) {
+    <div class="profile-modal-backdrop" (click)="closeProfile($event)">
+      @if (authService.currentUser(); as user) {
+        <div
+          class="profile-modal-panel"
+          (click)="$event.stopPropagation()"
+          appDialog
+          (dialogClose)="closeProfileByKey()"
+        >
+          <!-- Avatar upload -->
+          <div class="profile-avatar-section">
+            <div class="profile-avatar-wrap">
+              @if (profileForm.avatar) {
+                <img [src]="profileForm.avatar" class="profile-avatar-img" alt="Profile photo" />
+              }
+              @if (!profileForm.avatar) {
+                <div class="profile-avatar-placeholder">
+                  {{ initials(profileForm.name || user.name) }}
+                </div>
+              }
+              <label class="profile-avatar-upload" title="Change photo">
+                <input type="file" accept="image/*" hidden (change)="onAvatarPicked($event)" />
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+                  <path
+                    d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 
                 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 
                 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 
-                015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z"/>
-            </svg>
-          </label>
+                015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z"
+                  />
+                </svg>
+              </label>
+            </div>
+            <p class="profile-avatar-hint">Click photo to change</p>
+          </div>
+          <h2 class="profile-modal-title">Edit Profile</h2>
+          <!-- Read-only -->
+          <div class="profile-field">
+            <label class="profile-label">Email</label>
+            <div class="profile-readonly">{{ user.email }}</div>
+          </div>
+          <!-- Editable -->
+          <div class="profile-field">
+            <label class="profile-label" for="pf-name">Full Name</label>
+            <input
+              id="pf-name"
+              type="text"
+              class="profile-input"
+              [(ngModel)]="profileForm.name"
+              placeholder="Your full name"
+            />
+          </div>
+          <div class="profile-field">
+            <label class="profile-label" for="pf-phone">Phone Number</label>
+            <input
+              id="pf-phone"
+              type="tel"
+              class="profile-input"
+              [(ngModel)]="profileForm.phone"
+              placeholder="+639xxxxxxxxx"
+            />
+          </div>
+          @if (profileError) {
+            <p class="profile-error">{{ profileError }}</p>
+          }
+          <div class="profile-modal-footer">
+            <button type="button" class="profile-btn-cancel" (click)="showProfile = false">
+              CANCEL
+            </button>
+            <button type="button" class="profile-btn-save" (click)="saveProfile()">
+              SAVE CHANGES
+            </button>
+          </div>
         </div>
-        <p class="profile-avatar-hint">Click photo to change</p>
-      </div>
-
-      <h2 class="profile-modal-title">Edit Profile</h2>
-
-      <!-- Read-only -->
-      <div class="profile-field">
-        <label class="profile-label">Email</label>
-        <div class="profile-readonly">{{ user.email }}</div>
-      </div>
-
-      <!-- Editable -->
-      <div class="profile-field">
-        <label class="profile-label" for="pf-name">Full Name</label>
-        <input id="pf-name" type="text" class="profile-input"
-               [(ngModel)]="profileForm.name" placeholder="Your full name"/>
-      </div>
-      <div class="profile-field">
-        <label class="profile-label" for="pf-phone">Phone Number</label>
-        <input id="pf-phone" type="tel" class="profile-input"
-               [(ngModel)]="profileForm.phone" placeholder="+639xxxxxxxxx"/>
-      </div>
-
-      <p class="profile-error" *ngIf="profileError">{{ profileError }}</p>
-
-      <div class="profile-modal-footer">
-        <button type="button" class="profile-btn-cancel"
-                (click)="showProfile = false">CANCEL</button>
-        <button type="button" class="profile-btn-save"
-                (click)="saveProfile()">SAVE CHANGES</button>
-      </div>
+      }
     </div>
-  </div>
+  }
 </div>

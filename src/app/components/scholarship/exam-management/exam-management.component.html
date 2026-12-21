@@ -1,17 +1,15 @@
 <div class="exam-management-container animate-fade-in">
-
   <!-- ============================================================ -->
   <!-- 1. MAIN EXAMS LIST VIEW                                      -->
   <!-- ============================================================ -->
-  <ng-container *ngIf="viewMode() === 'list'">
+  @if (viewMode() === 'list') {
     <!-- 4 KPI Stat Cards -->
     <div class="counter-cards-grid counter-cards-grid--4">
-      <app-stat-card title="Total Exam Takers" [value]="totalExamTakers()"></app-stat-card>
-      <app-stat-card title="No. of Batches"    [value]="totalBatches()"></app-stat-card>
-      <app-stat-card title="Passed"            [value]="totalPassed()"></app-stat-card>
-      <app-stat-card title="Failed"            [value]="totalFailed()"></app-stat-card>
+      <app-stat-card title="Total Exam Takers" [value]="totalExamTakers()" [loading]="loadingExams() && examSchedules().length === 0"></app-stat-card>
+      <app-stat-card title="Exams Scheduled" [value]="totalExams()" [loading]="loadingExams() && examSchedules().length === 0"></app-stat-card>
+      <app-stat-card title="Passed" [value]="totalPassed()" [loading]="loadingExams() && examSchedules().length === 0"></app-stat-card>
+      <app-stat-card title="Failed" [value]="totalFailed()" [loading]="loadingExams() && examSchedules().length === 0"></app-stat-card>
     </div>
-
     <!-- Toolbar Filters & Schedule Button -->
     <div class="filter-toolbar">
       <div class="search-input-wrapper">
@@ -20,28 +18,56 @@
           class="search-input"
           placeholder="Search exam, venue..."
           [value]="searchQuery()"
-          (input)="searchQuery.set($any($event.target).value)" aria-label="Search exams" />
-        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          (input)="searchQuery.set($any($event.target).value)"
+          aria-label="Search exams"
+        />
+        <svg
+          class="search-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </div>
-
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterExam()"
-          (change)="filterExam.set($any($event.target).value)" aria-label="All Exams">
+          (change)="filterExam.set($any($event.target).value)"
+          aria-label="All Exams"
+        >
           <option value="All Exams">All Exams</option>
-          <option *ngFor="let ex of examSchedules()" [value]="ex.examName">{{ ex.examName }}</option>
+          @for (ex of examSchedules(); track ex) {
+            <option [value]="ex.examName">{{ ex.examName }}</option>
+          }
         </select>
-        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg
+          class="select-chevron"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </div>
-
       <div class="date-filter-wrapper">
-        <svg class="date-filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg
+          class="date-filter-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
           <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -52,30 +78,39 @@
           class="date-filter-input"
           [value]="filterDate()"
           (change)="filterDate.set($any($event.target).value)"
-          title="Filter by date scheduled" aria-label="Filter by date scheduled" />
+          title="Filter by date scheduled"
+          aria-label="Filter by date scheduled"
+        />
       </div>
-
       <div class="dropdown-wrapper">
         <select
           class="filter-select"
           [value]="filterStatus()"
-          (change)="filterStatus.set($any($event.target).value)" aria-label="Status">
+          (change)="filterStatus.set($any($event.target).value)"
+          aria-label="Status"
+        >
           <option value="All Status">All Status</option>
           <option value="Upcoming">Upcoming</option>
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
           <option value="Uploaded">Uploaded</option>
         </select>
-        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg
+          class="select-chevron"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </div>
-
-      <button type="button" class="btn-teal-primary" (click)="openScheduleExam()">
+      <button *appCanWrite type="button" class="btn-teal-primary" (click)="openScheduleExam()">
         <span class="plus-icon">+</span> Schedule Exam
       </button>
     </div>
-
     <!-- Main Exams Table Card -->
     <div class="table-card">
       <div class="table-responsive">
@@ -84,8 +119,9 @@
             <tr>
               <th scope="col">Exam Name</th>
               <th scope="col">Date Scheduled</th>
+              <th scope="col">Time</th>
               <th scope="col">Venue</th>
-              <th scope="col">No. of Batches</th>
+              <th scope="col">Rooms</th>
               <th scope="col">Assigned</th>
               <th scope="col">Attendance</th>
               <th scope="col">Results</th>
@@ -93,57 +129,102 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let exam of pagedExams()" (click)="openExamDetail(exam)" (keydown.enter)="$event.target === $event.currentTarget && openExamDetail(exam)" tabindex="0" class="clickable-row">
-              <td class="font-bold cell-dark">{{ exam.examName }}</td>
-              <td>{{ exam.dateScheduled }}</td>
-              <td>{{ exam.venue }}</td>
-              <td>{{ exam.batchesCount }}</td>
-              <td>{{ exam.assignedApplicants }}</td>
-              <td>{{ exam.presentAttendance }} Present</td>
-              <td>
-                <span class="results-text">{{ exam.resultsStatus }}</span>
-              </td>
-              <td class="text-center" (click)="$event.stopPropagation()">
-                <div class="action-btn-group">
-                  <button type="button" class="btn-pill-teal" (click)="openExamDetail(exam)">Batches</button>
-                  <button type="button" class="icon-btn" (click)="openExamView(exam, $event)" title="View details" [attr.aria-label]="'View ' + exam.examName">
-                    <app-icon name="eye"></app-icon>
-                  </button>
-                </div>
-              </td>
-            </tr>
-
-            <tr *ngIf="loadingExams() && examSchedules().length === 0 && !examsError()">
-              <td colspan="8"><app-skeleton [rows]="4" [cols]="6"></app-skeleton></td>
-            </tr>
-            <tr *ngIf="examsError() && !loadingExams()">
-              <td colspan="8"><app-error-state title="Couldn't load exams" [message]="examsError()!" (retry)="loadExams()"></app-error-state></td>
-            </tr>
-            <tr *ngIf="!loadingExams() && !examsError() && filteredExams().length === 0">
-              <td colspan="8">
-                <app-empty-state *ngIf="examSchedules().length === 0" icon="calendar" title="No exam schedules yet" description="Schedule the first exam, then add batches and assign applicants to them.">
-                  <button type="button" class="btn-teal-primary" (click)="openScheduleExam()">+ Schedule Exam</button>
-                </app-empty-state>
-                <app-empty-state *ngIf="examSchedules().length > 0" icon="search" title="No exams match your filters" description="Try a different search, or clear the filters.">
-                  <button type="button" class="btn-secondary" (click)="clearSearch()">Clear filters</button>
-                </app-empty-state>
-              </td>
-            </tr>
+            @for (exam of pagedExams(); track exam) {
+              <tr
+                (click)="openExamDetail(exam)"
+                (keydown.enter)="$event.target === $event.currentTarget && openExamDetail(exam)"
+                tabindex="0"
+                class="clickable-row"
+              >
+                <td class="font-bold cell-dark">{{ exam.examName }}</td>
+                <td>{{ exam.dateScheduled }}</td>
+                <td>{{ exam.timeOfExam }}</td>
+                <td>{{ exam.venue }}</td>
+                <td>{{ exam.roomsCount }}</td>
+                <td>{{ exam.assignedApplicants }}</td>
+                <td>{{ exam.presentAttendance }} Present</td>
+                <td>
+                  <span class="results-text">{{ exam.resultsStatus }}</span>
+                </td>
+                <td class="text-center" (click)="$event.stopPropagation()">
+                  <div class="action-btn-group">
+                    <button type="button" class="btn-pill-teal" (click)="openExamDetail(exam)">
+                      Applicants
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      (click)="openExamView(exam, $event)"
+                      title="View details"
+                      [attr.aria-label]="'View ' + exam.examName"
+                    >
+                      <app-icon name="eye"></app-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (loadingExams() && examSchedules().length === 0 && !examsError()) {
+              <tr>
+                <td colspan="9"><app-skeleton [rows]="4" [cols]="6"></app-skeleton></td>
+              </tr>
+            }
+            @if (examsError() && !loadingExams()) {
+              <tr>
+                <td colspan="9">
+                  <app-error-state
+                    title="Couldn't load exams"
+                    [message]="examsError()!"
+                    (retry)="loadExams()"
+                  ></app-error-state>
+                </td>
+              </tr>
+            }
+            @if (!loadingExams() && !examsError() && filteredExams().length === 0) {
+              <tr>
+                <td colspan="9">
+                  @if (examSchedules().length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No exam schedules yet"
+                      description="Schedule the first exam, then assign applicants and a room to it."
+                    >
+                      <button *appCanWrite type="button" class="btn-teal-primary" (click)="openScheduleExam()">
+                        + Schedule Exam
+                      </button>
+                    </app-empty-state>
+                  }
+                  @if (examSchedules().length > 0) {
+                    <app-empty-state
+                      icon="search"
+                      title="No exams match your filters"
+                      description="Try a different search, or clear the filters."
+                    >
+                      <button type="button" class="btn-secondary" (click)="clearSearch()">
+                        Clear filters
+                      </button>
+                    </app-empty-state>
+                  }
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
-
       <!-- Pagination Footer -->
-      <app-pagination [total]="filteredExams().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
+      <app-pagination
+        [total]="filteredExams().length"
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        (pageChange)="setPage($event)"
+      ></app-pagination>
     </div>
-  </ng-container>
+  }
 
   <!-- ============================================================ -->
-  <!-- 2. EXAM DETAIL / BATCHES DRILL-DOWN VIEW                     -->
+  <!-- 2. EXAM DETAIL: APPLICANTS + ROOMS                           -->
   <!-- ============================================================ -->
-  <ng-container *ngIf="viewMode() === 'detail'">
-
-    <!-- Exam Overview Card -->
+  @if (viewMode() === 'detail') {
     <div class="exam-detail-header-card">
       <div class="detail-info-left">
         <h2 class="exam-header-name">{{ selectedExam()?.examName | uppercase }}</h2>
@@ -153,12 +234,16 @@
             <span class="meta-value">{{ selectedExam()?.dateScheduled }}</span>
           </div>
           <div class="meta-item">
+            <span class="meta-label">Time</span>
+            <span class="meta-value">{{ selectedExam()?.timeOfExam }}</span>
+          </div>
+          <div class="meta-item">
             <span class="meta-label">Venue</span>
             <span class="meta-value">{{ selectedExam()?.venue }}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Total Assigned</span>
-            <span class="meta-value">{{ selectedExam()?.assignedApplicants }} Applicants</span>
+            <span class="meta-value">{{ selectedExam()?.assignedApplicants }} Applicant{{ selectedExam()?.assignedApplicants === 1 ? '' : 's' }}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Passing Score</span>
@@ -166,407 +251,461 @@
           </div>
         </div>
       </div>
-
       <div class="detail-actions-right">
-        <button type="button" class="btn-teal-primary" (click)="openAddBatch()">
-          <span class="plus-icon">+</span> Create Exam Batch
+        <button type="button" class="btn-pill-gray" (click)="backToExamList()">Back</button>
+        <button *appCanWrite type="button" class="btn-pill-gray" [disabled]="selectedAttendeeIds().size === 0" (click)="openAssignRoom()">
+          Assign Room{{ selectedAttendeeIds().size ? ' (' + selectedAttendeeIds().size + ')' : '' }}
+        </button>
+        <button *appCanWrite type="button" class="btn-pill-teal" [disabled]="attendees().length === 0" (click)="openResults()">
+          Results
+        </button>
+        <button *appCanWrite type="button" class="btn-teal-primary" (click)="openAssignApplicants()">
+          <span class="plus-icon">+</span> Assign Applicants
         </button>
       </div>
     </div>
-
-    <!-- Exam Batches Table -->
+    <div class="filter-toolbar">
+      <div class="search-input-wrapper">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search name or school..."
+          [value]="attendeeSearch()"
+          (input)="attendeeSearch.set($any($event.target).value)"
+          aria-label="Search assigned applicants"
+        />
+      </div>
+      <div class="dropdown-wrapper">
+        <select
+          class="filter-select"
+          [value]="roomFilter()"
+          (change)="roomFilter.set($any($event.target).value)"
+          aria-label="Filter by room"
+        >
+          <option value="">All Rooms</option>
+          @for (r of roomOptions(); track r.room) {
+            <option [value]="r.room">{{ r.room }} ({{ r.count }})</option>
+          }
+        </select>
+      </div>
+    </div>
     <div class="table-card">
       <div class="table-responsive">
         <table class="meap-table">
           <thead>
             <tr>
-              <th scope="col">Exam Batch</th>
-              <th scope="col">Date Scheduled</th>
-              <th scope="col">Time</th>
-              <th scope="col">Venue</th>
-              <th scope="col">Assigned</th>
-              <th scope="col">Present</th>
-              <th scope="col">Status</th>
+              <th scope="col">
+                <input type="checkbox" aria-label="Select all shown" [checked]="allShownSelected()" (change)="toggleSelectAllAttendees()" />
+              </th>
+              <th scope="col">Applicant</th>
+              <th scope="col">School</th>
+              <th scope="col">Barangay</th>
+              <th scope="col">Room</th>
+              <th scope="col">Attendance</th>
+              <th scope="col">Score</th>
+              <th scope="col">Remarks</th>
               <th scope="col" class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let b of pagedBatchCards()">
-              <td class="font-bold cell-dark">{{ b.batch.batchName }}</td>
-              <td>{{ b.batch.dateScheduled }}</td>
-              <td>{{ b.batch.timeOfExam }}</td>
-              <td>{{ b.batch.venue }}</td>
-              <td>{{ b.batch.assignedCount }}</td>
-              <td>{{ b.batch.presentCount }}</td>
-              <td><app-badge [label]="b.batch.status"></app-badge></td>
-              <td class="text-center row-actions-full">
-                <div class="action-btn-group">
-                  <button type="button" class="btn-pill-teal" (click)="openAssignApplicants(b.batch)">Assign</button>
-                  <button type="button" class="btn-pill-teal" (click)="openBatchResults(b.batch)">Results</button>
-                  <button type="button" class="icon-btn" (click)="openBatchView(b.batch, $event)" title="View details" [attr.aria-label]="'View ' + b.batch.batchName">
-                    <app-icon name="eye"></app-icon>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="loadingBatches() && examBatches().length === 0">
-              <td colspan="8"><app-skeleton [rows]="3" [cols]="6"></app-skeleton></td>
-            </tr>
-            <tr *ngIf="batchesError() && !loadingBatches()">
-              <td colspan="8"><app-error-state title="Couldn't load batches" [message]="batchesError()!" (retry)="loadBatches(selectedExam()!.id)"></app-error-state></td>
-            </tr>
-            <tr *ngIf="!loadingBatches() && !batchesError() && examBatches().length === 0">
-              <td colspan="8">
-                <app-empty-state icon="users" title="No exam batches yet" description="Create a batch, then assign eligible applicants to it.">
-                  <button type="button" class="btn-teal-primary" (click)="openAddBatch()">+ Create Exam Batch</button>
-                </app-empty-state>
-              </td>
-            </tr>
+            @for (a of pagedAttendees(); track a.id) {
+              <tr>
+                <td>
+                  <input type="checkbox" [attr.aria-label]="'Select ' + a.applicantName" [checked]="isAttendeeSelected(a.id)" (change)="toggleAttendeeSelection(a.id)" />
+                </td>
+                <td class="font-bold cell-dark">{{ a.applicantName }}</td>
+                <td>{{ a.school }}</td>
+                <td>{{ a.barangay }}</td>
+                <td>{{ a.room }}</td>
+                <td>{{ a.status }}</td>
+                <td>{{ a.score ?? '—' }}</td>
+                <td><app-badge [label]="a.remarks"></app-badge></td>
+                <td class="text-center">
+                  @if (isAttendeeLocked(a)) {
+                    <span class="assigned-locked" title="Results were already saved for this person">Locked</span>
+                  } @else {
+                    <button *appCanWrite type="button" class="btn-remove-assigned" [disabled]="saving()" (click)="removeAttendee(a)">Remove</button>
+                  }
+                </td>
+              </tr>
+            }
+            @if (loadingAttendees() && attendees().length === 0) {
+              <tr><td colspan="9"><app-skeleton [rows]="3" [cols]="6"></app-skeleton></td></tr>
+            }
+            @if (attendeesError() && !loadingAttendees()) {
+              <tr>
+                <td colspan="9">
+                  <app-error-state title="Couldn't load applicants" [message]="attendeesError()!" (retry)="loadAttendees(selectedExam()!.id)"></app-error-state>
+                </td>
+              </tr>
+            }
+            @if (!loadingAttendees() && !attendeesError() && attendees().length === 0) {
+              <tr>
+                <td colspan="9">
+                  <app-empty-state icon="users" title="Nobody assigned yet" description="Assign eligible applicants to this exam and give them a room.">
+                    <button *appCanWrite type="button" class="btn-teal-primary" (click)="openAssignApplicants()">+ Assign Applicants</button>
+                  </app-empty-state>
+                </td>
+              </tr>
+            }
+            @if (!loadingAttendees() && attendees().length > 0 && filteredAttendees().length === 0) {
+              <tr><td colspan="9"><div class="no-applicants-found">No applicants match your search.</div></td></tr>
+            }
           </tbody>
         </table>
       </div>
-      <app-pagination [total]="examBatches().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
+      <app-pagination [total]="filteredAttendees().length" [page]="currentPage()" [pageSize]="pageSize" (pageChange)="setPage($event)"></app-pagination>
     </div>
-  </ng-container>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: SCHEDULE EXAM                                         -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isScheduleModalOpen()" (click)="closeScheduleExam()">
-    <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeScheduleExam()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">{{ editingExam() ? 'Edit Exam' : 'Schedule Exam' }}</h2>
-        <p class="modal-sub-title">{{ editingExam() ? 'Update this exam\'s details' : 'Set up a new qualifying exam for scholars' }}</p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <form [formGroup]="scheduleExamForm" (ngSubmit)="submitScheduleExam()">
-        <div class="modal-form-body">
-          <!-- Row 1: Exam Name & Date Scheduled -->
-          <div class="form-grid-two">
-            <div class="form-group">
-              <label class="input-label" for="fld-8">Exam Name</label>
-              <input
-                type="text"
-                formControlName="examName"
-                class="rounded-input"
-                placeholder="e.g. Exam SY 2026-2027" id="fld-8" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label">Date Scheduled</label>
-              <div class="input-with-icon">
+  @if (isScheduleModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeScheduleExam()">
+      <div
+        class="custom-modal-dialog schedule-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeScheduleExam()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">{{ editingExam() ? 'Edit Exam' : 'Schedule Exam' }}</h2>
+          <p class="modal-sub-title">
+            {{
+              editingExam()
+                ? "Update this exam's details"
+                : 'Set up a new qualifying exam for scholars'
+            }}
+          </p>
+        </div>
+        <div class="modal-divider"></div>
+        <form [formGroup]="scheduleExamForm" (ngSubmit)="submitScheduleExam()">
+          <div class="modal-form-body">
+            <!-- Row 1: Exam Name & Date Scheduled -->
+            <div class="form-grid-two">
+              <div class="form-group">
+                <label class="input-label" for="fld-8">Exam Name</label>
                 <input
-                  type="date"
-                  formControlName="dateScheduled"
-                  class="rounded-input date-input"
+                  type="text"
+                  formControlName="examName"
+                  class="rounded-input"
+                  placeholder="e.g. Exam SY 2026-2027"
+                  id="fld-8"
                 />
+                <app-field-error [control]="scheduleExamForm.controls.examName" />
+              </div>
+              <div class="form-group">
+                <label class="input-label">Date Scheduled</label>
+                <div class="input-with-icon">
+                  <input
+                    type="date"
+                    formControlName="dateScheduled"
+                    class="rounded-input date-input"
+                  />
+                  <app-field-error [control]="scheduleExamForm.controls.dateScheduled" />
+                </div>
+              </div>
+            </div>
+            <!-- Row 2: Time & Venue -->
+            <div class="form-grid-two">
+              <div class="form-group">
+                <label class="input-label" for="fld-8t">Time of Exam</label>
+                <input type="time" formControlName="timeOfExam" class="rounded-input" id="fld-8t" />
+                <app-field-error [control]="scheduleExamForm.controls.timeOfExam" />
+              </div>
+              <div class="form-group">
+                <label class="input-label" for="fld-9">Venue</label>
+                <input
+                  type="text"
+                  formControlName="venue"
+                  class="rounded-input"
+                  placeholder="e.g. Bulwagan ng Victoria"
+                  id="fld-9"
+                />
+                <app-field-error [control]="scheduleExamForm.controls.venue" />
+              </div>
+            </div>
+            <div class="form-grid-two">
+              <div class="form-group">
+                <label class="input-label" for="fld-10">Passing score</label>
+                <input
+                  type="number"
+                  formControlName="passingScore"
+                  min="1"
+                  max="100"
+                  class="rounded-input"
+                  placeholder="75"
+                  id="fld-10"
+                />
+                <app-field-error [control]="scheduleExamForm.controls.passingScore" />
               </div>
             </div>
           </div>
-
-          <!-- Row 2: Venue & Status -->
-          <div class="form-grid-two">
-            <div class="form-group">
-              <label class="input-label" for="fld-9">Venue</label>
-              <input
-                type="text"
-                formControlName="venue"
-                class="rounded-input"
-                placeholder="e.g. Bulwagan ng Victoria" id="fld-9" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-10">Passing score</label>
-              <input type="number" formControlName="passingScore" min="1" max="100" class="rounded-input" placeholder="75" id="fld-10" />
-            </div>
+          <div class="modal-divider"></div>
+          <div class="modal-actions-footer">
+            <button type="button" class="btn-pill-gray" (click)="closeScheduleExam()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn-pill-teal-lg"
+              [appBusy]="saving()"
+              [disabled]="saving()"
+            >
+              {{ editingExam() ? 'Save Changes' : 'Schedule Exam' }}
+            </button>
           </div>
-        </div>
-
-        <div class="modal-divider"></div>
-
-        <div class="modal-actions-footer">
-          <button type="button" class="btn-pill-gray" (click)="closeScheduleExam()">
-            Cancel
-          </button>
-          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            {{ editingExam() ? 'Save Changes' : 'Schedule Exam' }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ============================================================ -->
-  <!-- MODAL: ADD BATCH                                             -->
-  <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isAddBatchModalOpen()" (click)="closeAddBatch()">
-    <div class="custom-modal-dialog add-batch-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAddBatch()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">{{ editingBatch() ? 'Edit Exam Batch' : 'Add Exam Batch' }}</h2>
-        <p class="modal-sub-title">{{ editingBatch() ? 'Update this batch under' : 'Add a new exam batch under' }} &ldquo;{{ selectedExam()?.examName }}&rdquo;</p>
+        </form>
       </div>
-
-      <div class="modal-divider"></div>
-
-      <form [formGroup]="addBatchForm" (ngSubmit)="submitAddBatch()">
-        <div class="modal-form-body">
-          <!-- Row 1: Batch Name, Date Scheduled, Time of Exam (3 Columns) -->
-          <div class="form-grid-three">
-            <div class="form-group">
-              <label class="input-label" for="fld-11">Batch Name</label>
-              <input
-                type="text"
-                formControlName="batchName"
-                class="rounded-input"
-                placeholder="e.g. Batch 3" id="fld-11" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-12">Date Scheduled</label>
-              <input
-                type="date"
-                formControlName="dateScheduled"
-                class="rounded-input" id="fld-12" />
-            </div>
-
-            <div class="form-group">
-              <label class="input-label" for="fld-13">Time of Exam</label>
-              <input
-                type="time"
-                formControlName="timeOfExam"
-                class="rounded-input" id="fld-13" />
-            </div>
-          </div>
-
-          <!-- Row 2: Venue (Full Width) -->
-          <div class="form-group">
-            <label class="input-label" for="fld-14">Venue</label>
-            <input
-              type="text"
-              formControlName="venue"
-              class="rounded-input full-width"
-              placeholder="e.g. Bulwagan ng Victoria" id="fld-14" />
-          </div>
-        </div>
-
-        <div class="modal-divider"></div>
-
-        <div class="modal-actions-footer">
-          <button type="button" class="btn-pill-gray" (click)="closeAddBatch()">
-            Cancel
-          </button>
-          <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">
-            {{ editingBatch() ? 'Save Changes' : 'Add Batch' }}
-          </button>
-        </div>
-      </form>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: ASSIGN APPLICANTS                                     -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isAssignModalOpen()" (click)="closeAssignApplicants()">
-    <div class="custom-modal-dialog assign-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAssignApplicants()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">Assign Applicants</h2>
-        <p class="modal-sub-title">
-          Select eligible applicants to add to &ldquo;{{ selectedBatch()?.batchName }}&rdquo;
-        </p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-form-body">
-        <!-- Search bar with icon -->
-        <div class="assign-search-wrapper">
-          <input
-            type="text"
-            class="assign-search-input"
-            placeholder="Search eligible applicants ..."
-            [value]="assignSearchQuery()"
-            (input)="assignSearchQuery.set($any($event.target).value)" aria-label="Search eligible applicants" />
-          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
+  @if (isAssignModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeAssignApplicants()">
+      <div
+        class="custom-modal-dialog assign-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeAssignApplicants()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">Assign Applicants</h2>
+          <p class="modal-sub-title">
+            Pick eligible applicants and the room they will take the exam in
+          </p>
         </div>
-
-        <!-- Select All row -->
-        <!-- Pick a whole application batch instead of ticking applicants one by one -->
-        <div class="assign-batch-row">
-          <label class="assign-batch-label" for="assign-batch-filter">Application batch</label>
-          <select
-            class="filter-select"
-            id="assign-batch-filter"
-            [value]="assignApplicationBatch()"
-            (change)="assignApplicationBatch.set($any($event.target).value)"
-          >
-            <option value="">All batches ({{ eligibleApplicants().length }})</option>
-            <option *ngFor="let b of eligibleBatchOptions()" [value]="b.id">{{ b.name }} ({{ b.count }})</option>
-          </select>
-        </div>
-        <p class="assign-hint">Choose a batch, then press <strong>Toggle All</strong> to select everyone in it at once.</p>
-
-        <div class="select-all-row" (click)="toggleSelectAllApplicants()">
-          <span class="selected-count-badge">
-            {{ selectedApplicantIds().size }} selected of {{ filteredEligibleApplicants().length }}
-          </span>
-          <span class="toggle-all-link">Toggle All</span>
-        </div>
-
-        <!-- Applicants Boxed List -->
-        <div class="applicants-selection-box">
-          <div
-            *ngFor="let applicant of filteredEligibleApplicants()"
-            class="applicant-check-row"
-            [class.selected]="isApplicantSelected(applicant.id)"
-            (click)="toggleApplicantSelection(applicant.id)"
-          >
-            <div class="custom-checkbox" [class.checked]="isApplicantSelected(applicant.id)">
-              <svg *ngIf="isApplicantSelected(applicant.id)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </div>
-
-            <div class="applicant-meta-text">
-              <span class="applicant-primary-name">{{ applicant.name }}</span>
-              <span class="applicant-secondary-info">{{ applicant.school }} | Barangay {{ applicant.barangay }} | {{ applicant.batchName }}</span>
-            </div>
+        <div class="modal-divider"></div>
+        <div class="modal-form-body">
+          <!-- Search bar with icon -->
+          <div class="assign-search-wrapper">
+            <input
+              type="text"
+              class="assign-search-input"
+              placeholder="Search eligible applicants ..."
+              [value]="assignSearchQuery()"
+              (input)="assignSearchQuery.set($any($event.target).value)"
+              aria-label="Search eligible applicants"
+            />
+            <svg
+              class="search-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
           </div>
-
-          <div *ngIf="filteredEligibleApplicants().length === 0" class="no-applicants-found">
-            No eligible applicants left. Approve applicants in the Application tab first.
+          <!-- Select All row -->
+          <div class="select-all-row" (click)="toggleSelectAllApplicants()">
+            <span class="selected-count-badge">
+              {{ selectedApplicantIds().size }} selected of
+              {{ filteredEligibleApplicants().length }}
+            </span>
+            <span class="toggle-all-link">Toggle All</span>
           </div>
-        </div>
-
-        <!-- Already in this batch: remove someone who was assigned by mistake -->
-        <div class="assigned-section">
-          <div class="assigned-title">Already in this batch ({{ assignedAttendees().length }})</div>
-          <div class="assigned-box">
-            <div class="assigned-row" *ngFor="let att of assignedAttendees()">
-              <div class="assigned-meta">
-                <span class="assigned-name">{{ att.applicantName }}</span>
-                <span class="assigned-info">{{ att.school }} | Barangay {{ att.barangay }} | {{ att.applicantBatchName }}</span>
+          <!-- Applicants Boxed List -->
+          <div class="applicants-selection-box">
+            @for (applicant of filteredEligibleApplicants(); track applicant) {
+              <div
+                class="applicant-check-row"
+                [class.selected]="isApplicantSelected(applicant.id)"
+                (click)="toggleApplicantSelection(applicant.id)"
+              >
+                <div class="custom-checkbox" [class.checked]="isApplicantSelected(applicant.id)">
+                  @if (isApplicantSelected(applicant.id)) {
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-width="3"
+                    >
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  }
+                </div>
+                <div class="applicant-meta-text">
+                  <span class="applicant-primary-name">{{ applicant.name }}</span>
+                  <span class="applicant-secondary-info"
+                    >{{ applicant.school }} | Barangay {{ applicant.barangay }}</span
+                  >
+                </div>
               </div>
-              <span class="assigned-locked" *ngIf="isAttendeeLocked(att)" title="Results or files were already saved for this person">Locked</span>
-              <button type="button" class="btn-remove-assigned" *ngIf="!(isAttendeeLocked(att))" [disabled]="saving()" (click)="removeAssigned(att)">Remove</button>
-            </div>
-            <div class="assigned-empty" *ngIf="assignedAttendees().length === 0">Nobody is assigned to this batch yet.</div>
+            }
+            @if (filteredEligibleApplicants().length === 0) {
+              <div class="no-applicants-found">
+                No eligible applicants left. Approve applicants in the Application tab first.
+              </div>
+            }
           </div>
+          <form [formGroup]="roomForm" class="form-group" (submit)="$event.preventDefault()">
+            <label class="input-label" for="fld-room-a">Room</label>
+            <input type="text" formControlName="room" class="rounded-input full-width" placeholder="e.g. Room 101" id="fld-room-a" />
+            <app-field-error [control]="roomForm.controls.room" />
+          </form>
         </div>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-actions-footer">
-        <button type="button" class="btn-pill-gray" (click)="closeAssignApplicants()">
-          Cancel
-        </button>
-        <button
-          type="button"
-          class="btn-pill-teal-lg"
-          [appBusy]="saving()"
-          [disabled]="selectedApplicantIds().size === 0 || saving()"
-          (click)="submitAssignApplicants()"
-        >
-          Assign {{ selectedApplicantIds().size }} Applicants
-        </button>
+        <div class="modal-divider"></div>
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeAssignApplicants()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-pill-teal-lg"
+            [appBusy]="saving()"
+            [disabled]="selectedApplicantIds().size === 0 || saving()"
+            (click)="submitAssignApplicants()"
+          >
+            Assign {{ selectedApplicantIds().size }} Applicant{{ selectedApplicantIds().size === 1 ? '' : 's' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
   <!-- MODAL: BATCH RESULTS & ATTENDANCE                            -->
   <!-- ============================================================ -->
-  <div class="custom-modal-backdrop" *ngIf="isResultsModalOpen()" (click)="closeBatchResults()">
-    <div class="custom-modal-dialog results-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeBatchResults()">
-      <div class="modal-top-header">
-        <h2 class="modal-main-title">Batch Results &amp; Attendance</h2>
-        <p class="modal-sub-title">
-          Manage attendance and test scores for &ldquo;{{ selectedBatch()?.batchName }}&rdquo;
-        </p>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-form-body">
-        <div class="results-toolbar">
-          <div class="results-summary">
-            Passing score <strong>{{ selectedExam()?.passingScore }}</strong> ·
-            {{ resultsSummary().present }} of {{ resultsSummary().total }} present ·
-            <span class="pass">{{ resultsSummary().passed }} passed</span> ·
-            <span class="fail">{{ resultsSummary().failed }} failed</span>
-          </div>
-          <app-progress
-            class="results-progress"
-            label="Scores recorded"
-            [value]="resultsSummary().recorded"
-            [max]="resultsSummary().present"
-            [compact]="true"
-          ></app-progress>
-          <div class="results-tools">
-            <input
-              type="text"
-              class="assign-search-input results-search"
-              placeholder="Search name or school ..."
-              [value]="attendeeSearch()"
-              (input)="attendeeSearch.set($any($event.target).value)" aria-label="Search name or school" />
-            <button type="button" class="btn-pill-gray" (click)="markAllPresent()">Mark all present</button>
-          </div>
+  @if (isResultsModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeResults()">
+      <div
+        class="custom-modal-dialog results-modal"
+        (click)="$event.stopPropagation()"
+        appDialog
+        (dialogClose)="closeResults()"
+      >
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">Results &amp; Attendance</h2>
+          <p class="modal-sub-title">
+            Manage attendance and test scores for &ldquo;{{ selectedExam()?.examName }}&rdquo;
+          </p>
         </div>
-
-        <ul class="result-list">
-          <li class="result-row" *ngFor="let att of filteredAttendees()">
-            <div class="result-who">
-              <span class="result-name">{{ att.applicantName }}</span>
-              <span class="result-sub">{{ att.school }} ({{ att.barangay }}) · {{ att.applicantBatchName }}</span>
+        <div class="modal-divider"></div>
+        <div class="modal-form-body">
+          <div class="results-toolbar">
+            <div class="results-summary">
+              Passing score <strong>{{ selectedExam()?.passingScore }}</strong> ·
+              {{ resultsSummary().present }} of {{ resultsSummary().total }} present ·
+              <span class="pass">{{ resultsSummary().passed }} passed</span> ·
+              <span class="fail">{{ resultsSummary().failed }} failed</span>
             </div>
-            <app-badge class="result-remarks" [label]="att.remarks"></app-badge>
-            <div class="result-field result-attendance">
-              <span class="result-label">Attendance</span>
-              <app-toggle-group
-                class="result-toggle"
-                [options]="attendanceToggleOptions"
-                [value]="att.status"
-                (valueChange)="toggleAttendeeStatus(att, $event)"
-              ></app-toggle-group>
-            </div>
-            <div class="result-field result-score">
-              <span class="result-label">Score</span>
+            <app-progress
+              class="results-progress"
+              label="Scores recorded"
+              [value]="resultsSummary().recorded"
+              [max]="resultsSummary().present"
+              [compact]="true"
+            ></app-progress>
+            <div class="results-tools">
               <input
-                type="number"
-                [attr.aria-label]="'Score for ' + att.applicantName"
-                [ngModel]="att.score"
-                (ngModelChange)="onScoreChange(att, $event)"
-                [disabled]="att.status !== 'Present'"
-                min="0"
-                max="100"
-                class="score-number-input"
+                type="text"
+                class="assign-search-input results-search"
+                placeholder="Search name or school ..."
+                [value]="resultSearch()"
+                (input)="resultSearch.set($any($event.target).value)"
+                aria-label="Search name or school"
               />
+              <button type="button" class="btn-pill-gray" (click)="markAllPresent()">
+                Mark all present
+              </button>
             </div>
-          </li>
-          <li class="result-empty" *ngIf="filteredAttendees().length === 0">No applicants match your search.</li>
-        </ul>
-      </div>
-
-      <div class="modal-divider"></div>
-
-      <div class="modal-actions-footer">
-        <button type="button" class="btn-pill-gray" (click)="closeBatchResults()">
-          Cancel
-        </button>
-        <button type="button" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()" (click)="saveBatchResults()">
-          Save Results
-        </button>
+          </div>
+          <ul class="result-list">
+            @for (att of filteredResultAttendees(); track att.id) {
+              <li class="result-row">
+                <div class="result-who">
+                  <span class="result-name">{{ att.applicantName }}</span>
+                  <span class="result-sub"
+                    >{{ att.school }} ({{ att.barangay }}) · {{ att.room }}</span
+                  >
+                </div>
+                <app-badge class="result-remarks" [label]="att.remarks"></app-badge>
+                <div class="result-field result-attendance">
+                  <span class="result-label">Attendance</span>
+                  <app-toggle-group
+                    class="result-toggle"
+                    [options]="attendanceToggleOptions"
+                    [value]="att.status"
+                    (valueChange)="toggleAttendeeStatus(att, $event)"
+                  ></app-toggle-group>
+                </div>
+                <div class="result-field result-score">
+                  <span class="result-label">Score</span>
+                  <input
+                    type="number"
+                    [attr.aria-label]="'Score for ' + att.applicantName"
+                    [ngModel]="att.score"
+                    (ngModelChange)="onScoreChange(att, $event)"
+                    [disabled]="att.status !== 'Present'"
+                    min="0"
+                    max="100"
+                    class="score-number-input"
+                  />
+                </div>
+              </li>
+            }
+            @if (filteredResultAttendees().length === 0) {
+              <li class="result-empty">No applicants match your search.</li>
+            }
+          </ul>
+        </div>
+        <div class="modal-divider"></div>
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-pill-gray" (click)="closeResults()">Cancel</button>
+          <button
+            type="button"
+            class="btn-pill-teal-lg"
+            [appBusy]="saving()"
+            [disabled]="saving()"
+            (click)="saveResults()"
+          >
+            Save Results
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ============================================================ -->
-  <!-- VIEW DETAILS: EXAM + EXAM BATCH                              -->
+  <!-- MODAL: ASSIGN ROOM (move ticked applicants)                  -->
+  <!-- ============================================================ -->
+  @if (isRoomModalOpen()) {
+    <div class="custom-modal-backdrop" (click)="closeAssignRoom()">
+      <div class="custom-modal-dialog schedule-modal" (click)="$event.stopPropagation()" appDialog (dialogClose)="closeAssignRoom()">
+        <div class="modal-top-header">
+          <h2 class="modal-main-title">Assign Room</h2>
+          <p class="modal-sub-title">Move {{ selectedAttendeeIds().size }} selected applicant{{ selectedAttendeeIds().size === 1 ? '' : 's' }} to a room</p>
+        </div>
+        <div class="modal-divider"></div>
+        <form [formGroup]="roomForm" (ngSubmit)="submitAssignRoom()">
+          <div class="modal-form-body">
+            <div class="form-group">
+              <label class="input-label" for="fld-room-b">Room</label>
+              <input type="text" formControlName="room" class="rounded-input full-width" placeholder="e.g. Room 102" id="fld-room-b" />
+              <app-field-error [control]="roomForm.controls.room" />
+            </div>
+          </div>
+          <div class="modal-divider"></div>
+          <div class="modal-actions-footer">
+            <button type="button" class="btn-pill-gray" (click)="closeAssignRoom()">Cancel</button>
+            <button type="submit" class="btn-pill-teal-lg" [appBusy]="saving()" [disabled]="saving()">Assign Room</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================ -->
+  <!-- VIEW DETAILS: EXAM                                           -->
   <!-- ============================================================ -->
   <app-record-modal
     [isOpen]="!!viewExam()"
@@ -577,20 +716,8 @@
     (edit)="editViewedExam()"
     (remove)="deleteViewedExam()"
   >
-    <button primary type="button" class="btn-primary" (click)="openViewedExamBatches()">View batches</button>
+    <button primary type="button" class="btn-primary" (click)="openViewedExamDetail()">
+      View applicants
+    </button>
   </app-record-modal>
-
-  <app-record-modal
-    [isOpen]="!!viewBatch()"
-    [title]="viewBatch()?.batchName ?? 'Batch'"
-    [subtitle]="'Exam batch under ' + (selectedExam()?.examName ?? 'this exam')"
-    [fields]="viewBatchFields()"
-    (closed)="closeBatchView()"
-    (edit)="editViewedBatch()"
-    (remove)="deleteViewedBatch()"
-  >
-    <button primary type="button" class="btn-secondary" (click)="assignViewedBatch()">Assign</button>
-    <button primary type="button" class="btn-primary" (click)="resultsViewedBatch()">Results</button>
-  </app-record-modal>
-
 </div>

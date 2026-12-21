@@ -131,6 +131,15 @@
   --color-violet: #7c3aed;
   --color-violet-bg: #ede9fe;
 
+
+  /* ---------------- Calendar event colour tags (solid + tint) ---------------- */
+  --ev-teal: #0f9b8e;   --ev-teal-soft: #dff4f1;
+  --ev-blue: #2563eb;   --ev-blue-soft: #dce8fd;
+  --ev-purple: #7c3aed; --ev-purple-soft: #eadffc;
+  --ev-amber: #d97706;  --ev-amber-soft: #fdecc8;
+  --ev-rose: #e11d48;   --ev-rose-soft: #fde0e7;
+  --ev-slate: #64748b;  --ev-slate-soft: #e6eaf0;
+
   /* ---------------- Spacing Scale ---------------- */
   --space-3xs: 0.15rem;
   --space-2xs: 0.25rem;

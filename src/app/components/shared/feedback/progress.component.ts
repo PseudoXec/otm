@@ -1,10 +1,11 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
  * Determinate progress meter for "x of y" things (reviewed applicants, claims
  * released, results recorded…). Pass `value` and `max`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-progress',
   standalone: true,
   template: `
