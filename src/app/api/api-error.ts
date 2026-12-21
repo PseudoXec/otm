@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiError, ApiErrorBody, ApiErrorKind } from '../models/api.models';
+import { ApiError, ApiErrorBody, ApiErrorKind, FieldErrors } from '../models/api.models';
 
 const FALLBACK: Record<ApiErrorKind, string> = {
   validation: 'Please check the highlighted fields.',
@@ -41,11 +41,17 @@ export function toApiError(err: unknown): ApiError {
     const body = (err.error ?? {}) as Partial<ApiErrorBody> & { detail?: string; title?: string; errors?: Record<string, string[]> };
     // ASP.NET answers with ProblemDetails: detail / title, plus errors on validation failures.
     const problem = body.detail || Object.values(body.errors ?? {}).flat().join(' ') || body.title;
+    // ASP.NET names fields in PascalCase ("FirstName"); the forms use camelCase ("firstName").
+    const fromProblem: FieldErrors = {};
+    for (const [k, v] of Object.entries(body.errors ?? {})) {
+      const name = k.replace(/^\$\./, '');
+      fromProblem[name.charAt(0).toLowerCase() + name.slice(1)] = Array.isArray(v) ? v : [String(v)];
+    }
     return {
       kind,
       status: err.status,
       message: (typeof body.message === 'string' && body.message) || problem || FALLBACK[kind],
-      fieldErrors: body.fieldErrors ?? {},
+      fieldErrors: body.fieldErrors ?? fromProblem,
       retryable: kind === 'server' || kind === 'offline' || kind === 'timeout' || kind === 'unknown'
     };
   }

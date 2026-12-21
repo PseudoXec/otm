@@ -122,3 +122,11 @@ export const TRAVEL_LIMITS = {
   docParticulars: 250,
   docMaxAmount: 999999999.99
 } as const;
+
+/** Totals from GET /api/Otm/dashboard (the Travel Order part). */
+export interface TravelOverview {
+  drivers: { active: number; total: number };
+  vehicles: { active: number; total: number };
+  travelOrders: { thisMonth: number; total: number };
+  fuel: { thisMonth: number; total: number };
+}

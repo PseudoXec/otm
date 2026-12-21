@@ -1182,3 +1182,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Totals cards + active/inactive state */
+.overview-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-md, 1rem); margin-bottom: var(--space-lg, 1.25rem); }
+.ov-card { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.9rem 1rem; border: 1px solid var(--color-border, #e3e7ee); border-radius: var(--radius-lg, 12px); background: var(--color-surface, #fff); }
+.ov-label { font-size: var(--font-size-mini, 0.75rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted, #6b7280); }
+.ov-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.ov-sub { font-size: var(--font-size-mini, 0.75rem); color: var(--color-text-muted, #6b7280); }
+.reg-card.inactive { opacity: 0.6; }
+.reg-badge.off { background: var(--color-surface-muted, #eef0f3); color: var(--color-text-muted, #6b7280); }

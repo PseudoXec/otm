@@ -18,7 +18,17 @@ export interface Applicant {
   refNo: string;
   batchId: string;
   batchName?: string;
+  /** Full name for display; built from the name parts below. */
   name: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  suffixName?: string;
+  gender?: string;
+  /** YYYY-MM-DD */
+  birthDate?: string;
+  course?: string;
+  yearLevel?: string;
   school: string;
   barangay: string;
   dateApplied: string;
@@ -184,3 +194,7 @@ export interface DashboardStats {
 /** Filters accepted by the applicant and scholar list endpoints. */
 export type ApplicantFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
 export type ScholarFilters = { barangay?: string; status?: string; search?: string; batchId?: string };
+
+/** Choices for the applicant form (the API takes free text; these keep the data tidy). */
+export const GENDERS = ['Male', 'Female'] as const;
+export const YEAR_LEVELS = ['Grade 12', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'] as const;

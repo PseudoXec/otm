@@ -1520,3 +1520,6 @@
   font-size: var(--font-size-label);
   font-weight: 600;
 }
+
+.ev-off { margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: var(--color-surface-muted, #eef0f3); color: var(--color-text-muted, #6b7280); }
+.event-row:has(.ev-off) { opacity: 0.65; }

@@ -29,6 +29,9 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
   const basePath = new URL(environment.apiBaseUrl).pathname.replace(/\/$/, '');
   const path = url.pathname.slice(basePath.length) || '/';
 
+  // Modules already moved to the real API skip the mock.
+  if (environment.livePaths.some((p) => path.toLowerCase().startsWith(p.toLowerCase()))) return next(req);
+
   const respond = (status: number, body: unknown) =>
     timer(environment.mockDelayMs).pipe(
       mergeMap(() =>

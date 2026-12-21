@@ -64,6 +64,14 @@ export const routes: Routes = [
     title: 'Victoria MEAP - Scheduling'
   },
   {
+    path: 'audit-log',
+    loadComponent: () =>
+      import('./components/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'audit_log' },
+    title: 'Victoria MEAP - Audit Log'
+  },
+  {
     path: '**',
     redirectTo: 'login'
   }

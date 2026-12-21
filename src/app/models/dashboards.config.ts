@@ -27,5 +27,14 @@ export const DASHBOARDS: Dashboard[] = [
     route: '/travel-order',
     icon: 'route',
     systemEnabled: true
+  },
+  {
+    id: 'audit_log',
+    name: 'Audit Log',
+    description: 'Review who changed what, and when, across scholarship, documents and scheduling.',
+    status: 'active',
+    route: '/audit-log',
+    icon: 'audit',
+    systemEnabled: true
   }
 ];

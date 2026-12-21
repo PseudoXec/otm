@@ -35,6 +35,8 @@ export interface EventRecord {
   /** yyyy-mm-dd */
   date: string;
   color: EventColor;
+  /** False when the event is switched off (hidden in the mobile app). */
+  isActive?: boolean;
 }
 
 export interface SchedulingSettings {

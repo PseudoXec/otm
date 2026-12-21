@@ -1,7 +1,7 @@
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable } from 'rxjs';
-import { finalize, take } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, finalize, take } from 'rxjs/operators';
 
 import { SelectEnhanceDirective } from '../shared/select/select-enhance.directive';
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
@@ -34,6 +34,7 @@ import { ApiError, FieldErrors, MutationResult, PageQuery } from '../../models/a
 import {
   DaySummary,
   Driver,
+  TravelOverview,
   TRAVEL_LIMITS,
   TravelOrderTab,
   DocumentKind,
@@ -236,6 +237,14 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
             </button>
             <app-account-bar></app-account-bar>
           </div>
+          @if (overview(); as o) {
+            <section class="overview-cards" aria-label="Totals">
+              <div class="ov-card"><span class="ov-label">Travel orders</span><span class="ov-value">{{ o.travelOrders.thisMonth }}</span><span class="ov-sub">this month · {{ o.travelOrders.total }} in total</span></div>
+              <div class="ov-card"><span class="ov-label">Fuel issued</span><span class="ov-value">{{ o.fuel.thisMonth }} L</span><span class="ov-sub">this month · {{ o.fuel.total }} L in total</span></div>
+              <div class="ov-card"><span class="ov-label">Drivers</span><span class="ov-value">{{ o.drivers.active }}</span><span class="ov-sub">active of {{ o.drivers.total }}</span></div>
+              <div class="ov-card"><span class="ov-label">Vehicles</span><span class="ov-value">{{ o.vehicles.active }}</span><span class="ov-sub">active of {{ o.vehicles.total }}</span></div>
+            </section>
+          }
           <div class="records-layout">
             <!-- Left Column: Daily Widget + Travel Log -->
             <div class="left-column">
@@ -635,7 +644,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
           } @else {
           <div class="registry-grid">
             @for (d of drivers(); track d.id) {
-              <div class="reg-card">
+              <div class="reg-card" [class.inactive]="!d.isActive">
                 <div class="reg-card-top">
                   <div class="reg-avatar">{{ d.initials }}</div>
                   <div class="reg-card-actions">
@@ -650,6 +659,15 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
                           d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
                         />
                       </svg>
+                    </button>
+                    <button *appCanWrite
+                      class="reg-action-btn"
+                      [title]="d.isActive ? 'Deactivate' : 'Activate'"
+                      [attr.aria-label]="d.isActive ? 'Deactivate' : 'Activate'"
+                      [attr.aria-pressed]="d.isActive"
+                      (click)="toggleDriver(d)"
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v6a1 1 0 11-2 0V3a1 1 0 011-1zM5.05 5.05a1 1 0 011.414 1.414 5 5 0 107.072 0 1 1 0 011.414-1.414 7 7 0 11-9.9 0z" clip-rule="evenodd" /></svg>
                     </button>
                     <button *appCanWrite
                       class="reg-action-btn danger"
@@ -671,7 +689,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
                   <div class="reg-name">{{ d.name }}</div>
                   <div class="reg-detail">{{ d.barangay }}</div>
                 </div>
-                <div class="reg-badge">{{ d.tripCount }} assignments</div>
+                <div class="reg-badge" [class.off]="!d.isActive">{{ d.isActive ? 'Active' : 'Inactive' }}</div>
               </div>
             }
             @if (drivers().length === 0 && driverSearchQ().trim()) {
@@ -746,7 +764,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
           } @else {
           <div class="registry-grid">
             @for (v of vehicles(); track v.id) {
-              <div class="reg-card vehicle-card">
+              <div class="reg-card vehicle-card" [class.inactive]="!v.isActive">
                 <div class="reg-card-top">
                   <div class="vehicle-plate-badge">{{ v.plateNo }}</div>
                   <div class="reg-card-actions">
@@ -761,6 +779,15 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
                           d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
                         />
                       </svg>
+                    </button>
+                    <button *appCanWrite
+                      class="reg-action-btn"
+                      [title]="v.isActive ? 'Deactivate' : 'Activate'"
+                      [attr.aria-label]="v.isActive ? 'Deactivate' : 'Activate'"
+                      [attr.aria-pressed]="v.isActive"
+                      (click)="toggleVehicle(v)"
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v6a1 1 0 11-2 0V3a1 1 0 011-1zM5.05 5.05a1 1 0 011.414 1.414 5 5 0 107.072 0 1 1 0 011.414-1.414 7 7 0 11-9.9 0z" clip-rule="evenodd" /></svg>
                     </button>
                     <button *appCanWrite
                       class="reg-action-btn danger"
@@ -782,7 +809,7 @@ const TAB_ORDER: readonly TravelOrderTab[] = [
                   <div class="reg-name">{{ v.type }}</div>
                   <div class="reg-detail">{{ v.makeModel }}</div>
                 </div>
-                <div class="reg-badge">{{ v.tripCount }} assignments</div>
+                <div class="reg-badge" [class.off]="!v.isActive">{{ v.isActive ? 'Active' : 'Inactive' }}</div>
               </div>
             }
             @if (vehicles().length === 0 && vehicleSearchQ().trim()) {
@@ -1687,6 +1714,14 @@ export class TravelOrderComponent {
     () => !!this.logSearchQ().trim() || this.vehicleFilter() !== 'all' || !!this.logDateFilter(),
   );
 
+  // Totals cards (GET /api/Otm/dashboard); a failure just hides them
+  readonly overview = signal<TravelOverview | null>(null);
+  private readonly overviewLoader = createLoader(
+    signal(0),
+    () => this.api.overview().pipe(catchError(() => of(null))),
+    (r) => this.overview.set(r),
+  );
+
   // Day summary card
   readonly daySummary = signal<DaySummary>({ tripsLogged: 0, fuelLiters: 0 });
   private readonly summaryDate = computed(() => this.logDateFilter() || this.todayIso);
@@ -1767,6 +1802,14 @@ export class TravelOrderComponent {
     this.vehiclesLoader.reload();
     this.driverOptionsLoader.reload();
     this.vehicleOptionsLoader.reload();
+    this.overviewLoader.reload();
+  }
+
+  toggleDriver(d: Driver): void {
+    this.submit(this.api.setDriverActive(d, !d.isActive), () => this.refreshAll());
+  }
+  toggleVehicle(v: Vehicle): void {
+    this.submit(this.api.setVehicleActive(v, !v.isActive), () => this.refreshAll());
   }
 
   /**

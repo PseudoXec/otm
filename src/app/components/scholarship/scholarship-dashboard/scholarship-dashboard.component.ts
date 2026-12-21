@@ -38,6 +38,8 @@ import {
   Applicant,
   ApplicantDocKey,
   DashboardStats,
+  GENDERS,
+  YEAR_LEVELS,
 } from '../../../models/scholarship.models';
 import { debounced } from '../../../api/debounced';
 import { CanWriteDirective } from '../../../guards/role.directives';
@@ -211,7 +213,14 @@ export class ScholarshipDashboardComponent implements OnInit {
 
   // Form for add/edit
   readonly applicantForm = this.fb.group({
-    name: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.applicantName)]],
+    firstName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
+    middleName: ['', [Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
+    suffixName: ['', [Validators.maxLength(32)]],
+    gender: ['', Validators.required],
+    birthDate: ['', Validators.required],
+    course: ['', [Validators.required, notBlank, Validators.maxLength(200)]],
+    yearLevel: ['', Validators.required],
     school: ['', [Validators.required, notBlank, Validators.maxLength(SCHOLAR_LIMITS.school)]],
     barangay: [BARANGAYS[0], Validators.required],
     contactNumber: ['', [Validators.required, phoneValidator, Validators.maxLength(SCHOLAR_LIMITS.phone)]],
@@ -236,6 +245,8 @@ export class ScholarshipDashboardComponent implements OnInit {
 
   private readonly uploaded = inject(UploadedFiles);
   readonly barangays = BARANGAYS;
+  readonly genders = GENDERS;
+  readonly yearLevels = YEAR_LEVELS;
 
   ngOnInit(): void {
     this.verifyAccess();
@@ -412,7 +423,7 @@ export class ScholarshipDashboardComponent implements OnInit {
   // ─── Add Applicant ───────────────────────────────────────────────────────────
   openAddModal(): void {
     this.applicantForm.reset({
-      name: '',
+      firstName: '', middleName: '', lastName: '', suffixName: '', gender: '', birthDate: '', course: '', yearLevel: '',
       school: '',
       barangay: BARANGAYS[0],
       contactNumber: '',
@@ -436,7 +447,15 @@ export class ScholarshipDashboardComponent implements OnInit {
     this.dataService
       .createApplicant({
         batchId: '', // applicants are not grouped; the mock server files them under one hidden group
-        name: val.name!,
+        firstName: val.firstName!.trim(),
+        middleName: val.middleName?.trim() || undefined,
+        lastName: val.lastName!.trim(),
+        suffixName: val.suffixName?.trim() || undefined,
+        gender: val.gender!,
+        birthDate: val.birthDate!,
+        course: val.course!.trim(),
+        yearLevel: val.yearLevel!,
+        name: [val.firstName, val.middleName, val.lastName, val.suffixName].map((x) => x?.trim()).filter(Boolean).join(' '),
         school: val.school!,
         barangay: val.barangay!,
         contactNumber: val.contactNumber!,
@@ -470,7 +489,14 @@ export class ScholarshipDashboardComponent implements OnInit {
   openEditModal(applicant: Applicant): void {
     this.selectedApplicant.set(applicant);
     this.applicantForm.patchValue({
-      name: applicant.name,
+      firstName: applicant.firstName ?? applicant.name.split(' ')[0] ?? '',
+      middleName: applicant.middleName ?? '',
+      lastName: applicant.lastName ?? '',
+      suffixName: applicant.suffixName ?? '',
+      gender: applicant.gender ?? '',
+      birthDate: applicant.birthDate ?? '',
+      course: applicant.course ?? '',
+      yearLevel: applicant.yearLevel ?? '',
       school: applicant.school,
       barangay: applicant.barangay,
       contactNumber: applicant.contactNumber,
@@ -494,7 +520,15 @@ export class ScholarshipDashboardComponent implements OnInit {
     this.saving.set(true);
     this.dataService
       .updateApplicant(target.id, {
-        name: val.name!,
+        firstName: val.firstName!.trim(),
+        middleName: val.middleName?.trim() || undefined,
+        lastName: val.lastName!.trim(),
+        suffixName: val.suffixName?.trim() || undefined,
+        gender: val.gender!,
+        birthDate: val.birthDate!,
+        course: val.course!.trim(),
+        yearLevel: val.yearLevel!,
+        name: [val.firstName, val.middleName, val.lastName, val.suffixName].map((x) => x?.trim()).filter(Boolean).join(' '),
         school: val.school!,
         barangay: val.barangay!,
         contactNumber: val.contactNumber!,

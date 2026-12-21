@@ -739,7 +739,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
                     @for (e of g.events; track e) {
                       <div class="event-row" [class]="'event-row ev-' + e.color">
                         <div class="event-row-main">
-                          <div class="event-row-title">{{ e.headerTitle }}</div>
+                          <div class="event-row-title">{{ e.headerTitle }}@if (e.isActive === false) { <span class="ev-off">Hidden</span> }</div>
                           @if (e.description) {
                             <p class="event-row-desc">{{ e.description }}</p>
                           }
@@ -756,6 +756,15 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
                                 d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
                               />
                             </svg>
+                          </button>
+                          <button *appCanWrite
+                            class="action-btn"
+                            [title]="e.isActive === false ? 'Show in app' : 'Hide from app'"
+                            [attr.aria-label]="e.isActive === false ? 'Show in app' : 'Hide from app'"
+                            [attr.aria-pressed]="e.isActive !== false"
+                            (click)="toggleEvent(e)"
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v6a1 1 0 11-2 0V3a1 1 0 011-1zM5.05 5.05a1 1 0 011.414 1.414 5 5 0 107.072 0 1 1 0 011.414-1.414 7 7 0 11-9.9 0z" clip-rule="evenodd" /></svg>
                           </button>
                           <button *appCanWrite
                             class="action-btn danger"
@@ -1085,7 +1094,7 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
             @for (e of eventDayList(); track e) {
               <div class="event-row" [class]="'event-row ev-' + e.color">
                 <div class="event-row-main">
-                  <div class="event-row-title">{{ e.headerTitle }}</div>
+                  <div class="event-row-title">{{ e.headerTitle }}@if (e.isActive === false) { <span class="ev-off">Hidden</span> }</div>
                   @if (e.description) {
                     <p class="event-row-desc">{{ e.description }}</p>
                   }
@@ -1102,6 +1111,15 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
                         d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
                       />
                     </svg>
+                  </button>
+                  <button *appCanWrite
+                    class="action-btn"
+                    [title]="e.isActive === false ? 'Show in app' : 'Hide from app'"
+                    [attr.aria-label]="e.isActive === false ? 'Show in app' : 'Hide from app'"
+                    [attr.aria-pressed]="e.isActive !== false"
+                    (click)="toggleEvent(e)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v6a1 1 0 11-2 0V3a1 1 0 011-1zM5.05 5.05a1 1 0 011.414 1.414 5 5 0 107.072 0 1 1 0 011.414-1.414 7 7 0 11-9.9 0z" clip-rule="evenodd" /></svg>
                   </button>
                   <button *appCanWrite
                     class="action-btn danger"
@@ -2106,6 +2124,9 @@ export class SchedulingComponent {
       if (!id) this.eventPage.set(1);
       this.refreshEvents();
     });
+  }
+  toggleEvent(e: EventRecord): void {
+    this.submit(this.api.setEventActive(e, e.isActive === false), () => this.refreshEvents());
   }
   async deleteEvent(e: EventRecord): Promise<void> {
     const ok = await this.confirm.danger({

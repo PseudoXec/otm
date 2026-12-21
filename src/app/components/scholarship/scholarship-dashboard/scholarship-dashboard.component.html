@@ -491,15 +491,9 @@
       <!-- Row 1 -->
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="add-name">Full Name *</label>
-          <input
-            type="text"
-            formControlName="name"
-            placeholder="e.g. Juan Dela Cruz"
-            class="form-input"
-            id="add-name"
-          />
-          <app-field-error [control]="applicantForm.controls.name" />
+          <label for="add-first">First Name *</label>
+          <input type="text" formControlName="firstName" placeholder="e.g. Juan" class="form-input" id="add-first" />
+          <app-field-error [control]="applicantForm.controls.firstName" />
         </div>
         <div class="form-field">
           <label for="add-barangay">Barangay *</label>
@@ -509,6 +503,60 @@
             }
           </select>
           <app-field-error [control]="applicantForm.controls.barangay" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="add-middle">Middle Name</label>
+          <input type="text" formControlName="middleName" placeholder="" class="form-input" id="add-middle" />
+          <app-field-error [control]="applicantForm.controls.middleName" />
+        </div>
+        <div class="form-field">
+          <label for="add-last">Last Name *</label>
+          <input type="text" formControlName="lastName" placeholder="e.g. Dela Cruz" class="form-input" id="add-last" />
+          <app-field-error [control]="applicantForm.controls.lastName" />
+        </div>
+      </div>
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="add-suffix">Suffix</label>
+          <input type="text" formControlName="suffixName" placeholder="Jr., III" class="form-input" id="add-suffix" />
+          <app-field-error [control]="applicantForm.controls.suffixName" />
+        </div>
+        <div class="form-field">
+          <label for="add-gender">Gender *</label>
+          <select formControlName="gender" class="form-input" id="add-gender">
+            <option value="">Select…</option>
+            @for (o of genders; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.gender" />
+        </div>
+      </div>
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="add-birth">Birth Date *</label>
+          <input type="date" formControlName="birthDate" class="form-input" id="add-birth" />
+          <app-field-error [control]="applicantForm.controls.birthDate" />
+        </div>
+        <div class="form-field">
+          <label for="add-year">Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="add-year">
+            <option value="">Select…</option>
+            @for (o of yearLevels; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.yearLevel" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="add-course">Course / Strand *</label>
+          <input type="text" formControlName="course" placeholder="e.g. BS Nursing" class="form-input" id="add-course" />
+          <app-field-error [control]="applicantForm.controls.course" />
         </div>
       </div>
 
@@ -622,15 +670,9 @@
     <form [formGroup]="applicantForm" class="modal-form-grid">
       <div class="form-row two-cols">
         <div class="form-field">
-          <label for="edit-name">Full Name *</label>
-          <input
-            type="text"
-            formControlName="name"
-            placeholder="e.g. Juan Dela Cruz"
-            class="form-input"
-            id="edit-name"
-          />
-          <app-field-error [control]="applicantForm.controls.name" />
+          <label for="edit-first">First Name *</label>
+          <input type="text" formControlName="firstName" placeholder="e.g. Juan" class="form-input" id="edit-first" />
+          <app-field-error [control]="applicantForm.controls.firstName" />
         </div>
         <div class="form-field">
           <label for="edit-barangay">Barangay *</label>
@@ -640,6 +682,60 @@
             }
           </select>
           <app-field-error [control]="applicantForm.controls.barangay" />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="edit-middle">Middle Name</label>
+          <input type="text" formControlName="middleName" placeholder="" class="form-input" id="edit-middle" />
+          <app-field-error [control]="applicantForm.controls.middleName" />
+        </div>
+        <div class="form-field">
+          <label for="edit-last">Last Name *</label>
+          <input type="text" formControlName="lastName" placeholder="e.g. Dela Cruz" class="form-input" id="edit-last" />
+          <app-field-error [control]="applicantForm.controls.lastName" />
+        </div>
+      </div>
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="edit-suffix">Suffix</label>
+          <input type="text" formControlName="suffixName" placeholder="Jr., III" class="form-input" id="edit-suffix" />
+          <app-field-error [control]="applicantForm.controls.suffixName" />
+        </div>
+        <div class="form-field">
+          <label for="edit-gender">Gender *</label>
+          <select formControlName="gender" class="form-input" id="edit-gender">
+            <option value="">Select…</option>
+            @for (o of genders; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.gender" />
+        </div>
+      </div>
+      <div class="form-row two-cols">
+        <div class="form-field">
+          <label for="edit-birth">Birth Date *</label>
+          <input type="date" formControlName="birthDate" class="form-input" id="edit-birth" />
+          <app-field-error [control]="applicantForm.controls.birthDate" />
+        </div>
+        <div class="form-field">
+          <label for="edit-year">Year Level *</label>
+          <select formControlName="yearLevel" class="form-input" id="edit-year">
+            <option value="">Select…</option>
+            @for (o of yearLevels; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+          <app-field-error [control]="applicantForm.controls.yearLevel" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="edit-course">Course / Strand *</label>
+          <input type="text" formControlName="course" placeholder="e.g. BS Nursing" class="form-input" id="edit-course" />
+          <app-field-error [control]="applicantForm.controls.course" />
         </div>
       </div>
 
