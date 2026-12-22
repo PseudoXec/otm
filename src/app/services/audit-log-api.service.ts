@@ -44,10 +44,37 @@ const mapLog = (d: AuditDto): AuditLog => ({
   failureReason: d.failureReason ?? ''
 });
 
+/**
+ * The record type names the server writes into the audit log. These are the expected names; if a
+ * record's History comes back empty, check the "Record" column in the Audit Log and fix the name here.
+ */
+export const AUDIT_ENTITY = {
+  driver: 'Driver',
+  vehicle: 'Vehicle',
+  travelOrder: 'TravelOrder',
+  event: 'MunicipalEvent',
+  applicant: 'MeapApplicant',
+  scholar: 'MeapScholar'
+} as const;
+
+/** What a screen passes to <app-record-history> to show one record's trail. */
+export interface HistoryTarget {
+  type: string;
+  id: string;
+  title: string;
+}
+
 /** Read-only: the audit trail the server keeps of every change. */
 @Injectable({ providedIn: 'root' })
 export class AuditLogApiService {
   private readonly api = inject(ApiClient);
+
+  /** Every entry for one record, newest first as the server sends it. */
+  forEntity(type: string, id: string): Observable<AuditLog[]> {
+    return this.api
+      .get<AuditDto[]>(`${OTM}/audit-logs/entity/${encodeURIComponent(type)}/${encodeURIComponent(id)}`)
+      .pipe(map((rows) => (rows ?? []).map(mapLog)));
+  }
 
   list(q: PageQuery): Observable<Paginated<AuditLog>> {
     const f = q.filters ?? {};

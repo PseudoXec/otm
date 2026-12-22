@@ -1,14 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, defaultIfEmpty, map, switchMap } from 'rxjs/operators';
+import { catchError, defaultIfEmpty, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { UploadedFiles } from './uploaded-files.service';
 import { ApiClient } from '../api/api-client';
 import { ApiRequestError, toApiError } from '../api/api-error';
-import { OTM, OtmPaged, isoDay } from '../api/otm';
+import { OTM, OtmPaged, isoDay, labelToIso, prettyDate, to12h, to24h } from '../api/otm';
 import {
   Applicant, ApplicantBatch, ApplicantFilters, DashboardStats, ExamAttendee, ExamSchedule, PayoutClaim,
-  PayoutSchedule, Scholar, ScholarFilters
+  PayoutSchedule, ResidentOption, Scholar, ScholarFilters
 } from '../models/scholarship.models';
 
 export type { ApplicantFilters, ScholarFilters } from '../models/scholarship.models';
@@ -29,6 +29,11 @@ interface CashPayoutDto {
   id: number; scholarId: number; scholarFullName?: string | null; scholarBarangay?: string | null; payoutBatchId: number;
   payoutBatchName?: string | null; createdAt: string; cashAmount: number;
 }
+interface ResidentDto {
+  id: number; firstName: string | null; middleName: string | null; lastName: string | null; suffix: string | null;
+  sex: string | null; gender: string | null; birthDate: string | null; barangay: string | null; contactNumber: string | null;
+  email: string | null; college: string | null; seniorHighSchool: string | null; highSchool: string | null;
+}
 interface StatusCount { status: string; count: number }
 interface OtmDashboardDto { totalApplicants: number; applicantsByStatus: StatusCount[]; activeScholars: number }
 
@@ -39,8 +44,10 @@ type AssignResult = { added: number; skipped: number };
 const PALETTE = ['#4777C5', '#38845B', '#B64B79', '#8062BC', '#C98A2B', '#2F8F9D', '#718096', '#C0574B'];
 const fullName = (d: { firstName: string; middleName?: string | null; lastName: string; suffixName?: string | null }) =>
   [d.firstName, d.middleName ? `${d.middleName.charAt(0).toUpperCase()}.` : '', d.lastName, d.suffixName].filter(Boolean).join(' ');
-const timeOf = (dt?: string | null) => (dt && dt.length >= 16 ? dt.slice(11, 16) : '');
-const stamp = (date: string, time: string) => `${date}T${time || '00:00'}:00`;
+/** "2026-12-20T08:00:00" -> "8:00 AM" (the screens show 12-hour times). */
+const timeOf = (dt?: string | null) => (dt && dt.length >= 16 ? to12h(dt.slice(11, 16)) : '');
+/** The forms send "Sept. 20, 2026" and "8:00 AM"; the API wants "2026-09-20T08:00:00". */
+const stamp = (date: string, time: string) => `${labelToIso(date)}T${to24h(time) || '00:00'}:00`;
 
 function batchStatus(s: string | undefined, iso: string): 'Upcoming' | 'In Progress' | 'Completed' {
   const v = (s ?? '').toLowerCase();
@@ -103,7 +110,7 @@ export class ScholarshipDataService {
       batchName: batchNames.get(d.examBatchId), name: fullName(d),
       firstName: d.firstName, middleName: d.middleName ?? '', lastName: d.lastName, suffixName: d.suffixName ?? '',
       gender: d.gender, birthDate: isoDay(d.birthDate), course: d.course, yearLevel: d.yearLevel, school: d.school, barangay: d.barangay,
-      dateApplied: isoDay(d.dateApplied), contactNumber: d.contactNumber, email: d.email,
+      dateApplied: prettyDate(isoDay(d.dateApplied)), citizenId: d.citizenId || undefined, contactNumber: d.contactNumber, email: d.email,
       documentsStatus: 'Pending', // the API has no documents
       documents: { reportOfGrade: false, grade12Id: false, goodMoral: false, indigency: false },
       status: applicantStatus(d.status), notes: d.notes ?? undefined,
@@ -114,7 +121,7 @@ export class ScholarshipDataService {
   private payoutOf(d: BatchDto): PayoutSchedule {
     const iso = isoDay(d.payoutSchedule);
     return {
-      id: String(d.id), payoutName: d.batchName, dateStarted: iso, timeOfPayout: timeOf(d.payoutSchedule), venue: d.venue,
+      id: String(d.id), payoutName: d.batchName, dateStarted: prettyDate(iso), timeOfPayout: timeOf(d.payoutSchedule), venue: d.venue,
       assignedCount: d.totalPayouts ?? 0, claimedCount: d.totalPayouts ?? 0, onHoldCount: 0, status: batchStatus(d.status, iso)
     };
   }
@@ -125,7 +132,7 @@ export class ScholarshipDataService {
     const passed = mine.filter((p) => resultOf(p) === 'Passed').length;
     const failed = mine.filter((p) => resultOf(p) === 'Failed').length;
     return {
-      id: String(d.id), examName: d.batchName, dateScheduled: iso, timeOfExam: timeOf(d.examSchedule), venue: d.venue,
+      id: String(d.id), examName: d.batchName, dateScheduled: prettyDate(iso), timeOfExam: timeOf(d.examSchedule), venue: d.venue,
       roomsCount: 0, assignedApplicants: d.totalApplicants ?? mine.length, presentAttendance: scored.length,
       passingScore: 0, // the API has nowhere to store a passing score
       passedCount: passed, failedCount: failed,
@@ -138,7 +145,7 @@ export class ScholarshipDataService {
     const out: Scholar['status'] = status.includes('disqual') ? 'Disqualified' : status.includes('complete') ? 'Completed' : 'Active';
     return {
       id: String(d.id), applicantId: String(d.applicationId), name: fullName(d), school: d.school, yearLevel: d.yearLevel,
-      barangay: d.barangay, dateStarted: isoDay(d.dateApplied), email: d.email, contactNumber: d.contactNumber, status: out,
+      barangay: d.barangay, dateStarted: prettyDate(isoDay(d.dateApplied)), email: d.email, contactNumber: d.contactNumber, status: out,
       disqualification: out === 'Disqualified' ? { reason: d.rejectReason || d.statusRemarks || '', date: '' } : undefined,
       gradeRequirement: 'Under Review', examScore: (d.examTotal ?? 0) > 0 ? d.examResult : undefined,
       documentsComplied: { applicationRequirements: false, reportOfGrade: false, identificationCard: false, goodMoral: false, certificateOfIndigency: false },
@@ -162,7 +169,7 @@ export class ScholarshipDataService {
       ...set('suffixName', a.suffixName === undefined ? undefined : a.suffixName || null),
       ...set('gender', a.gender), ...set('birthDate', a.birthDate), ...set('course', a.course), ...set('yearLevel', a.yearLevel),
       ...set('school', a.school), ...set('barangay', a.barangay), ...set('contactNumber', a.contactNumber), ...set('email', a.email),
-      ...set('notes', a.notes), ...set('dateApplied', a.dateApplied ? a.dateApplied : undefined), ...set('status', a.status)
+      ...set('notes', a.notes), ...set('dateApplied', labelToIso(a.dateApplied) || undefined), ...set('citizenId', a.citizenId), ...set('status', a.status)
     } as ApplicantDto;
   }
   private getApplicantDto(id: string): Observable<ApplicantDto> {
@@ -170,6 +177,30 @@ export class ScholarshipDataService {
   }
   private nameMap(kind: 'exam-batches' | 'payout-batches' = 'exam-batches'): Observable<Map<number, string>> {
     return this.batches(kind).pipe(map((b) => new Map(b.map((x) => [x.id, x.batchName]))), catchError(() => of(new Map<number, string>())));
+  }
+
+  /* ── Residents (to link an applicant to a citizen record) ── */
+  private residents$?: Observable<ResidentOption[]>;
+  /** Loaded once and kept; the list has no search or paging, so the form filters it on screen. */
+  getResidents(): Observable<ResidentOption[]> {
+    this.residents$ ??= this.call(
+      this.api.get<ResidentDto[]>(OTM).pipe(
+        map((rows) =>
+          rows.map((r): ResidentOption => {
+            const sex = (r.sex || r.gender || '').trim().toLowerCase();
+            return {
+              id: r.id, firstName: r.firstName ?? '', middleName: r.middleName ?? '', lastName: r.lastName ?? '', suffixName: r.suffix ?? '',
+              name: [r.firstName, r.middleName, r.lastName, r.suffix].filter(Boolean).join(' '),
+              gender: sex.startsWith('m') ? 'Male' : sex.startsWith('f') ? 'Female' : '', birthDate: isoDay(r.birthDate),
+              barangay: r.barangay ?? '', contactNumber: r.contactNumber ?? '', email: r.email ?? '',
+              school: r.college || r.seniorHighSchool || r.highSchool || ''
+            };
+          })
+        ),
+        shareReplay({ bufferSize: 1, refCount: false })
+      )
+    ).pipe(catchError((e) => { this.residents$ = undefined; return throwError(() => e); }));
+    return this.residents$;
   }
 
   /* ── Application batches (= exam batches) & applicants ── */
@@ -181,7 +212,7 @@ export class ScholarshipDataService {
             const mine = p.filter((a) => a.examBatchId === x.id);
             const st = (a: ApplicantDto) => applicantStatus(a.status);
             return {
-              id: String(x.id), name: x.batchName, createdAt: isoDay(x.dateCreated), applicantCount: x.totalApplicants ?? mine.length,
+              id: String(x.id), name: x.batchName, createdAt: prettyDate(isoDay(x.dateCreated)), applicantCount: x.totalApplicants ?? mine.length,
               pendingCount: mine.filter((a) => st(a) === 'Pending Review').length,
               eligibleCount: mine.filter((a) => st(a) === 'Eligible for Examination').length,
               rejectedCount: mine.filter((a) => st(a) === 'Rejected').length,
@@ -200,7 +231,7 @@ export class ScholarshipDataService {
           const batchName = name?.trim() || `Batch ${existing.length + 1}`;
           // The API needs a schedule and venue; set a placeholder the staff can edit under Exams.
           return this.api.post<BatchDto | null>(`${OTM}/exam-batches`, { batchName, examSchedule: stamp(today, ''), venue: 'To be announced', status: 'Upcoming' }).pipe(
-            map((b) => ({ id: String(b?.id ?? 0), name: batchName, createdAt: today, applicantCount: 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 }))
+            map((b) => ({ id: String(b?.id ?? 0), name: batchName, createdAt: prettyDate(today), applicantCount: 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 }))
           );
         })
       )
@@ -210,7 +241,7 @@ export class ScholarshipDataService {
     return this.call(
       this.api.get<BatchDto>(`${OTM}/exam-batches/${encodeURIComponent(id)}`).pipe(
         switchMap((b) => this.api.put<BatchDto | null>(`${OTM}/exam-batches/${encodeURIComponent(id)}`, { batchName: name, examSchedule: b.examSchedule, venue: b.venue, status: b.status }).pipe(
-          map(() => ({ id, name, createdAt: isoDay(b.dateCreated), applicantCount: b.totalApplicants ?? 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 }))
+          map(() => ({ id, name, createdAt: prettyDate(isoDay(b.dateCreated)), applicantCount: b.totalApplicants ?? 0, pendingCount: 0, eligibleCount: 0, rejectedCount: 0, readyToApproveCount: 0 }))
         ))
       )
     );

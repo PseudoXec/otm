@@ -23,11 +23,14 @@ import { ActivatedRoute } from '@angular/router';
 import { toApiError } from '../../../api/api-error';
 import { SCHOLAR_LIMITS } from '../../../models/validation';
 
+import { RecordHistoryComponent } from '../../shared/record-history/record-history.component';
+import { AUDIT_ENTITY, HistoryTarget } from '../../../services/audit-log-api.service';
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scholars',
   standalone: true,
-  imports: [CanWriteDirective, IconComponent, StackTableDirective,
+  imports: [RecordHistoryComponent, CanWriteDirective, IconComponent, StackTableDirective,
     EmptyStateComponent,
     ErrorStateComponent,
     SkeletonComponent,
@@ -44,6 +47,9 @@ import { SCHOLAR_LIMITS } from '../../../models/validation';
 })
 export class ScholarsComponent implements OnInit {
   private readonly dataService = inject(ScholarshipDataService);
+  /** The record whose change history is open. */
+  readonly historyTarget = signal<HistoryTarget | null>(null);
+  readonly AUDIT = AUDIT_ENTITY;
 
   /** Every scholar; filters are applied on top of this list. */
   readonly scholars = signal<Scholar[]>([]);

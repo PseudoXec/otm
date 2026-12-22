@@ -18,6 +18,8 @@ export interface Applicant {
   refNo: string;
   batchId: string;
   batchName?: string;
+  /** The resident record this applicant was linked to, if any. */
+  citizenId?: number;
   /** Full name for display; built from the name parts below. */
   name: string;
   firstName?: string;
@@ -198,3 +200,19 @@ export type ScholarFilters = { barangay?: string; status?: string; search?: stri
 /** Choices for the applicant form (the API takes free text; these keep the data tidy). */
 export const GENDERS = ['Male', 'Female'] as const;
 export const YEAR_LEVELS = ['Grade 12', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'] as const;
+
+/** A resident, trimmed to what the applicant form needs (the API sends much more, including ID hashes). */
+export interface ResidentOption {
+  id: number;
+  name: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  suffixName: string;
+  gender: string;
+  birthDate: string;
+  barangay: string;
+  contactNumber: string;
+  email: string;
+  school: string;
+}

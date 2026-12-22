@@ -489,7 +489,31 @@
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
       <!-- Row 1 -->
-      <div class="form-row two-cols">
+            @if (applicantForm.value.citizenId) {
+        <div class="res-linked">
+          Linked to resident record #{{ applicantForm.value.citizenId }}
+          @if (linkedResident(); as lr) { · {{ lr.name }} }
+          @if (isAddModalOpen()) { <button type="button" class="res-unlink" (click)="unlinkResident()">Unlink</button> }
+        </div>
+      } @else if (isAddModalOpen()) {
+        <div class="res-picker">
+          <label for="res-search">Find a resident <span class="muted">(optional, fills in the details below)</span></label>
+          <input id="res-search" type="search" class="form-input" autocomplete="off" placeholder="Type at least 2 letters of the name"
+            [ngModel]="residentQuery()" (ngModelChange)="residentQuery.set($event)" [ngModelOptions]="{ standalone: true }" />
+          @if (residentsState() === 'loading') { <div class="res-note">Loading residents…</div> }
+          @if (residentsState() === 'error') { <div class="res-note res-bad">Couldn't load residents. You can still enter the details by hand.</div> }
+          @if (residentMatches().length) {
+            <ul class="res-list" role="listbox">
+              @for (r of residentMatches(); track r.id) {
+                <li><button type="button" class="res-item" (click)="pickResident(r)"><strong>{{ r.name }}</strong><span>{{ r.barangay }}@if (r.birthDate) { · {{ r.birthDate }} }</span></button></li>
+              }
+            </ul>
+          } @else if (residentQuery().trim().length >= 2 && residentsState() === 'ready') {
+            <div class="res-note">No resident found with that name.</div>
+          }
+        </div>
+      }
+<div class="form-row two-cols">
         <div class="form-field">
           <label for="add-first">First Name *</label>
           <input type="text" formControlName="firstName" placeholder="e.g. Juan" class="form-input" id="add-first" />
@@ -557,6 +581,19 @@
           <label for="add-course">Course / Strand *</label>
           <input type="text" formControlName="course" placeholder="e.g. BS Nursing" class="form-input" id="add-course" />
           <app-field-error [control]="applicantForm.controls.course" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="add-batch">Exam Batch *</label>
+          <select formControlName="batchId" class="form-input" id="add-batch">
+            <option value="">Select a batch…</option>
+            @for (b of examBatches(); track b.id) {
+              <option [value]="b.id">{{ b.name }}</option>
+            }
+          </select>
+          @if (examBatches().length === 0) { <small class="muted">No exam batches yet. Create one under Exams first.</small> }
+          <app-field-error [control]="applicantForm.controls.batchId" />
         </div>
       </div>
 
@@ -668,7 +705,31 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
-      <div class="form-row two-cols">
+            @if (applicantForm.value.citizenId) {
+        <div class="res-linked">
+          Linked to resident record #{{ applicantForm.value.citizenId }}
+          @if (linkedResident(); as lr) { · {{ lr.name }} }
+          @if (isAddModalOpen()) { <button type="button" class="res-unlink" (click)="unlinkResident()">Unlink</button> }
+        </div>
+      } @else if (isAddModalOpen()) {
+        <div class="res-picker">
+          <label for="res-search">Find a resident <span class="muted">(optional, fills in the details below)</span></label>
+          <input id="res-search" type="search" class="form-input" autocomplete="off" placeholder="Type at least 2 letters of the name"
+            [ngModel]="residentQuery()" (ngModelChange)="residentQuery.set($event)" [ngModelOptions]="{ standalone: true }" />
+          @if (residentsState() === 'loading') { <div class="res-note">Loading residents…</div> }
+          @if (residentsState() === 'error') { <div class="res-note res-bad">Couldn't load residents. You can still enter the details by hand.</div> }
+          @if (residentMatches().length) {
+            <ul class="res-list" role="listbox">
+              @for (r of residentMatches(); track r.id) {
+                <li><button type="button" class="res-item" (click)="pickResident(r)"><strong>{{ r.name }}</strong><span>{{ r.barangay }}@if (r.birthDate) { · {{ r.birthDate }} }</span></button></li>
+              }
+            </ul>
+          } @else if (residentQuery().trim().length >= 2 && residentsState() === 'ready') {
+            <div class="res-note">No resident found with that name.</div>
+          }
+        </div>
+      }
+<div class="form-row two-cols">
         <div class="form-field">
           <label for="edit-first">First Name *</label>
           <input type="text" formControlName="firstName" placeholder="e.g. Juan" class="form-input" id="edit-first" />
@@ -736,6 +797,19 @@
           <label for="edit-course">Course / Strand *</label>
           <input type="text" formControlName="course" placeholder="e.g. BS Nursing" class="form-input" id="edit-course" />
           <app-field-error [control]="applicantForm.controls.course" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="edit-batch">Exam Batch *</label>
+          <select formControlName="batchId" class="form-input" id="edit-batch">
+            <option value="">Select a batch…</option>
+            @for (b of examBatches(); track b.id) {
+              <option [value]="b.id">{{ b.name }}</option>
+            }
+          </select>
+          @if (examBatches().length === 0) { <small class="muted">No exam batches yet. Create one under Exams first.</small> }
+          <app-field-error [control]="applicantForm.controls.batchId" />
         </div>
       </div>
 
@@ -863,6 +937,7 @@
 >
   @if (selectedViewApplicant(); as a) {
     <div modal-body>
+      <button type="button" class="link-btn history-link" (click)="historyTarget.set({ type: AUDIT.applicant, id: a.id, title: a.name })">View history</button>
       <div class="modal-form-grid">
         <div class="form-section-title">Basic Information</div>
         <div class="form-row two-cols">
@@ -1023,3 +1098,5 @@
     </div>
   }
 </app-modal>
+
+<app-record-history [target]="historyTarget()" (closed)="historyTarget.set(null)" />

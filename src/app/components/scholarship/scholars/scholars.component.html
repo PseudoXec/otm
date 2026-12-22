@@ -167,6 +167,7 @@
 >
   @if (selectedScholar(); as scholar) {
     <div modal-body>
+      <button type="button" class="link-btn history-link" (click)="historyTarget.set({ type: AUDIT.scholar, id: scholar.id, title: scholar.name })">View history</button>
       @if (scholar.disqualification; as dq) {
         <div class="dq-banner">
           <strong>Disqualified on {{ dq.date }}</strong>
@@ -331,3 +332,5 @@
     </div>
   }
 </app-modal>
+
+<app-record-history [target]="historyTarget()" (closed)="historyTarget.set(null)" />

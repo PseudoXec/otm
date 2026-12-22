@@ -23,6 +23,7 @@ import { ErrorStateComponent } from '../shared/feedback/error-state.component';
 import { SkeletonComponent } from '../shared/feedback/skeleton.component';
 import { PaginationComponent } from '../shared/pagination/pagination.component';
 import { SchedulingApiService } from '../../services/scheduling-api.service';
+import { NotificationApiService } from '../../services/notification-api.service';
 import { createLoader } from '../../api/resource-loader';
 import { bindUrlState, readEnumParam, readPage, readParam, toPage } from '../../api/url-state';
 import { debounced } from '../../api/debounced';
@@ -132,11 +133,14 @@ export interface EventGroup {
 /** Sidebar order: decides whether a tab rises from below or drops from above */
 const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settings'];
 
+import { RecordHistoryComponent } from '../shared/record-history/record-history.component';
+import { AUDIT_ENTITY, HistoryTarget } from '../../services/audit-log-api.service';
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scheduling',
   standalone: true,
-  imports: [CanWriteDirective, 
+  imports: [RecordHistoryComponent, CanWriteDirective, 
     AccountBarComponent,
     StackTableDirective,
     DateTimeEnhanceDirective,
@@ -163,6 +167,27 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
 
       <!-- ══ Main Content ══ -->
       <main class="sched-main" id="main-content" tabindex="-1">
+        <app-record-history [target]="historyTarget()" (closed)="historyTarget.set(null)" />
+        @if (notifyEvent(); as ne) {
+          <div class="notif-backdrop" (click)="closeNotify()">
+            <section class="notif-dialog" role="dialog" aria-modal="true" aria-labelledby="notif-title" (click)="$event.stopPropagation()">
+              <h2 id="notif-title" class="notif-h">Notify residents</h2>
+              <p class="notif-sub">
+                Sends a push notification about “{{ ne.headerTitle }}” to everyone with the mobile app
+                @if (notifyDevices() !== null) { ({{ notifyDevices() }} registered devices) }.
+              </p>
+              <label class="form-label" for="notif-t">Title</label>
+              <input id="notif-t" class="form-input" type="text" maxlength="100" [(ngModel)]="notifyTitle" />
+              <label class="form-label" for="notif-m">Message</label>
+              <textarea id="notif-m" class="form-input" rows="4" maxlength="500" [(ngModel)]="notifyMessage"></textarea>
+              @if (notifyError()) { <p class="form-error" role="alert">{{ notifyError() }}</p> }
+              <div class="modal-footer">
+                <button type="button" class="btn-cancel" (click)="closeNotify()" [disabled]="notifySending()">CANCEL</button>
+                <button type="button" class="btn-save" (click)="sendNotify()" [appBusy]="notifySending()" [disabled]="notifySending()">SEND</button>
+              </div>
+            </section>
+          </div>
+        }
         <app-breadcrumbs style="margin-bottom: 1.25rem" [items]="crumbs()"></app-breadcrumbs>
 
         <!-- ─── Schedule & Task Tab ─── -->
@@ -757,6 +782,14 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
                               />
                             </svg>
                           </button>
+                          @if (e.isActive !== false) {
+                            <button *appCanWrite type="button" class="action-btn" title="Notify residents" aria-label="Notify residents" (click)="openNotify(e)">
+                              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-2.83-2h5.66A3 3 0 0110 18z" /></svg>
+                            </button>
+                          }
+                          <button type="button" class="action-btn" title="History" aria-label="History" (click)="historyTarget.set({ type: AUDIT.event, id: e.id, title: e.headerTitle })">
+                            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.5 2.5a1 1 0 001.414-1.414L11 9.586V6z" clip-rule="evenodd" /></svg>
+                          </button>
                           <button *appCanWrite
                             class="action-btn"
                             [title]="e.isActive === false ? 'Show in app' : 'Hide from app'"
@@ -1111,6 +1144,14 @@ const TAB_ORDER: readonly ActiveTab[] = ['schedule', 'events', 'people', 'settin
                         d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
                       />
                     </svg>
+                  </button>
+                  @if (e.isActive !== false) {
+                    <button *appCanWrite type="button" class="action-btn" title="Notify residents" aria-label="Notify residents" (click)="openNotify(e)">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-2.83-2h5.66A3 3 0 0110 18z" /></svg>
+                    </button>
+                  }
+                  <button type="button" class="action-btn" title="History" aria-label="History" (click)="historyTarget.set({ type: AUDIT.event, id: e.id, title: e.headerTitle })">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.5 2.5a1 1 0 001.414-1.414L11 9.586V6z" clip-rule="evenodd" /></svg>
                   </button>
                   <button *appCanWrite
                     class="action-btn"
@@ -1569,6 +1610,49 @@ export class SchedulingComponent {
   readonly formError = signal('');
   readonly fieldErrors = signal<FieldErrors>({});
   readonly saving = signal(false);
+  /** The record whose change history is open. */
+  readonly historyTarget = signal<HistoryTarget | null>(null);
+  readonly AUDIT = AUDIT_ENTITY;
+
+  /* Notify residents about an event (push to the mobile app) */
+  private readonly notifications = inject(NotificationApiService);
+  readonly notifyEvent = signal<EventRecord | null>(null);
+  readonly notifyDevices = signal<number | null>(null);
+  readonly notifySending = signal(false);
+  readonly notifyError = signal('');
+  notifyTitle = '';
+  notifyMessage = '';
+  openNotify(e: EventRecord): void {
+    const when = e.date ? new Date(`${e.date}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+    this.notifyTitle = e.headerTitle;
+    this.notifyMessage = [when, e.description].filter(Boolean).join(' — ');
+    this.notifyError.set('');
+    this.notifyDevices.set(null);
+    this.notifyEvent.set(e);
+    this.notifications.deviceCount().pipe(take(1)).subscribe((n) => { this.notifyDevices.set(n); this.cdr.markForCheck(); });
+  }
+  closeNotify(): void {
+    if (!this.notifySending()) this.notifyEvent.set(null);
+  }
+  sendNotify(): void {
+    const e = this.notifyEvent();
+    const title = this.notifyTitle.trim();
+    const message = this.notifyMessage.trim();
+    if (!e || this.notifySending()) return;
+    if (!title || !message) { this.notifyError.set('Add a title and a message.'); return; }
+    if (title.length > 100) { this.notifyError.set('Keep the title under 100 characters.'); return; }
+    if (message.length > 500) { this.notifyError.set('Keep the message under 500 characters.'); return; }
+    this.notifySending.set(true);
+    this.notifyError.set('');
+    this.notifications.broadcast({ title, message, data: { eventId: e.id } }).pipe(
+      take(1),
+      finalize(() => { this.notifySending.set(false); this.cdr.markForCheck(); })
+    ).subscribe({
+      next: () => { this.notifyEvent.set(null); this.flash('Notification sent.'); },
+      error: (err) => this.notifyError.set(toApiError(err).message),
+    });
+  }
+
   readonly limits = SCHED_LIMITS;
   readonly months = [
     'January',
