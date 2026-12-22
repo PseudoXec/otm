@@ -583,19 +583,6 @@
           <app-field-error [control]="applicantForm.controls.course" />
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label for="add-batch">Exam Batch *</label>
-          <select formControlName="batchId" class="form-input" id="add-batch">
-            <option value="">Select a batch…</option>
-            @for (b of examBatches(); track b.id) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }
-          </select>
-          @if (examBatches().length === 0) { <small class="muted">No exam batches yet. Create one under Exams first.</small> }
-          <app-field-error [control]="applicantForm.controls.batchId" />
-        </div>
-      </div>
 
       <!-- Row 2 -->
       <div class="form-row two-cols">
@@ -797,19 +784,6 @@
           <label for="edit-course">Course / Strand *</label>
           <input type="text" formControlName="course" placeholder="e.g. BS Nursing" class="form-input" id="edit-course" />
           <app-field-error [control]="applicantForm.controls.course" />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field">
-          <label for="edit-batch">Exam Batch *</label>
-          <select formControlName="batchId" class="form-input" id="edit-batch">
-            <option value="">Select a batch…</option>
-            @for (b of examBatches(); track b.id) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }
-          </select>
-          @if (examBatches().length === 0) { <small class="muted">No exam batches yet. Create one under Exams first.</small> }
-          <app-field-error [control]="applicantForm.controls.batchId" />
         </div>
       </div>
 

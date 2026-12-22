@@ -106,7 +106,7 @@ export class ScholarshipDataService {
   /* ── Mappers ── */
   private applicant(d: ApplicantDto, batchNames: Map<number, string>, scholarIds?: Map<number, string>): Applicant {
     return {
-      id: String(d.id), refNo: `APP-${String(d.id).padStart(5, '0')}`, batchId: String(d.examBatchId),
+      id: String(d.id), refNo: `APP-${String(d.id).padStart(5, '0')}`, batchId: d.examBatchId ? String(d.examBatchId) : '',
       batchName: batchNames.get(d.examBatchId), name: fullName(d),
       firstName: d.firstName, middleName: d.middleName ?? '', lastName: d.lastName, suffixName: d.suffixName ?? '',
       gender: d.gender, birthDate: isoDay(d.birthDate), course: d.course, yearLevel: d.yearLevel, school: d.school, barangay: d.barangay,

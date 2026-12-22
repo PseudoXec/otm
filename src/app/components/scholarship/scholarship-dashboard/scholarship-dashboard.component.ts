@@ -219,7 +219,7 @@ export class ScholarshipDashboardComponent implements OnInit {
   // Form for add/edit
   readonly applicantForm = this.fb.group({
     citizenId: [null as number | null],
-    batchId: ['', Validators.required],
+    batchId: [''], // set by assigning from an exam batch
     firstName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
     middleName: ['', [Validators.maxLength(100)]],
     lastName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
