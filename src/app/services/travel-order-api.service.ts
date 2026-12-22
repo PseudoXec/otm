@@ -130,6 +130,39 @@ export class TravelOrderApiService {
       })
     );
   }
+  /** One travel order with its fuel order matched back on. */
+  getTicket(id: string): Observable<TravelTicket> {
+    return this.api.get<TravelOrderDto>(`${OTM}/travel-orders/${encodeURIComponent(id)}`).pipe(
+      switchMap((t) => {
+        const iso = isoDay(t.dateOfTravel);
+        return this.fuelOrders(iso, iso).pipe(
+          map((pos) => mapTicket(t, new Map(pos.map((p) => [poKey(p.requestingPerson, p.purpose, isoDay(p.dateRequested)), p]))))
+        );
+      })
+    );
+  }
+  /** Saves the travel order, then keeps its fuel order in step (changed, removed or newly created). */
+  updateTicket(t: TravelTicket, b: TravelTicketRequest): Observable<MutationResult<TravelTicket>> {
+    const order = {
+      travelOrderNumber: t.ttNo, driverId: Number(b.driverId), vehicleId: Number(b.vehicleId), purpose: b.purpose,
+      destination: b.destination, requestingOffice: b.requestingOffice, requestingEmployee: b.requestingEmployee,
+      dateOfTravel: b.date, dateRequested: null
+    };
+    const fuel = { fuelQuantity: b.gasoline, purpose: b.purpose, requestingPerson: b.requestingEmployee, dateRequested: b.date };
+    const poId = /^PO-(\d+)$/.exec(t.poNo)?.[1];
+    return this.api.put<unknown>(`${OTM}/travel-orders/${encodeURIComponent(t.id)}`, order).pipe(
+      switchMap(() => {
+        if (poId) {
+          return b.gasoline > 0
+            ? this.api.put<unknown>(`${OTM}/fuel-purchase-orders/${poId}`, fuel)
+            : this.api.delete<unknown>(`${OTM}/fuel-purchase-orders/${poId}`);
+        }
+        return b.gasoline > 0 ? this.api.post<unknown>(`${OTM}/fuel-purchase-orders`, fuel) : of(null);
+      }),
+      switchMap(() => this.getTicket(t.id)),
+      map((item) => mutation(item, 'Travel order updated.'))
+    );
+  }
   deleteTicket(ticket: TravelTicket): Observable<MutationResult<TravelTicket>> {
     return this.api.delete<void>(`${OTM}/travel-orders/${ticket.id}`).pipe(map(() => mutation(ticket, 'Deleted.')));
   }
@@ -146,9 +179,25 @@ export class TravelOrderApiService {
     );
   }
 
+  /** How many travel orders a driver or vehicle has (one small request each; 0 if it fails). */
+  private tripCount(by: 'DriverId' | 'VehicleId', id: string): Observable<number> {
+    return this.api
+      .get<OtmPaged<unknown>>(`${OTM}/travel-orders`, { PageNumber: 1, PageSize: 1, [by]: id })
+      .pipe(map((r) => r.totalCount ?? 0), catchError(() => of(0)));
+  }
+  private withTripCounts<T extends { id: string; tripCount: number }>(page: Paginated<T>, by: 'DriverId' | 'VehicleId'): Observable<Paginated<T>> {
+    if (!page.items.length) return of(page);
+    return forkJoin(page.items.map((i) => this.tripCount(by, i.id))).pipe(
+      map((counts) => ({ ...page, items: page.items.map((i, n) => ({ ...i, tripCount: counts[n] })) }))
+    );
+  }
+
   /* Drivers */
   listDrivers(q: PageQuery): Observable<Paginated<Driver>> {
-    return this.api.get<OtmPaged<DriverDto>>(`${OTM}/drivers`, otmQuery(q)).pipe(map((r) => toPaginated(r, mapDriver)));
+    return this.api.get<OtmPaged<DriverDto>>(`${OTM}/drivers`, otmQuery(q)).pipe(
+      map((r) => toPaginated(r, mapDriver)),
+      switchMap((p) => this.withTripCounts(p, 'DriverId'))
+    );
   }
   allDrivers(): Observable<Driver[]> {
     return this.api
@@ -179,7 +228,10 @@ export class TravelOrderApiService {
     plateNumber: b.plateNo, vehicleType: b.type, vehicleModel: b.makeModel, fuelType: b.fuelType, isActive: b.isActive
   });
   listVehicles(q: PageQuery): Observable<Paginated<Vehicle>> {
-    return this.api.get<OtmPaged<VehicleDto>>(`${OTM}/vehicles`, otmQuery(q)).pipe(map((r) => toPaginated(r, mapVehicle)));
+    return this.api.get<OtmPaged<VehicleDto>>(`${OTM}/vehicles`, otmQuery(q)).pipe(
+      map((r) => toPaginated(r, mapVehicle)),
+      switchMap((p) => this.withTripCounts(p, 'VehicleId'))
+    );
   }
   allVehicles(): Observable<Vehicle[]> {
     return this.api

@@ -130,3 +130,23 @@ export interface TravelOverview {
   travelOrders: { thisMonth: number; total: number };
   fuel: { thisMonth: number; total: number };
 }
+
+/** One fuel purchase order (GET /api/Otm/fuel-purchase-orders). */
+export interface FuelOrder {
+  id: string;
+  poNo: string;
+  quantity: number;
+  purpose: string;
+  requestingPerson: string;
+  /** YYYY-MM-DD */
+  dateIso: string;
+  /** "Dec 1, 2026" */
+  date: string;
+}
+export interface FuelOrderRequest {
+  quantity: number;
+  purpose: string;
+  requestingPerson: string;
+  /** YYYY-MM-DD */
+  date: string;
+}

@@ -5,7 +5,7 @@ export const environment = {
   /** true = the mock interceptor answers every API call (in-memory, resets on reload). Set to false to hit apiBaseUrl for real. */
   useMocks: true,
   /** Paths that always hit the real API, even while useMocks is true (modules are moved over one at a time). */
-  livePaths: ['/api/Auth', '/api/Otm', '/api/Notification'],
+  livePaths: ['/api/Auth', '/api/Otm', '/api/Notification', '/api/RoleEdit', '/api/ActivityStream'],
   /** Simulated network latency for mock responses (ms). */
   mockDelayMs: 0,
   /** A request with no answer after this long fails with a "taking too long" error (and a Retry button). */

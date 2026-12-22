@@ -81,7 +81,7 @@ export function readUser(body: unknown): User {
     status: status === 'rejected' || status === 'suspended' ? status : pending ? 'pending' : 'active',
     createdAt: text(o, 'createdAt'),
     // Until the API says otherwise, an approved account sees every dashboard.
-    dashboards: dashboards ?? (pending ? [] : ['scholarship', 'travel_order', 'scheduling', 'audit_log']),
+    dashboards: dashboards ?? (pending ? [] : (['scholarship', 'travel_order', 'scheduling', 'audit_log', 'activity', ...(role === 'admin' ? ['staff_access'] : [])] as DashboardId[])),
     role: (['admin', 'staff', 'viewer'].includes(role) ? role : 'staff') as UserRole
   };
 }

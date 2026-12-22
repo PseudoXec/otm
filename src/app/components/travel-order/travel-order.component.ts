@@ -7,7 +7,7 @@ import { SelectEnhanceDirective } from '../shared/select/select-enhance.directiv
 import { DateTimeEnhanceDirective } from '../shared/datetime/datetime-enhance.directive';
 import { SidebarComponent, NavItem } from '../shared/sidebar/sidebar.component';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SectionUrlService } from '../../services/section-url.service';
 import { DialogDirective } from '../shared/a11y/dialog.directive';
@@ -66,7 +66,7 @@ import { AUDIT_ENTITY, HistoryTarget } from '../../services/audit-log-api.servic
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-travel-order',
   standalone: true,
-  imports: [RecordHistoryComponent, CanWriteDirective, NgOptimizedImage,
+  imports: [RouterLink, RecordHistoryComponent, CanWriteDirective, NgOptimizedImage,
     AccountBarComponent,
     DateTimeEnhanceDirective,
     SelectEnhanceDirective,
@@ -239,6 +239,7 @@ import { AUDIT_ENTITY, HistoryTarget } from '../../services/audit-log-api.servic
               </svg>
               Create Travel Order
             </button>
+            <a class="btn-create" routerLink="/travel-order/fuel" id="fuel-orders-link">Fuel Orders</a>
             <app-account-bar></app-account-bar>
           </div>
           @if (overview(); as o) {
@@ -432,6 +433,8 @@ import { AUDIT_ENTITY, HistoryTarget } from '../../services/audit-log-api.servic
                 <div class="preview-toolbar">
                   <span class="preview-ref">{{ ticket.ttNo }} &amp; {{ ticket.poNo }}</span>
                   <div class="preview-toolbar-actions">
+                    <button type="button" class="preview-btn" (click)="historyTarget.set({ type: AUDIT.travelOrder, id: ticket.id, title: ticket.ttNo })">History</button>
+                    <button *appCanWrite type="button" class="preview-btn" (click)="openEditTO(ticket)" id="edit-selected-btn">Edit</button>
                     <button *appCanWrite
                       class="preview-btn danger-btn"
                       (click)="deleteTicket(ticket, null)"
@@ -866,7 +869,7 @@ import { AUDIT_ENTITY, HistoryTarget } from '../../services/audit-log-api.servic
           appDialog
           (dialogClose)="closeCreateTO(null)"
         >
-          <h2 class="modal-title">Create Travel Order</h2>
+          <h2 class="modal-title">{{ editingTicket ? 'Edit Travel Order' : 'Create Travel Order' }}</h2>
           <div class="modal-section-label">
             New travel order &mdash; Official Driver's Trip Ticket
           </div>
@@ -1880,8 +1883,21 @@ export class TravelOrderComponent {
       requestingEmployee: '',
     };
   }
+  /** The travel order being edited, or null when creating a new one. */
+  editingTicket: TravelTicket | null = null;
   openCreateTO(): void {
+    this.editingTicket = null;
     this.toForm = this.blankToForm();
+    this.formError.set('');
+    this.fieldErrors.set({});
+    this.showCreateTO = true;
+  }
+  openEditTO(t: TravelTicket): void {
+    this.editingTicket = t;
+    this.toForm = {
+      date: t.dateIso, driverId: t.driverId, vehicleId: t.vehicleId, fuelType: t.vehicleFuelType, destination: t.destination,
+      purpose: t.purpose, gasoline: t.gasoline, requestingOffice: t.requestingOffice, requestingEmployee: t.requestingEmployee,
+    };
     this.formError.set('');
     this.fieldErrors.set({});
     this.showCreateTO = true;
@@ -1921,6 +1937,20 @@ export class TravelOrderComponent {
       return;
     }
     const f = this.toForm;
+    const editing = this.editingTicket;
+    const payload = {
+      date: f.date, driverId: f.driverId, vehicleId: f.vehicleId, destination: f.destination.trim(), purpose: f.purpose.trim(),
+      gasoline: Number(f.gasoline), requestingOffice: f.requestingOffice.trim(), requestingEmployee: f.requestingEmployee.trim(),
+    };
+    if (editing) {
+      this.submit(this.api.updateTicket(editing, payload), (r) => {
+        this.showCreateTO = false;
+        this.editingTicket = null;
+        this.selectedTicket.set(r.item);
+        this.refreshAll();
+      });
+      return;
+    }
     this.submit(
       this.api.createTicket({
         date: f.date,

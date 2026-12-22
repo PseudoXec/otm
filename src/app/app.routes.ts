@@ -44,6 +44,14 @@ export const routes: Routes = [
     title: 'Victoria MEAP - Scholarship Dashboard'
   },
   {
+    path: 'travel-order/fuel',
+    loadComponent: () =>
+      import('./components/travel-order/fuel-orders.component').then((m) => m.FuelOrdersComponent),
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'travel_order' },
+    title: 'Victoria MEAP - Fuel Orders'
+  },
+  {
     path: 'travel-order',
     loadComponent: () =>
       import('./components/travel-order/travel-order.component').then(
@@ -62,6 +70,22 @@ export const routes: Routes = [
     canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
     data: { dashboard: 'scheduling' },
     title: 'Victoria MEAP - Scheduling'
+  },
+  {
+    path: 'staff-access',
+    loadComponent: () =>
+      import('./components/audit-log/staff-access.component').then((m) => m.StaffAccessComponent),
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'staff_access' },
+    title: 'Victoria MEAP - Staff Access'
+  },
+  {
+    path: 'activity',
+    loadComponent: () =>
+      import('./components/audit-log/activity.component').then((m) => m.ActivityComponent),
+    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
+    data: { dashboard: 'activity' },
+    title: 'Victoria MEAP - Activity'
   },
   {
     path: 'audit-log',

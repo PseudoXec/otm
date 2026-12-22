@@ -36,5 +36,23 @@ export const DASHBOARDS: Dashboard[] = [
     route: '/audit-log',
     icon: 'audit',
     systemEnabled: true
+  },
+  {
+    id: 'activity',
+    name: 'Activity',
+    description: 'See your latest alerts and updates, and mark them as read.',
+    status: 'active',
+    route: '/activity',
+    icon: 'bell',
+    systemEnabled: true
+  },
+  {
+    id: 'staff_access',
+    name: 'Staff Access',
+    description: 'Approve new staff accounts and choose what each person can do.',
+    status: 'active',
+    route: '/staff-access',
+    icon: 'users',
+    systemEnabled: true
   }
 ];

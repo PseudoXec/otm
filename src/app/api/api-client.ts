@@ -32,6 +32,11 @@ export class ApiClient {
     return this.http.post(this.base + path, body, { responseType: 'text' });
   }
 
+  /** PUT for endpoints that answer with plain text or nothing. */
+  putText(path: string, body: unknown = {}): Observable<string> {
+    return this.http.put(this.base + path, body, { responseType: 'text' });
+  }
+
   put<T>(path: string, body: unknown): Observable<T> {
     return this.http.put<T>(this.base + path, body);
   }

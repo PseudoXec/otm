@@ -52,6 +52,7 @@ export const AUDIT_ENTITY = {
   driver: 'Driver',
   vehicle: 'Vehicle',
   travelOrder: 'TravelOrder',
+  fuelOrder: 'FuelPurchaseOrder',
   event: 'MunicipalEvent',
   applicant: 'MeapApplicant',
   scholar: 'MeapScholar'
