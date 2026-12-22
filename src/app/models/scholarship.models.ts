@@ -201,18 +201,3 @@ export type ScholarFilters = { barangay?: string; status?: string; search?: stri
 export const GENDERS = ['Male', 'Female'] as const;
 export const YEAR_LEVELS = ['Grade 12', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'] as const;
 
-/** A resident, trimmed to what the applicant form needs (the API sends much more, including ID hashes). */
-export interface ResidentOption {
-  id: number;
-  name: string;
-  firstName: string;
-  middleName: string;
-  lastName: string;
-  suffixName: string;
-  gender: string;
-  birthDate: string;
-  barangay: string;
-  contactNumber: string;
-  email: string;
-  school: string;
-}

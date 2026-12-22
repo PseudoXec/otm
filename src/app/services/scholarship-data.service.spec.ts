@@ -355,34 +355,6 @@ describe('ScholarshipDataService (real API shapes)', () => {
     });
   });
 
-  describe('residents', () => {
-    it('keeps only what the form needs (never ID or PIN hashes) and loads the list once', async () => {
-      const first = firstValueFrom(svc.getResidents());
-      take(http, 'GET', P).flush([{
-        id: 55, firstName: 'Ana', middleName: null, lastName: 'Reyes', suffix: null, sex: 'Female', gender: null,
-        birthDate: '2005-03-04T00:00:00', barangay: 'Poblacion', contactNumber: '0917', email: 'ana@x.com',
-        college: 'TSU', seniorHighSchool: 'TNHS', idHash: 'secret-id', pinHash: 'secret-pin'
-      }]);
-      const list = await first;
-      expect(list[0]).toEqual({
-        id: 55, name: 'Ana Reyes', firstName: 'Ana', middleName: '', lastName: 'Reyes', suffixName: '', gender: 'Female',
-        birthDate: '2005-03-04', barangay: 'Poblacion', contactNumber: '0917', email: 'ana@x.com', school: 'TSU'
-      });
-      expect(JSON.stringify(list)).not.toContain('secret');
-
-      expect(await firstValueFrom(svc.getResidents())).toEqual(list);
-      http.expectNone(() => true);
-    });
-
-    it('tries again after a failed load', async () => {
-      const bad = failure(firstValueFrom(svc.getResidents()));
-      take(http, 'GET', P).flush({}, { status: 500, statusText: 'Server Error' });
-      expect(await bad).toBeInstanceOf(ApiRequestError);
-      const ok = firstValueFrom(svc.getResidents());
-      take(http, 'GET', P).flush([]);
-      expect(await ok).toEqual([]);
-    });
-  });
 
   describe('dashboard', () => {
     it('combines the API totals with pass rate, barangays and upcoming exams', async () => {

@@ -489,30 +489,6 @@
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
       <!-- Row 1 -->
-            @if (applicantForm.value.citizenId) {
-        <div class="res-linked">
-          Linked to resident record #{{ applicantForm.value.citizenId }}
-          @if (linkedResident(); as lr) { · {{ lr.name }} }
-          @if (isAddModalOpen()) { <button type="button" class="res-unlink" (click)="unlinkResident()">Unlink</button> }
-        </div>
-      } @else if (isAddModalOpen()) {
-        <div class="res-picker">
-          <label for="res-search">Find a resident <span class="muted">(optional, fills in the details below)</span></label>
-          <input id="res-search" type="search" class="form-input" autocomplete="off" placeholder="Type at least 2 letters of the name"
-            [ngModel]="residentQuery()" (ngModelChange)="residentQuery.set($event)" [ngModelOptions]="{ standalone: true }" />
-          @if (residentsState() === 'loading') { <div class="res-note">Loading residents…</div> }
-          @if (residentsState() === 'error') { <div class="res-note res-bad">Couldn't load residents. You can still enter the details by hand.</div> }
-          @if (residentMatches().length) {
-            <ul class="res-list" role="listbox">
-              @for (r of residentMatches(); track r.id) {
-                <li><button type="button" class="res-item" (click)="pickResident(r)"><strong>{{ r.name }}</strong><span>{{ r.barangay }}@if (r.birthDate) { · {{ r.birthDate }} }</span></button></li>
-              }
-            </ul>
-          } @else if (residentQuery().trim().length >= 2 && residentsState() === 'ready') {
-            <div class="res-note">No resident found with that name.</div>
-          }
-        </div>
-      }
 <div class="form-row two-cols">
         <div class="form-field">
           <label for="add-first">First Name *</label>
@@ -692,30 +668,6 @@
 >
   <div modal-body>
     <form [formGroup]="applicantForm" class="modal-form-grid">
-            @if (applicantForm.value.citizenId) {
-        <div class="res-linked">
-          Linked to resident record #{{ applicantForm.value.citizenId }}
-          @if (linkedResident(); as lr) { · {{ lr.name }} }
-          @if (isAddModalOpen()) { <button type="button" class="res-unlink" (click)="unlinkResident()">Unlink</button> }
-        </div>
-      } @else if (isAddModalOpen()) {
-        <div class="res-picker">
-          <label for="res-search">Find a resident <span class="muted">(optional, fills in the details below)</span></label>
-          <input id="res-search" type="search" class="form-input" autocomplete="off" placeholder="Type at least 2 letters of the name"
-            [ngModel]="residentQuery()" (ngModelChange)="residentQuery.set($event)" [ngModelOptions]="{ standalone: true }" />
-          @if (residentsState() === 'loading') { <div class="res-note">Loading residents…</div> }
-          @if (residentsState() === 'error') { <div class="res-note res-bad">Couldn't load residents. You can still enter the details by hand.</div> }
-          @if (residentMatches().length) {
-            <ul class="res-list" role="listbox">
-              @for (r of residentMatches(); track r.id) {
-                <li><button type="button" class="res-item" (click)="pickResident(r)"><strong>{{ r.name }}</strong><span>{{ r.barangay }}@if (r.birthDate) { · {{ r.birthDate }} }</span></button></li>
-              }
-            </ul>
-          } @else if (residentQuery().trim().length >= 2 && residentsState() === 'ready') {
-            <div class="res-note">No resident found with that name.</div>
-          }
-        </div>
-      }
 <div class="form-row two-cols">
         <div class="form-field">
           <label for="edit-first">First Name *</label>

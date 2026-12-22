@@ -8,7 +8,7 @@ import { ApiRequestError, toApiError } from '../api/api-error';
 import { OTM, OtmPaged, isoDay, labelToIso, prettyDate, to12h, to24h } from '../api/otm';
 import {
   Applicant, ApplicantBatch, ApplicantFilters, DashboardStats, ExamAttendee, ExamSchedule, PayoutClaim,
-  PayoutSchedule, ResidentOption, Scholar, ScholarFilters
+  PayoutSchedule, Scholar, ScholarFilters
 } from '../models/scholarship.models';
 
 export type { ApplicantFilters, ScholarFilters } from '../models/scholarship.models';
@@ -28,11 +28,6 @@ interface BatchDto {
 interface CashPayoutDto {
   id: number; scholarId: number; scholarFullName?: string | null; scholarBarangay?: string | null; payoutBatchId: number;
   payoutBatchName?: string | null; createdAt: string; cashAmount: number;
-}
-interface ResidentDto {
-  id: number; firstName: string | null; middleName: string | null; lastName: string | null; suffix: string | null;
-  sex: string | null; gender: string | null; birthDate: string | null; barangay: string | null; contactNumber: string | null;
-  email: string | null; college: string | null; seniorHighSchool: string | null; highSchool: string | null;
 }
 interface StatusCount { status: string; count: number }
 interface OtmDashboardDto { totalApplicants: number; applicantsByStatus: StatusCount[]; activeScholars: number }
@@ -179,29 +174,6 @@ export class ScholarshipDataService {
     return this.batches(kind).pipe(map((b) => new Map(b.map((x) => [x.id, x.batchName]))), catchError(() => of(new Map<number, string>())));
   }
 
-  /* ── Residents (to link an applicant to a citizen record) ── */
-  private residents$?: Observable<ResidentOption[]>;
-  /** Loaded once and kept; the list has no search or paging, so the form filters it on screen. */
-  getResidents(): Observable<ResidentOption[]> {
-    this.residents$ ??= this.call(
-      this.api.get<ResidentDto[]>(OTM).pipe(
-        map((rows) =>
-          rows.map((r): ResidentOption => {
-            const sex = (r.sex || r.gender || '').trim().toLowerCase();
-            return {
-              id: r.id, firstName: r.firstName ?? '', middleName: r.middleName ?? '', lastName: r.lastName ?? '', suffixName: r.suffix ?? '',
-              name: [r.firstName, r.middleName, r.lastName, r.suffix].filter(Boolean).join(' '),
-              gender: sex.startsWith('m') ? 'Male' : sex.startsWith('f') ? 'Female' : '', birthDate: isoDay(r.birthDate),
-              barangay: r.barangay ?? '', contactNumber: r.contactNumber ?? '', email: r.email ?? '',
-              school: r.college || r.seniorHighSchool || r.highSchool || ''
-            };
-          })
-        ),
-        shareReplay({ bufferSize: 1, refCount: false })
-      )
-    ).pipe(catchError((e) => { this.residents$ = undefined; return throwError(() => e); }));
-    return this.residents$;
-  }
 
   /* ── Application batches (= exam batches) & applicants ── */
   getApplicantBatches(): Observable<ApplicantBatch[]> {

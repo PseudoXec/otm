@@ -41,7 +41,6 @@ import {
   GENDERS,
   YEAR_LEVELS,
   ApplicantBatch,
-  ResidentOption,
 } from '../../../models/scholarship.models';
 import { debounced } from '../../../api/debounced';
 import { CanWriteDirective } from '../../../guards/role.directives';
@@ -427,47 +426,13 @@ export class ScholarshipDashboardComponent implements OnInit {
     return [...trail, mid, { label: this.sectionTitle }];
   });
 
-  // ─── Resident picker, exam batches, history ──────────────────────────────────
+  // ─── Exam batches, history ──────────────────────────────────
   readonly historyTarget = signal<HistoryTarget | null>(null);
   readonly AUDIT = AUDIT_ENTITY;
   readonly examBatches = signal<ApplicantBatch[]>([]);
-  readonly residentQuery = signal('');
-  readonly residentsState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  readonly linkedResident = signal<ResidentOption | null>(null);
-  private readonly residents = signal<ResidentOption[]>([]);
-  /** Up to six residents whose name contains what was typed (two letters or more). */
-  readonly residentMatches = computed(() => {
-    const q = this.residentQuery().trim().toLowerCase();
-    if (q.length < 2) return [];
-    return this.residents().filter((r) => r.name.toLowerCase().includes(q)).slice(0, 6);
-  });
 
   private loadExamBatches(): void {
     this.dataService.getApplicantBatches().subscribe({ next: (b) => this.examBatches.set(b), error: () => this.examBatches.set([]) });
-  }
-  private loadResidents(): void {
-    if (this.residentsState() === 'loading' || this.residentsState() === 'ready') return;
-    this.residentsState.set('loading');
-    this.dataService.getResidents().subscribe({
-      next: (r) => { this.residents.set(r); this.residentsState.set('ready'); },
-      error: () => this.residentsState.set('error'),
-    });
-  }
-  pickResident(r: ResidentOption): void {
-    const barangay = BARANGAYS.find((b) => b.toLowerCase() === r.barangay.trim().toLowerCase());
-    this.applicantForm.patchValue({
-      citizenId: r.id,
-      firstName: r.firstName, middleName: r.middleName, lastName: r.lastName, suffixName: r.suffixName,
-      gender: r.gender, birthDate: r.birthDate, school: r.school || this.applicantForm.value.school || '',
-      contactNumber: r.contactNumber, email: r.email,
-      ...(barangay ? { barangay } : {}),
-    });
-    this.linkedResident.set(r);
-    this.residentQuery.set('');
-  }
-  unlinkResident(): void {
-    this.applicantForm.patchValue({ citizenId: null });
-    this.linkedResident.set(null);
   }
 
   // ─── Add Applicant ───────────────────────────────────────────────────────────
@@ -485,9 +450,6 @@ export class ScholarshipDashboardComponent implements OnInit {
       goodMoral: false,
       indigency: false,
     });
-    this.linkedResident.set(null);
-    this.residentQuery.set('');
-    this.loadResidents();
     this.loadExamBatches();
     this.docFiles.set({});
     this.docError.set('');

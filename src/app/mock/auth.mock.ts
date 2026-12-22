@@ -56,7 +56,7 @@ export function registerAuthMocks(): void {
       method: 'GET', path: `${B}/manage-my-info`,
       handler: () =>
         current
-          ? { body: { email: current.email, firstName: current.firstName, lastName: current.lastName, office: current.office, position: current.position, isPositionApproved: false } }
+          ? { body: { email: current.email, firstName: current.firstName, lastName: current.lastName, office: current.office, position: current.position, isPositionApproved: true } }
           : mockError(401, 'Your session has expired.')
     },
     { method: 'POST', path: `${B}/forgot-password-request`, handler: () => ({ body: 'If the email exists, a code was sent.' }) },
