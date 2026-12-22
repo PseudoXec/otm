@@ -72,30 +72,6 @@ export const routes: Routes = [
     title: 'Victoria MEAP - Scheduling'
   },
   {
-    path: 'staff-access',
-    loadComponent: () =>
-      import('./components/audit-log/staff-access.component').then((m) => m.StaffAccessComponent),
-    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
-    data: { dashboard: 'staff_access' },
-    title: 'Victoria MEAP - Staff Access'
-  },
-  {
-    path: 'activity',
-    loadComponent: () =>
-      import('./components/audit-log/activity.component').then((m) => m.ActivityComponent),
-    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
-    data: { dashboard: 'activity' },
-    title: 'Victoria MEAP - Activity'
-  },
-  {
-    path: 'audit-log',
-    loadComponent: () =>
-      import('./components/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
-    canActivate: [authGuard, accountStatusGuard, dashboardAccessGuard],
-    data: { dashboard: 'audit_log' },
-    title: 'Victoria MEAP - Audit Log'
-  },
-  {
     path: '**',
     redirectTo: 'login'
   }

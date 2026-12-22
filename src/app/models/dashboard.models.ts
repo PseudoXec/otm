@@ -1,4 +1,4 @@
-export type DashboardId = 'scholarship' | 'travel_order' | 'scheduling' | 'audit_log' | 'activity' | 'staff_access';
+export type DashboardId = 'scholarship' | 'travel_order' | 'scheduling';
 export type DashboardStatus = 'active' | 'not_built_yet' | 'disabled';
 
 export interface Dashboard {

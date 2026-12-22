@@ -11,7 +11,7 @@ const ACCOUNTS: { password: string; user: User }[] = [
     password: 'test1234',
     user: {
       ...base, id: 'usr-test-01', name: 'Test Account', email: 'test@victoria.gov.ph', designation: 'Test User',
-      dashboards: ['scholarship', 'travel_order', 'scheduling', 'audit_log', 'activity', 'staff_access'], role: 'admin'
+      dashboards: ['scholarship', 'travel_order', 'scheduling'], role: 'admin'
     }
   },
   {
