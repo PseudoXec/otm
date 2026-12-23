@@ -66,8 +66,8 @@ export function readUser(body: unknown): User {
   const status = text(o, 'status').toLowerCase();
   const roles = o['roles'];
   const role = (text(o, 'role') || String((Array.isArray(roles) && roles[0]) || '')).toLowerCase();
-  // Pending unless the server says the position is approved (ApplicationUser.isPositionApproved).
-  const pending = o['isPositionApproved'] !== true || status.includes('pending');
+  // No approval step: pending only if the server says so.
+  const pending = status.includes('pending');
   const dashboards = o['dashboards'] as DashboardId[] | undefined;
 
   return {
