@@ -11,19 +11,19 @@ import {
 /* ─── Shapes the real API uses (see v1.json) ─── */
 interface DriverDto {
   id: number; firstName: string; middleName: string | null; lastName: string; suffix: string | null;
-  barangay: string; birthdate: string; isActive: boolean;
+  barangay: string; birthdate: string; isActive: boolean; tripCount?: number;
 }
-interface VehicleDto { id: number; plateNumber: string; vehicleType: string; vehicleModel: string; fuelType: string; isActive: boolean }
+interface VehicleDto { id: number; plateNumber: string; vehicleType: string; vehicleModel: string; fuelType: string; isActive: boolean; tripCount?: number }
 interface TravelOrderDto {
   id: number; travelOrderNumber: string; driverId: number; driverFullName: string | null; vehicleId: number;
-  vehiclePlateNumber: string | null; vehicleModel: string | null; vehicleType: string | null; purpose: string;
+  vehiclePlateNumber: string | null; vehicleModel: string | null; vehicleType: string | null; vehicleFuelType?: string | null; purpose: string;
   destination: string; requestingOffice: string; requestingEmployee: string; dateOfTravel: string; dateRequested: string;
 }
 interface OverviewDto {
   totalDrivers: number; activeDrivers: number; totalVehicles: number; activeVehicles: number; totalTravelOrders: number;
   travelOrdersThisMonth: number; totalFuelQuantity: number; fuelQuantityThisMonth: number;
 }
-interface FuelPoDto { id: number; fuelQuantity: number; purpose: string; requestingPerson: string; dateRequested: string }
+interface FuelPoDto { id: number; travelOrderId?: number | null; fuelQuantity: number; purpose: string; requestingPerson: string; dateRequested: string }
 
 /* ─── API -> app models ─── */
 function mapDriver(d: DriverDto): Driver {
@@ -34,26 +34,30 @@ function mapDriver(d: DriverDto): Driver {
     firstName: d.firstName, middleName: d.middleName ?? '', lastName: d.lastName, suffix: d.suffix ?? '',
     barangay: d.barangay, birthdate: isoDay(d.birthdate), isActive: d.isActive,
     initials: `${d.firstName.charAt(0)}${d.lastName.charAt(0)}`.toUpperCase(),
-    tripCount: 0 // the API does not return it; the server must refuse deleting a driver that is in use
+    tripCount: d.tripCount ?? 0
   };
 }
 function mapVehicle(v: VehicleDto): Vehicle {
   return {
     id: String(v.id), plateNo: v.plateNumber, type: v.vehicleType as VehicleType, makeModel: v.vehicleModel,
-    fuelType: v.fuelType, isActive: v.isActive, tripCount: 0
+    fuelType: v.fuelType, isActive: v.isActive, tripCount: v.tripCount ?? 0
   };
 }
-/** The API links no purchase order to a travel order, so match on person + purpose + day. */
+/** Fuel orders link by travelOrderId; older ones without it match on person + purpose + day. */
 const poKey = (person: string, purpose: string, iso: string) => `${person}|${purpose}|${iso}`.toLowerCase();
+
+function indexPos(pos: FuelPoDto[]): Map<string, FuelPoDto> {
+  return new Map(pos.map((p) => [p.travelOrderId ? `#${p.travelOrderId}` : poKey(p.requestingPerson, p.purpose, isoDay(p.dateRequested)), p]));
+}
 
 function mapTicket(t: TravelOrderDto, pos: Map<string, FuelPoDto>): TravelTicket {
   const iso = isoDay(t.dateOfTravel);
-  const po = pos.get(poKey(t.requestingEmployee, t.purpose, iso));
+  const po = pos.get(`#${t.id}`) ?? pos.get(poKey(t.requestingEmployee, t.purpose, iso));
   return {
     id: String(t.id), ttNo: t.travelOrderNumber, poNo: po ? `PO-${po.id}` : '—',
     driverId: String(t.driverId), vehicleId: String(t.vehicleId),
     driverName: t.driverFullName ?? '', vehiclePlate: t.vehiclePlateNumber ?? '', vehicleType: t.vehicleType ?? '',
-    vehicleFuelType: '', destination: t.destination, purpose: t.purpose,
+    vehicleFuelType: t.vehicleFuelType ?? '', destination: t.destination, purpose: t.purpose,
     date: prettyDate(iso), dateIso: iso, gasoline: po?.fuelQuantity ?? 0,
     requestingOffice: t.requestingOffice, requestingEmployee: t.requestingEmployee
   };
@@ -73,19 +77,16 @@ export class TravelOrderApiService {
   /* Tickets (API: travel-orders + fuel-purchase-orders) */
   listTickets(q: PageQuery): Observable<Paginated<TravelTicket>> {
     const day = q.filters?.['dateIso'] as string | undefined;
-    const type = (q.filters?.['vehicleType'] as string | undefined)?.toLowerCase();
+    const type = q.filters?.['vehicleType'] as string | undefined;
     return this.api
-      .get<OtmPaged<TravelOrderDto>>(`${OTM}/travel-orders`, otmQuery(q, { FromDate: day || undefined, ToDate: day || undefined }))
+      .get<OtmPaged<TravelOrderDto>>(`${OTM}/travel-orders`, otmQuery(q, { FromDate: day || undefined, ToDate: day || undefined, VehicleType: type || undefined }))
       .pipe(
         switchMap((page) => {
           const days = page.items.map((t) => isoDay(t.dateOfTravel)).sort();
           const pos$ = days.length ? this.fuelOrders(days[0], days[days.length - 1]) : of([] as FuelPoDto[]);
           return pos$.pipe(
             map((pos) => {
-              const byKey = new Map(pos.map((p) => [poKey(p.requestingPerson, p.purpose, isoDay(p.dateRequested)), p]));
-              const out = toPaginated(page, (t) => mapTicket(t, byKey));
-              // The API has no vehicle-type filter on travel orders, so this only filters the current page.
-              if (type) out.items = out.items.filter((t) => t.vehicleType.toLowerCase() === type);
+              const out = toPaginated(page, (t) => mapTicket(t, indexPos(pos)));
               return out;
             })
           );
@@ -113,7 +114,7 @@ export class TravelOrderApiService {
       switchMap((created) =>
         (b.gasoline > 0
           ? this.api.post<FuelPoDto | null>(`${OTM}/fuel-purchase-orders`, {
-              fuelQuantity: b.gasoline, purpose: b.purpose, requestingPerson: b.requestingEmployee, dateRequested: b.date
+              travelOrderId: created?.id ?? null, fuelQuantity: b.gasoline, purpose: b.purpose, requestingPerson: b.requestingEmployee, dateRequested: b.date
             })
           : of(null)
         ).pipe(map((po) => ({ created, po })))
@@ -136,7 +137,7 @@ export class TravelOrderApiService {
       switchMap((t) => {
         const iso = isoDay(t.dateOfTravel);
         return this.fuelOrders(iso, iso).pipe(
-          map((pos) => mapTicket(t, new Map(pos.map((p) => [poKey(p.requestingPerson, p.purpose, isoDay(p.dateRequested)), p]))))
+          map((pos) => mapTicket(t, indexPos(pos)))
         );
       })
     );
@@ -146,11 +147,12 @@ export class TravelOrderApiService {
     const order = {
       travelOrderNumber: t.ttNo, driverId: Number(b.driverId), vehicleId: Number(b.vehicleId), purpose: b.purpose,
       destination: b.destination, requestingOffice: b.requestingOffice, requestingEmployee: b.requestingEmployee,
-      dateOfTravel: b.date, dateRequested: null
+      dateOfTravel: b.date
     };
-    const fuel = { fuelQuantity: b.gasoline, purpose: b.purpose, requestingPerson: b.requestingEmployee, dateRequested: b.date };
+    const fuel = { travelOrderId: Number(t.id), fuelQuantity: b.gasoline, purpose: b.purpose, requestingPerson: b.requestingEmployee, dateRequested: b.date };
     const poId = /^PO-(\d+)$/.exec(t.poNo)?.[1];
-    return this.api.put<unknown>(`${OTM}/travel-orders/${encodeURIComponent(t.id)}`, order).pipe(
+    return this.api.get<TravelOrderDto>(`${OTM}/travel-orders/${encodeURIComponent(t.id)}`).pipe(
+      switchMap((cur) => this.api.put<unknown>(`${OTM}/travel-orders/${encodeURIComponent(t.id)}`, { ...order, dateRequested: cur.dateRequested })),
       switchMap(() => {
         if (poId) {
           return b.gasoline > 0
@@ -179,24 +181,10 @@ export class TravelOrderApiService {
     );
   }
 
-  /** How many travel orders a driver or vehicle has (one small request each; 0 if it fails). */
-  private tripCount(by: 'DriverId' | 'VehicleId', id: string): Observable<number> {
-    return this.api
-      .get<OtmPaged<unknown>>(`${OTM}/travel-orders`, { PageNumber: 1, PageSize: 1, [by]: id })
-      .pipe(map((r) => r.totalCount ?? 0), catchError(() => of(0)));
-  }
-  private withTripCounts<T extends { id: string; tripCount: number }>(page: Paginated<T>, by: 'DriverId' | 'VehicleId'): Observable<Paginated<T>> {
-    if (!page.items.length) return of(page);
-    return forkJoin(page.items.map((i) => this.tripCount(by, i.id))).pipe(
-      map((counts) => ({ ...page, items: page.items.map((i, n) => ({ ...i, tripCount: counts[n] })) }))
-    );
-  }
-
   /* Drivers */
   listDrivers(q: PageQuery): Observable<Paginated<Driver>> {
     return this.api.get<OtmPaged<DriverDto>>(`${OTM}/drivers`, otmQuery(q)).pipe(
-      map((r) => toPaginated(r, mapDriver)),
-      switchMap((p) => this.withTripCounts(p, 'DriverId'))
+      map((r) => toPaginated(r, mapDriver))
     );
   }
   allDrivers(): Observable<Driver[]> {
@@ -229,8 +217,7 @@ export class TravelOrderApiService {
   });
   listVehicles(q: PageQuery): Observable<Paginated<Vehicle>> {
     return this.api.get<OtmPaged<VehicleDto>>(`${OTM}/vehicles`, otmQuery(q)).pipe(
-      map((r) => toPaginated(r, mapVehicle)),
-      switchMap((p) => this.withTripCounts(p, 'VehicleId'))
+      map((r) => toPaginated(r, mapVehicle))
     );
   }
   allVehicles(): Observable<Vehicle[]> {

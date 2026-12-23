@@ -100,3 +100,24 @@ export const SCHED_LIMITS = {
 } as const;
 
 export { EMAIL_RE, PH_MOBILE_RE, isValidPhone } from './validation';
+
+export interface NotifLogEntry {
+  id: string; // uid() — needed to track dedup
+  taskId?: string; // which task this is about
+  title: string; // task title or "Test notification"
+  person: string; // assigned person name
+  datetime: string; // human-readable timestamp
+  event: NotifEvent;
+  // Only for 'reminder' entries:
+  smsSent?: boolean;
+  emailSent?: boolean;
+  reminderLabel?: string;
+}
+
+export type NotifEvent =
+  | 'created'
+  | 'updated'
+  | 'rescheduled'
+  | 'cancelled'
+  | 'reminder' // fired N mins/hours/days before
+  | 'test';

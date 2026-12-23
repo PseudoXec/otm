@@ -10,7 +10,7 @@ import { ScholarshipDataService } from './scholarship-data.service';
 
 const P = '/api/Otm';
 const applicantDto = (o: object = {}) => ({
-  id: 1, citizenId: 55, examBatchId: 10, firstName: 'Ana', middleName: 'Maria', lastName: 'Reyes', suffixName: null,
+  id: 1, citizenId: 55, examId: 10, firstName: 'Ana', middleName: 'Maria', lastName: 'Reyes', suffixName: null,
   birthDate: '2005-03-04T00:00:00', gender: 'Female', school: 'TSU', course: 'BSIT', yearLevel: '1st Year', barangay: 'Poblacion',
   dateApplied: '2026-11-01T00:00:00', status: 'Eligible', contactNumber: '09171234567', email: 'ana@x.com',
   statusRemarks: 'Passed', examResult: 90, examTotal: 100, ...o
@@ -51,7 +51,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
       expect(list.request.params.get('SearchTerm')).toBe('ana');
       expect(list.request.params.get('PageSize')).toBe('100');
       list.flush(paged([applicantDto(), applicantDto({ id: 2, status: 'Pending', examTotal: 0, statusRemarks: null, firstName: 'Ben', middleName: null })]));
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([batchDto()]));
+      take(http, 'GET', `${P}/exams`).flush(paged([batchDto()]));
       take(http, 'GET', `${P}/meap/scholars`).flush(paged([scholarDto()]));
 
       const [ana, ben] = await result;
@@ -68,7 +68,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
       first.flush(paged([applicantDto({ id: 1 })], { totalCount: 2, totalPages: 2 }));
       const second = http.expectOne((r) => r.url.endsWith('/meap/applicants') && r.params.get('PageNumber') === '2');
       second.flush(paged([applicantDto({ id: 2 })], { pageNumber: 2, totalCount: 2, totalPages: 2 }));
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([]));
+      take(http, 'GET', `${P}/exams`).flush(paged([]));
       take(http, 'GET', `${P}/meap/scholars`).flush(paged([]));
       expect((await result).map((a) => a.id)).toEqual(['1', '2']);
     });
@@ -77,7 +77,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
       const result = firstValueFrom(svc.createApplicant(newApplicant));
       const req = take(http, 'POST', `${P}/meap/applicants`);
       expect(req.request.body).toMatchObject({
-        examBatchId: 10, citizenId: 55, firstName: 'Ana', middleName: 'Maria', lastName: 'Reyes', suffixName: null, gender: 'Female',
+        examId: 10, citizenId: 55, firstName: 'Ana', middleName: 'Maria', lastName: 'Reyes', suffixName: null, gender: 'Female',
         birthDate: '2005-03-04', course: 'BSIT', yearLevel: '1st Year', school: 'TSU', barangay: 'Poblacion',
         dateApplied: '2026-11-01', status: 'Pending Review'
       });
@@ -104,7 +104,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
       const result = firstValueFrom(svc.updateApplicant('1', { firstName: 'Anna', batchId: '11' }));
       take(http, 'GET', `${P}/meap/applicants/1`).flush(applicantDto());
       const put = take(http, 'PUT', `${P}/meap/applicants/1`);
-      expect(put.request.body).toMatchObject({ id: 1, firstName: 'Anna', lastName: 'Reyes', examBatchId: 11, course: 'BSIT', citizenId: 55 });
+      expect(put.request.body).toMatchObject({ id: 1, firstName: 'Anna', lastName: 'Reyes', examId: 11, course: 'BSIT', citizenId: 55 });
       put.flush(null);
       expect((await result).firstName).toBe('Anna');
     });
@@ -134,36 +134,19 @@ describe('ScholarshipDataService (real API shapes)', () => {
   describe('batches and exams', () => {
     it('counts each batch by status from its applicants', async () => {
       const result = firstValueFrom(svc.getApplicantBatches());
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([batchDto()]));
+      take(http, 'GET', `${P}/exams`).flush(paged([batchDto()]));
       take(http, 'GET', `${P}/meap/applicants`).flush(paged([
         applicantDto({ id: 1, status: 'Pending' }), applicantDto({ id: 2, status: 'Eligible' }),
-        applicantDto({ id: 3, status: 'Rejected' }), applicantDto({ id: 4, examBatchId: 99 })
+        applicantDto({ id: 3, status: 'Rejected' }), applicantDto({ id: 4, examId: 99 })
       ]));
       expect((await result)[0]).toMatchObject({ id: '10', name: 'Batch 1', createdAt: 'Oct 1, 2026', applicantCount: 3, pendingCount: 1, eligibleCount: 2 - 1, rejectedCount: 1 });
     });
 
-    it('creates a batch on the exam-batches endpoint with a placeholder schedule and venue', async () => {
-      const result = firstValueFrom(svc.createApplicantBatch('Batch 2'));
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([batchDto()]));
-      const post = take(http, 'POST', `${P}/exam-batches`);
-      expect(post.request.body).toMatchObject({ batchName: 'Batch 2', venue: 'To be announced', status: 'Upcoming' });
-      expect(post.request.body.examSchedule).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00$/);
-      post.flush({ id: 11 });
-      expect((await result)).toMatchObject({ id: '11', name: 'Batch 2' });
-    });
 
-    it('renames a batch by reading it first', async () => {
-      const result = firstValueFrom(svc.renameApplicantBatch('10', 'Renamed'));
-      take(http, 'GET', `${P}/exam-batches/10`).flush(batchDto());
-      const put = take(http, 'PUT', `${P}/exam-batches/10`);
-      expect(put.request.body).toEqual({ batchName: 'Renamed', examSchedule: '2026-12-20T08:00:00', venue: 'Hall', status: 'Upcoming' });
-      put.flush(null);
-      expect((await result).name).toBe('Renamed');
-    });
 
     it('shows exams with date and time as the screens expect, and counts passed and failed', async () => {
       const result = firstValueFrom(svc.getExamSchedules());
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([batchDto()]));
+      take(http, 'GET', `${P}/exams`).flush(paged([batchDto()]));
       take(http, 'GET', `${P}/meap/applicants`).flush(paged([
         applicantDto({ id: 1 }),
         applicantDto({ id: 2, statusRemarks: 'Failed', examResult: 50 }),
@@ -177,7 +160,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
 
     it('turns the exam form date and 12-hour time into the API timestamp', async () => {
       const result = firstValueFrom(svc.createExamSchedule({ examName: 'Entrance Exam', dateScheduled: 'Sept. 20, 2030', timeOfExam: '1:30 PM', venue: 'Hall', passingScore: 75 }));
-      const post = take(http, 'POST', `${P}/exam-batches`);
+      const post = take(http, 'POST', `${P}/exams`);
       expect(post.request.body).toEqual({ batchName: 'Entrance Exam', examSchedule: '2030-09-20T13:30:00', venue: 'Hall', status: 'Upcoming' });
       post.flush(null);
       expect(await result).toMatchObject({ examName: 'Entrance Exam', dateScheduled: 'Sep 20, 2030', timeOfExam: '1:30 PM' });
@@ -186,21 +169,21 @@ describe('ScholarshipDataService (real API shapes)', () => {
     it('lists only eligible applicants who are not already in the exam and have no result', async () => {
       const result = firstValueFrom(svc.getEligibleForExam('10'));
       take(http, 'GET', `${P}/meap/applicants`).flush(paged([
-        applicantDto({ id: 1, examBatchId: 10, examTotal: 0, statusRemarks: null }),
-        applicantDto({ id: 2, examBatchId: 11, examTotal: 0, statusRemarks: null }),
-        applicantDto({ id: 3, examBatchId: 11, status: 'Pending', examTotal: 0, statusRemarks: null }),
-        applicantDto({ id: 4, examBatchId: 11 })
+        applicantDto({ id: 1, examId: 10, examTotal: 0, statusRemarks: null }),
+        applicantDto({ id: 2, examId: 11, examTotal: 0, statusRemarks: null }),
+        applicantDto({ id: 3, examId: 11, status: 'Pending', examTotal: 0, statusRemarks: null }),
+        applicantDto({ id: 4, examId: 11 })
       ]));
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([]));
+      take(http, 'GET', `${P}/exams`).flush(paged([]));
       expect((await result).map((a) => a.id)).toEqual(['2']);
     });
 
     it('moves applicants into an exam batch, counting the ones that fail', async () => {
       const result = firstValueFrom(svc.assignApplicantsToExam('10', ['1', '2'], 'Room 1'));
-      take(http, 'GET', `${P}/meap/applicants/1`).flush(applicantDto({ id: 1, examBatchId: 11 }));
-      take(http, 'GET', `${P}/meap/applicants/2`).flush(applicantDto({ id: 2, examBatchId: 11 }));
+      take(http, 'GET', `${P}/meap/applicants/1`).flush(applicantDto({ id: 1, examId: 11 }));
+      take(http, 'GET', `${P}/meap/applicants/2`).flush(applicantDto({ id: 2, examId: 11 }));
       const ok = take(http, 'PUT', `${P}/meap/applicants/1`);
-      expect(ok.request.body).toMatchObject({ examBatchId: 10 });
+      expect(ok.request.body).toMatchObject({ examId: 10 });
       ok.flush(null);
       take(http, 'PUT', `${P}/meap/applicants/2`).flush({}, { status: 500, statusText: 'Server Error' });
       expect(await result).toEqual({ added: 1, skipped: 1 });
@@ -262,7 +245,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
     it('builds the profile timeline from the application and each payout', async () => {
       const result = firstValueFrom(svc.getScholarDetail('3'));
       take(http, 'GET', `${P}/meap/scholars/3`).flush(scholarDto());
-      take(http, 'GET', `${P}/meap/scholars/3/payouts`).flush([{ id: 9, scholarId: 3, payoutBatchId: 2, payoutBatchName: '1st Sem', cashAmount: 5000, createdAt: '2027-01-15T09:00:00' }]);
+      take(http, 'GET', `${P}/meap/scholars/3/payouts`).flush([{ id: 9, scholarId: 3, payoutId: 2, payoutBatchName: '1st Sem', cashAmount: 5000, createdAt: '2027-01-15T09:00:00' }]);
       const s = await result;
       expect(s.timeline).toHaveLength(2);
       expect(s.timeline[0]).toMatchObject({ label: 'Application', status: 'Passed', note: 'Exam score 90/100' });
@@ -294,17 +277,17 @@ describe('ScholarshipDataService (real API shapes)', () => {
 
   describe('payouts', () => {
     const payoutBatch = { id: 2, batchName: '1st Sem', dateCreated: '2026-12-01T00:00:00', venue: 'Hall', status: 'Upcoming', payoutSchedule: '2031-01-15T09:00:00', totalPayouts: 4 };
-    const cash = { id: 9, scholarId: 3, scholarFullName: 'Ana Reyes', scholarBarangay: 'Poblacion', payoutBatchId: 2, payoutBatchName: '1st Sem', createdAt: '2027-01-15T09:00:00', cashAmount: 5000 };
+    const cash = { id: 9, scholarId: 3, scholarFullName: 'Ana Reyes', scholarBarangay: 'Poblacion', payoutId: 2, payoutBatchName: '1st Sem', createdAt: '2027-01-15T09:00:00', cashAmount: 5000 };
 
     it('shows payout schedules with date and time as the screens expect', async () => {
       const result = firstValueFrom(svc.getPayoutSchedules());
-      take(http, 'GET', `${P}/payout-batches`).flush(paged([payoutBatch]));
+      take(http, 'GET', `${P}/payouts`).flush(paged([payoutBatch]));
       expect((await result)[0]).toMatchObject({ id: '2', payoutName: '1st Sem', dateStarted: 'Jan 15, 2031', timeOfPayout: '9:00 AM', venue: 'Hall', assignedCount: 4, status: 'Upcoming' });
     });
 
     it('creates a payout schedule from the form date and 12-hour time', async () => {
       const result = firstValueFrom(svc.createPayoutSchedule({ payoutName: '2nd Sem', dateStarted: 'Jul 01, 2031', timeOfPayout: '2:15 PM', venue: 'Gym' }));
-      const post = take(http, 'POST', `${P}/payout-batches`);
+      const post = take(http, 'POST', `${P}/payouts`);
       expect(post.request.body).toEqual({ batchName: '2nd Sem', payoutSchedule: '2031-07-01T14:15:00', venue: 'Gym', status: 'Upcoming' });
       post.flush(null);
       expect((await result)).toMatchObject({ payoutName: '2nd Sem', dateStarted: 'Jul 1, 2031', timeOfPayout: '2:15 PM' });
@@ -322,7 +305,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
     it('adds scholars to a payout in one batch call, at zero until an amount is saved', async () => {
       const result = firstValueFrom(svc.assignScholarsToPayout('2', ['3', '4']));
       const post = take(http, 'POST', `${P}/meap/cash-payouts/batch`);
-      expect(post.request.body).toEqual({ payoutBatchId: 2, items: [{ scholarId: 3, cashAmount: 0 }, { scholarId: 4, cashAmount: 0 }] });
+      expect(post.request.body).toEqual({ payoutId: 2, items: [{ scholarId: 3, cashAmount: 0 }, { scholarId: 4, cashAmount: 0 }] });
       post.flush(null);
       expect(await result).toEqual({ added: 2, skipped: 0 });
     });
@@ -345,7 +328,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
 
       const save = firstValueFrom(svc.savePayoutClaims('2', [{ ...claim, amount: 6000.4 }]));
       const put = take(http, 'PUT', `${P}/meap/cash-payouts/9`);
-      expect(put.request.body).toEqual({ scholarId: 3, payoutBatchId: 2, cashAmount: 6000 });
+      expect(put.request.body).toEqual({ scholarId: 3, payoutId: 2, cashAmount: 6000 });
       put.flush(null);
       expect(await save).toBe(true);
     });
@@ -365,7 +348,7 @@ describe('ScholarshipDataService (real API shapes)', () => {
         applicantDto({ id: 2, barangay: 'Poblacion', statusRemarks: 'Failed', examResult: 40 }),
         applicantDto({ id: 3, barangay: 'San Gavino', examTotal: 0, statusRemarks: null })
       ]));
-      take(http, 'GET', `${P}/exam-batches`).flush(paged([batchDto({ id: 1, batchName: 'Old', examSchedule: '2020-01-05T08:00:00' }), batchDto({ id: 2, batchName: 'Future exam', examSchedule: '2099-01-05T08:00:00' })]));
+      take(http, 'GET', `${P}/exams`).flush(paged([batchDto({ id: 1, batchName: 'Old', examSchedule: '2020-01-05T08:00:00' }), batchDto({ id: 2, batchName: 'Future exam', examSchedule: '2099-01-05T08:00:00' })]));
       const s = await result;
       expect(s).toMatchObject({ totalApplicants: 3, totalActiveScholars: 2, examPassRates: 50 });
       expect(s.needsAction.applicationsAwaitingReview).toBe(2);

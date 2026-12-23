@@ -41,6 +41,8 @@ import {
   TaskPriority,
   TaskStatus,
   isValidPhone,
+  NotifEvent,
+  NotifLogEntry,
 } from '../../models/scheduling.models';
 import { CanWriteDirective } from '../../guards/role.directives';
 
@@ -49,26 +51,7 @@ export type { TaskPriority, TaskStatus, StoredTask, Person, EventRecord, EventCo
 export type ActiveTab = 'schedule' | 'events' | 'people' | 'settings';
 export type ViewMode = 'list' | 'calendar';
 
-export type NotifEvent =
-  | 'created'
-  | 'updated'
-  | 'rescheduled'
-  | 'cancelled'
-  | 'reminder' // fired N mins/hours/days before
-  | 'test';
 
-export interface NotifLogEntry {
-  id: string; // uid() — needed to track dedup
-  taskId?: string; // which task this is about
-  title: string; // task title or "Test notification"
-  person: string; // assigned person name
-  datetime: string; // human-readable timestamp
-  event: NotifEvent;
-  // Only for 'reminder' entries:
-  smsSent?: boolean;
-  emailSent?: boolean;
-  reminderLabel?: string;
-}
 
 /** A task as shown on screen (derived from StoredTask). */
 export interface ScheduleTask {
@@ -2228,6 +2211,7 @@ export class SchedulingComponent {
   }
 
   constructor() {
+    this.api.listNotifications().subscribe({ next: (l) => this.notifLog.set(l), error: () => {} });
     const timer = setInterval(() => this.now.set(Date.now()), 30_000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
 
@@ -2596,27 +2580,15 @@ export class SchedulingComponent {
     }
     this.formError.set('');
     this.fieldErrors.set({});
-    const datetime = new Date().toLocaleString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    this.notifLog.update((l) => [
-      {
-        id: this.uid(),
-        title: 'Test notification',
-        person: f.fullName.trim() || 'New person',
-        datetime,
-        event: 'test',
-      },
-      ...l,
-    ]);
-    this.flash(
-      `Test notification logged for ${channels.join(' & ')}. Real delivery needs the backend.`,
-      'info',
-    );
+    this.api
+      .sendTestNotification({ personName: f.fullName.trim() || 'New person', email: f.email, title: 'Test notification', message: `Test by ${channels.join(' & ')}` })
+      .subscribe({
+        next: (entry) => {
+          this.notifLog.update((l) => [entry, ...l]);
+          this.flash('Test notification sent.', 'info');
+        },
+        error: () => this.flash('The test notification could not be sent.', 'error'),
+      });
   }
 
   /* Settings */

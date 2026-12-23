@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, switchMap } from 'rxjs/operators';
 import { ApiClient } from '../api/api-client';
 import { OTM, OtmPaged, isoDay, mutation, otmQuery, prettyDate, toPaginated } from '../api/otm';
 import { MutationResult, Paginated, PageQuery } from '../models/api.models';
 import { FuelOrder, FuelOrderRequest } from '../models/travel-order.models';
 
-interface FuelDto { id: number; fuelQuantity: number; purpose: string; requestingPerson: string; dateRequested: string }
+interface FuelDto { id: number; travelOrderId?: number | null; fuelQuantity: number; purpose: string; requestingPerson: string; dateRequested: string }
 
 const mapFuel = (d: FuelDto): FuelOrder => {
   const iso = isoDay(d.dateRequested);
@@ -35,8 +35,11 @@ export class FuelOrderApiService {
     );
   }
   update(id: string, b: FuelOrderRequest): Observable<MutationResult<FuelOrder>> {
+    const url = `${OTM}/fuel-purchase-orders/${encodeURIComponent(id)}`;
     const dto = body(b);
-    return this.api.put<FuelDto | null>(`${OTM}/fuel-purchase-orders/${encodeURIComponent(id)}`, dto).pipe(
+    // Keeps the link to its travel order.
+    return this.api.get<FuelDto>(url).pipe(
+      switchMap((cur) => this.api.put<FuelDto | null>(url, { ...dto, travelOrderId: cur.travelOrderId ?? null })),
       map((d) => mutation(mapFuel(d ?? { id: Number(id), ...dto }), 'Fuel order updated.'))
     );
   }
